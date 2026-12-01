@@ -105,7 +105,7 @@ class Graph:
         schema.check_relationship(type_)
         if src not in self.nodes or dst not in self.nodes:
             raise KeyError(f"edge {type_} needs both endpoints: {src} -> {dst}")
-        ev_keys = [self.add_evidence(e) for e in (evidence or [])]
+        ev_keys = list(dict.fromkeys(self.add_evidence(e) for e in (evidence or [])))
         edge = Edge(type_, src, dst, verdict, ev_keys, dict(props), discriminator)
         existing = self.edges.get(edge.key)
         if existing is None:
