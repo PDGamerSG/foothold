@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+.env
+.env.*
+# scratch scans; committed demo stores live in stores/
+/scans/
+*.rl.lock
+.relate.lock
+.relate.writer
+.DS_Store

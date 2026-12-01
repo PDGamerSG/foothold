@@ -1,0 +1,6 @@
+Foothold
+Copyright 2026 The Foothold authors
+
+This product includes AWS privilege-escalation technique metadata derived from
+pathfinding.cloud (https://github.com/DataDog/pathfinding.cloud),
+Copyright Datadog, Inc., licensed under the Apache License, Version 2.0.
