@@ -1,0 +1,39 @@
+# Declared identities. Foothold never reads secret values; it records the
+# kind of credential, its scope, and what it authenticates as.
+identities:
+  - id: dev-priya
+    kind: developer
+    name: Priya (backend engineer laptop)
+    credentials:
+      - id: priya-aws-cli
+        kind: aws-profile
+        scope: profile acme-dev in ~/.aws/config
+        authenticates_as: arn:aws:iam::111122223333:user/priya
+      - id: priya-github
+        kind: github-token
+        scope: gh CLI token with repo scope
+        can_push:
+          - repo: acme/api
+            branches: ["feature/*"]
+          - repo: acme/web
+            branches: ["*"]
+
+  - id: dev-sam
+    kind: developer
+    name: Sam (frontend contractor laptop)
+    credentials:
+      - id: sam-github
+        kind: github-token
+        scope: fine-grained token for acme/web
+        can_push:
+          - repo: acme/web
+            branches: ["feature/*"]
+
+  - id: build-runner
+    kind: machine
+    name: Self-hosted build box
+    credentials:
+      - id: runner-aws-keys
+        kind: aws-access-key
+        scope: static keys in /etc/acme/aws.env
+        authenticates_as: arn:aws:iam::111122223333:user/ci-legacy

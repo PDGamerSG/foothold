@@ -1,0 +1,394 @@
+{
+  "UserDetailList": [
+    {
+      "Path": "/",
+      "UserName": "priya",
+      "UserId": "AIDAEXAMPLEPRIYA0001",
+      "Arn": "arn:aws:iam::111122223333:user/priya",
+      "GroupList": [
+        "developers"
+      ],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": [
+        {
+          "PolicyName": "debug-prod-lambdas",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "DebugProdLambdas",
+                "Effect": "Allow",
+                "Action": [
+                  "lambda:UpdateFunctionCode",
+                  "lambda:GetFunction"
+                ],
+                "Resource": "arn:aws:lambda:us-east-1:111122223333:function:prod-*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Path": "/",
+      "UserName": "ci-legacy",
+      "UserId": "AIDAEXAMPLECILEGACY1",
+      "Arn": "arn:aws:iam::111122223333:user/ci-legacy",
+      "GroupList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "ci-legacy-deploy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/ci-legacy-deploy"
+        }
+      ],
+      "UserPolicyList": [
+        {
+          "PolicyName": "manage-own-deploy-policy",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "RotateDeployPolicy",
+                "Effect": "Allow",
+                "Action": [
+                  "iam:CreatePolicyVersion",
+                  "iam:GetPolicyVersion"
+                ],
+                "Resource": "arn:aws:iam::111122223333:policy/ci-legacy-deploy"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "GroupDetailList": [
+    {
+      "Path": "/",
+      "GroupName": "developers",
+      "GroupId": "AGPAEXAMPLEDEVS00001",
+      "Arn": "arn:aws:iam::111122223333:group/developers",
+      "AttachedManagedPolicies": [],
+      "GroupPolicyList": [
+        {
+          "PolicyName": "developer-sandbox",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "ReadPreviews",
+                "Effect": "Allow",
+                "Action": [
+                  "s3:GetObject",
+                  "s3:ListBucket"
+                ],
+                "Resource": [
+                  "arn:aws:s3:::acme-web-previews",
+                  "arn:aws:s3:::acme-web-previews/*"
+                ]
+              },
+              {
+                "Sid": "LaunchSandboxInstances",
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:RunInstances",
+                  "ec2:DescribeInstances"
+                ],
+                "Resource": "*"
+              },
+              {
+                "Sid": "PassSandboxRoles",
+                "Effect": "Allow",
+                "Action": "iam:PassRole",
+                "Resource": "arn:aws:iam::111122223333:role/ec2-*"
+              },
+              {
+                "Sid": "NeverPassBreakGlass",
+                "Effect": "Deny",
+                "Action": "iam:PassRole",
+                "Resource": "arn:aws:iam::111122223333:role/ec2-admin*"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "RoleDetailList": [
+    {
+      "Path": "/",
+      "RoleName": "gha-deploy-api",
+      "RoleId": "AROAEXAMPLEDEPLOY001",
+      "Arn": "arn:aws:iam::111122223333:role/gha-deploy-api",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "token.actions.githubusercontent.com:sub": "repo:acme/api:environment:production"
+              }
+            }
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "deploy-prod-api",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "DeployProdApi",
+                "Effect": "Allow",
+                "Action": [
+                  "lambda:UpdateFunctionCode",
+                  "lambda:GetFunction"
+                ],
+                "Resource": "arn:aws:lambda:us-east-1:111122223333:function:prod-api"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Path": "/",
+      "RoleName": "gha-preview",
+      "RoleId": "AROAEXAMPLEPREVIEW01",
+      "Arn": "arn:aws:iam::111122223333:role/gha-preview",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+              },
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": "repo:acme/web:*"
+              }
+            }
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "preview-site",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "UploadPreviews",
+                "Effect": "Allow",
+                "Action": "s3:PutObject",
+                "Resource": "arn:aws:s3:::acme-web-previews/*"
+              },
+              {
+                "Sid": "PreviewFunctions",
+                "Effect": "Allow",
+                "Action": [
+                  "lambda:CreateFunction",
+                  "lambda:InvokeFunction",
+                  "iam:PassRole"
+                ],
+                "Resource": "*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Path": "/",
+      "RoleName": "lambda-admin-exec",
+      "RoleId": "AROAEXAMPLELAMADMIN1",
+      "Arn": "arn:aws:iam::111122223333:role/lambda-admin-exec",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "AdministratorAccess",
+          "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+        }
+      ],
+      "RolePolicyList": []
+    },
+    {
+      "Path": "/",
+      "RoleName": "prod-api-exec",
+      "RoleId": "AROAEXAMPLEPRODAPI01",
+      "Arn": "arn:aws:iam::111122223333:role/prod-api-exec",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "prod-api-data",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "ReadCustomerData",
+                "Effect": "Allow",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::acme-prod-customer-data/*"
+              },
+              {
+                "Sid": "ReadDbPassword",
+                "Effect": "Allow",
+                "Action": "secretsmanager:GetSecretValue",
+                "Resource": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Path": "/",
+      "RoleName": "ec2-admin-break-glass",
+      "RoleId": "AROAEXAMPLEBREAKGL01",
+      "Arn": "arn:aws:iam::111122223333:role/ec2-admin-break-glass",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "ec2.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "AdministratorAccess",
+          "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+        }
+      ],
+      "RolePolicyList": []
+    },
+    {
+      "Path": "/",
+      "RoleName": "ec2-app",
+      "RoleId": "AROAEXAMPLEEC2APP001",
+      "Arn": "arn:aws:iam::111122223333:role/ec2-app",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "ec2.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "app-previews",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "ReadPreviews",
+                "Effect": "Allow",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::acme-web-previews/*"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "Policies": [
+    {
+      "PolicyName": "AdministratorAccess",
+      "PolicyId": "ANPAEXAMPLEADMIN0001",
+      "Arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 2,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "ci-legacy-deploy",
+      "PolicyId": "ANPAEXAMPLECIDEPLOY1",
+      "Arn": "arn:aws:iam::111122223333:policy/ci-legacy-deploy",
+      "Path": "/",
+      "DefaultVersionId": "v3",
+      "AttachmentCount": 1,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "UploadArtifacts",
+                "Effect": "Allow",
+                "Action": "s3:PutObject",
+                "Resource": "arn:aws:s3:::acme-build-artifacts/*"
+              }
+            ]
+          },
+          "VersionId": "v3",
+          "IsDefaultVersion": true
+        }
+      ]
+    }
+  ]
+}

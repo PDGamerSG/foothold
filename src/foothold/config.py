@@ -1,0 +1,105 @@
+"""Read foothold.yml (intent) and identities.yml (declared identities)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from foothold import sourcemap
+from foothold.sourcemap import SourceDoc, pointer
+
+
+class ConfigError(ValueError):
+    pass
+
+
+@dataclass
+class RepoConfig:
+    full_name: str
+    path: str
+    visibility: str = "private"
+    default_branch: str = "main"
+    index: int = 0
+
+
+@dataclass
+class CrownJewel:
+    arn: str
+    reason: str
+    actions: list[str]
+    index: int = 0
+
+
+@dataclass
+class IntendedFlow:
+    id: str
+    description: str
+    from_: str
+    action: str
+    resource: str
+    index: int = 0
+
+
+@dataclass
+class Config:
+    root: Path
+    doc: SourceDoc
+    org: str
+    aws_account: str
+    repos: list[RepoConfig] = field(default_factory=list)
+    crown_jewels: list[CrownJewel] = field(default_factory=list)
+    intended_flows: list[IntendedFlow] = field(default_factory=list)
+
+
+def _require(data: dict, key: str, where: str):
+    if key not in data or data[key] in (None, ""):
+        raise ConfigError(f"{where}: missing required field '{key}'")
+    return data[key]
+
+
+def load_config(root: Path) -> Config:
+    path = root / "foothold.yml"
+    if not path.exists():
+        raise ConfigError(f"no foothold.yml in {root}")
+    doc = sourcemap.load(path, root)
+    data = doc.data or {}
+    cfg = Config(
+        root=root,
+        doc=doc,
+        org=str(_require(data, "org", "foothold.yml")),
+        aws_account=str(_require(data, "aws_account", "foothold.yml")),
+    )
+    for i, r in enumerate(data.get("repos") or []):
+        where = f"foothold.yml{pointer('repos', i)}"
+        cfg.repos.append(
+            RepoConfig(
+                full_name=_require(r, "full_name", where),
+                path=_require(r, "path", where),
+                visibility=r.get("visibility", "private"),
+                default_branch=r.get("default_branch", "main"),
+                index=i,
+            )
+        )
+    for i, c in enumerate(data.get("crown_jewels") or []):
+        where = f"foothold.yml{pointer('crown_jewels', i)}"
+        cfg.crown_jewels.append(
+            CrownJewel(
+                arn=_require(c, "arn", where),
+                reason=c.get("reason", ""),
+                actions=list(_require(c, "actions", where)),
+                index=i,
+            )
+        )
+    for i, f in enumerate(data.get("intended_flows") or []):
+        where = f"foothold.yml{pointer('intended_flows', i)}"
+        cfg.intended_flows.append(
+            IntendedFlow(
+                id=_require(f, "id", where),
+                description=f.get("description", ""),
+                from_=_require(f, "from", where),
+                action=_require(f, "action", where),
+                resource=_require(f, "resource", where),
+                index=i,
+            )
+        )
+    return cfg
