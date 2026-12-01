@@ -1,0 +1,310 @@
+"""Privilege-escalation edges derived from the pathfinding.cloud catalog.
+
+Each catalog entry gives a category and the permissions it needs. Foothold applies
+one generic check per category (see docs/design.md, section 6). An entry whose
+service has no known service principal, or that needs a resource inventory Foothold
+does not have, is reported as unsupported instead of being silently skipped.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
+
+from foothold.iam.account import Account, IamPrincipal
+from foothold.iam.policy import ANY_RESOURCE, Decision, evaluate_with_boundary, is_full_admin
+from foothold.iam.trust import trust_allows
+from foothold.model import Evidence, Verdict, combine_verdicts
+
+# Service principal that a passed role must trust, keyed by technique ID prefix.
+SERVICE_PRINCIPALS: dict[str, str] = {
+    "lambda": "lambda.amazonaws.com",
+    "ec2": "ec2.amazonaws.com",
+    "ecs": "ecs-tasks.amazonaws.com",
+    "batch": "ecs-tasks.amazonaws.com",
+    "glue": "glue.amazonaws.com",
+    "cloudformation": "cloudformation.amazonaws.com",
+    "codebuild": "codebuild.amazonaws.com",
+    "sagemaker": "sagemaker.amazonaws.com",
+    "datapipeline": "datapipeline.amazonaws.com",
+    "emr": "elasticmapreduce.amazonaws.com",
+    "emrserverless": "emr-serverless.amazonaws.com",
+    "stepfunctions": "states.amazonaws.com",
+    "scheduler": "scheduler.amazonaws.com",
+    "apprunner": "tasks.apprunner.amazonaws.com",
+    "ssm": "ssm.amazonaws.com",
+    "bedrock": "bedrock-agentcore.amazonaws.com",
+    "gamelift": "gamelift.amazonaws.com",
+    "kinesisanalytics": "kinesisanalytics.amazonaws.com",
+    "imagebuilder": "ec2.amazonaws.com",
+    "braket": "braket.amazonaws.com",
+    "omics": "omics.amazonaws.com",
+}
+
+USER_ACTIONS = {
+    "iam:createaccesskey",
+    "iam:deleteaccesskey",
+    "iam:createloginprofile",
+    "iam:updateloginprofile",
+    "iam:putuserpolicy",
+    "iam:attachuserpolicy",
+}
+ROLE_ACTIONS = {
+    "sts:assumerole",
+    "iam:updateassumerolepolicy",
+    "iam:putrolepolicy",
+    "iam:attachrolepolicy",
+}
+GROUP_ACTIONS = {"iam:putgrouppolicy", "iam:attachgrouppolicy", "iam:addusertogroup"}
+POLICY_ACTIONS = {"iam:createpolicyversion", "iam:setdefaultpolicyversion"}
+
+
+@dataclass(frozen=True)
+class Technique:
+    id: str
+    name: str
+    category: str
+    required: tuple[str, ...]
+    summary: str
+    recommendation: str
+    url: str
+
+    @property
+    def prefix(self) -> str:
+        return self.id.rsplit("-", 1)[0]
+
+
+@cache
+def catalog() -> tuple[Technique, ...]:
+    raw = json.loads(resources.files("foothold.data").joinpath("pathfinding_aws.json").read_text())
+    return tuple(
+        Technique(
+            p["id"],
+            p["name"],
+            p["category"],
+            tuple(p["required"]),
+            p["summary"],
+            p["recommendation"],
+            p["url"],
+        )
+        for p in raw["paths"]
+    )
+
+
+@dataclass
+class Escalation:
+    source: str
+    target: str  # principal ARN, or the account-admin key
+    technique: Technique
+    verdict: Verdict
+    evidence: list[Evidence]
+    detail: str
+
+
+@dataclass
+class Analysis:
+    escalations: list[Escalation] = field(default_factory=list)
+    admins: list[str] = field(default_factory=list)
+    unsupported: dict[str, str] = field(default_factory=dict)
+
+
+def admin_key(account_id: str) -> str:
+    return f"admin:{account_id}"
+
+
+class Analyzer:
+    def __init__(self, account: Account, functions: list[dict] | None = None) -> None:
+        self.account = account
+        self.functions = functions or []
+        self._cache: dict[tuple, Decision] = {}
+
+    # ---- primitive checks -------------------------------------------------
+
+    def allowed(
+        self,
+        principal: IamPrincipal,
+        action: str,
+        resource: str,
+        context: dict[str, str] | None = None,
+    ) -> Decision:
+        key = (principal.arn, action.lower(), resource, tuple(sorted((context or {}).items())))
+        if key not in self._cache:
+            self._cache[key] = evaluate_with_boundary(
+                self.account.statements_for(principal),
+                self.account.boundary_for(principal),
+                action,
+                resource,
+                context,
+            )
+        return self._cache[key]
+
+    def is_admin(self, principal: IamPrincipal) -> bool:
+        if principal.boundary is not None:
+            return False
+        return is_full_admin(self.account.statements_for(principal))
+
+    def roles_trusting_service(self, service: str) -> list[tuple[IamPrincipal, Decision]]:
+        out = []
+        for role in self.account.by_type("role"):
+            td = trust_allows(
+                role, kind="Service", value=service, account_id=self.account.account_id
+            )
+            if td.verdict != "unreachable":
+                out.append((role, td.decision))
+        return out
+
+    # ---- category checks --------------------------------------------------
+
+    def _candidates(self, action: str, target: IamPrincipal) -> list[str]:
+        a = action.lower()
+        if a in POLICY_ACTIONS:
+            return [
+                arn
+                for arn in self.account.attached_policies(target)
+                if not arn.startswith("arn:aws:iam::aws:policy/")
+            ]
+        if a in GROUP_ACTIONS:
+            if a == "iam:addusertogroup":
+                return [g.arn for g in self.account.by_type("group")]
+            return list(target.groups)
+        return [target.arn]
+
+    def _all_required(
+        self, principal: IamPrincipal, technique: Technique, target: IamPrincipal
+    ) -> tuple[Verdict, list[Evidence], str]:
+        """Is every required action allowed on some candidate resource of target?"""
+        verdicts: list[Verdict] = []
+        evidence: list[Evidence] = []
+        parts: list[str] = []
+        for action in technique.required:
+            best: tuple[Verdict, Decision, str] | None = None
+            for resource in self._candidates(action, target):
+                d = self.allowed(principal, action, resource)
+                if best is None or _rank(d.verdict) < _rank(best[0]):
+                    best = (d.verdict, d, resource)
+                if d.verdict == "reachable":
+                    break
+            if best is None or best[0] == "unreachable":
+                return "unreachable", [], ""
+            verdicts.append(best[0])
+            evidence.extend(best[1].evidence())
+            parts.append(f"{action} on {best[2]}")
+        return combine_verdicts(*verdicts), evidence, "; ".join(parts)
+
+    def _self_escalation(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        verdict, ev, detail = self._all_required(p, t, p)
+        if verdict == "unreachable":
+            return []
+        return [Escalation(p.arn, admin_key(self.account.account_id), t, verdict, ev, detail)]
+
+    def _principal_access(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        req = {a.lower() for a in t.required}
+        if req & USER_ACTIONS:
+            targets = self.account.by_type("user")
+        elif req & ROLE_ACTIONS:
+            targets = self.account.by_type("role")
+        else:
+            return []
+        out = []
+        for target in targets:
+            if target.arn == p.arn:
+                continue
+            verdict, ev, detail = self._all_required(p, t, target)
+            if verdict == "unreachable":
+                continue
+            if "sts:assumerole" in req and "iam:updateassumerolepolicy" not in req:
+                td = trust_allows(
+                    target, kind="AWS", value=p.arn, account_id=self.account.account_id
+                )
+                if td.verdict == "unreachable":
+                    continue
+                verdict = combine_verdicts(verdict, td.verdict)
+                ev = ev + td.decision.evidence()
+            out.append(Escalation(p.arn, target.arn, t, verdict, ev, detail))
+        return out
+
+    def _new_passrole(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        service = SERVICE_PRINCIPALS.get(t.prefix)
+        if service is None:
+            raise _Unsupported(f"no service principal mapping for '{t.prefix}'")
+        others = [a for a in t.required if a.lower() != "iam:passrole"]
+        other_verdicts: list[Verdict] = []
+        other_ev: list[Evidence] = []
+        for action in others:
+            d = self.allowed(p, action, ANY_RESOURCE)
+            if d.verdict == "unreachable":
+                return []
+            other_verdicts.append(d.verdict)
+            other_ev.extend(d.evidence())
+        out = []
+        for role, trust in self.roles_trusting_service(service):
+            if role.arn == p.arn:
+                continue
+            passd = self.allowed(p, "iam:PassRole", role.arn, {"iam:PassedToService": service})
+            if passd.verdict == "unreachable":
+                continue
+            verdict = combine_verdicts(passd.verdict, trust.verdict, *other_verdicts)
+            ev = passd.evidence() + other_ev + trust.evidence()
+            detail = f"pass {role.name} to {service}, then {', '.join(others)}"
+            out.append(Escalation(p.arn, role.arn, t, verdict, ev, detail))
+        return out
+
+    def _existing_passrole(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        if t.prefix != "lambda":
+            raise _Unsupported(f"needs a '{t.prefix}' resource inventory")
+        out = []
+        for fn in self.functions:
+            role_arn = fn.get("role")
+            if not role_arn or role_arn == p.arn or role_arn not in self.account.principals:
+                continue
+            verdicts: list[Verdict] = []
+            ev: list[Evidence] = []
+            ok = True
+            for action in t.required:
+                d = self.allowed(p, action, fn["arn"])
+                if d.verdict == "unreachable":
+                    ok = False
+                    break
+                verdicts.append(d.verdict)
+                ev.extend(d.evidence())
+            if ok:
+                detail = f"{', '.join(t.required)} on {fn['arn']}, which runs as {role_arn}"
+                out.append(Escalation(p.arn, role_arn, t, combine_verdicts(*verdicts), ev, detail))
+        return out
+
+    # ---- driver -------------------------------------------------------------
+
+    def run(self) -> Analysis:
+        analysis = Analysis()
+        actors = self.account.by_type("user") + self.account.by_type("role")
+        analysis.admins = [p.arn for p in actors if self.is_admin(p)]
+        handlers = {
+            "self-escalation": self._self_escalation,
+            "principal-access": self._principal_access,
+            "new-passrole": self._new_passrole,
+            "existing-passrole": self._existing_passrole,
+        }
+        for technique in catalog():
+            handler = handlers.get(technique.category)
+            if handler is None:
+                analysis.unsupported[technique.id] = f"category '{technique.category}'"
+                continue
+            for principal in actors:
+                if principal.arn in analysis.admins:
+                    continue
+                try:
+                    analysis.escalations.extend(handler(principal, technique))
+                except _Unsupported as exc:
+                    analysis.unsupported[technique.id] = str(exc)
+                    break
+        return analysis
+
+
+class _Unsupported(Exception):
+    pass
+
+
+def _rank(v: Verdict) -> int:
+    return {"reachable": 0, "unknown": 1, "unreachable": 2}[v]

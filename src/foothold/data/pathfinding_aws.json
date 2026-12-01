@@ -1,0 +1,1463 @@
+{
+ "source": "pathfinding.cloud",
+ "paths": [
+  {
+   "id": "apprunner-001",
+   "name": "iam:PassRole + apprunner:CreateService",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "apprunner"
+   ],
+   "required": [
+    "iam:PassRole",
+    "apprunner:CreateService"
+   ],
+   "summary": "A principal with `iam:PassRole` and `apprunner:CreateService` can create an AWS App Runner service with a privileged IAM role attached. The service runs with the attached role's permissions, and the attacker has multiple ways to leverage these permissions. They can configure a StartCommand to execute AWS CLI commands when the service starts, deploy a container with a web shell or reverse shell to access the role's credentials via the container metadata service, or use a repository with an apprunner.yaml file containing malicious commands. This technique provides direct privilege escalation to any IAM role that can be attached to App Runner services.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/apprunner/apprunner-001.yaml"
+  },
+  {
+   "id": "apprunner-002",
+   "name": "apprunner:UpdateService",
+   "category": "existing-passrole",
+   "services": [
+    "apprunner"
+   ],
+   "required": [
+    "apprunner:UpdateService"
+   ],
+   "summary": "A principal with `apprunner:UpdateService` can modify an existing App Runner service's configuration. If the target service has a privileged IAM role attached, the attacker can update the service to leverage the attached role's permissions. They have multiple ways to exploit this, including configuring a StartCommand to execute AWS CLI commands when the service redeploys, updating to a container image with a web shell or reverse shell to access the role's credentials via the container metadata service, or pointing to a repository with a malicious apprunner.yaml file. This is similar to `lambda:UpdateFunctionCode` but for containerized applications. Unlike creating a new service, this doesn't require `iam:PassRole` since the role is already attached to the existing service.",
+   "recommendation": "Restrict the `apprunner:UpdateService` permission using resource-based constraints.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/apprunner/apprunner-002.yaml"
+  },
+  {
+   "id": "batch-001",
+   "name": "iam:PassRole + batch:RegisterJobDefinition + batch:SubmitJob",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "batch"
+   ],
+   "required": [
+    "iam:PassRole",
+    "batch:RegisterJobDefinition",
+    "batch:SubmitJob"
+   ],
+   "summary": "A principal with `iam:PassRole`, `batch:RegisterJobDefinition`, and `batch:SubmitJob` can escalate privileges by registering a new AWS Batch job definition that passes an admin IAM role as the `jobRoleArn`, then submitting a job that overrides the container command to call `iam:AttachUserPolicy`, attaching AdministratorAccess to the starting user. The Fargate container runs with the admin role's credentials and performs the IAM escalation.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/batch/batch-001.yaml"
+  },
+  {
+   "id": "batch-002",
+   "name": "batch:SubmitJob",
+   "category": "existing-passrole",
+   "services": [
+    "iam",
+    "batch"
+   ],
+   "required": [
+    "batch:SubmitJob"
+   ],
+   "summary": "A principal with only `batch:SubmitJob` can escalate privileges by submitting a job to an existing Batch job queue using a pre-existing job definition that already has an admin `jobRoleArn`. The `ContainerOverrides.Command` field allows the submitter to replace the container's default command with any arbitrary command \u2014 including `iam:AttachUserPolicy` \u2014 which executes using the job definition's admin role credentials. No `iam:PassRole` or `batch:RegisterJobDefinition` is required because the privileged role was already assigned to the existing job definition.",
+   "recommendation": "- **Restrict `batch:SubmitJob`** - This is the core attack permission. Only trusted principals that have a legitimate need to trigger Batch workloads should have this permission. Even without `iam:PassRole`, job submission is a powerful action when privileged job definitions exist.\n- **Audit existing job definitions for privileged roles** - Regularly review all active Batch job definitions and remove or down-scope any that carry administrative jobRoleArns. A job definition with an admin role is a persistent escalation vector for anyone with `batch:SubmitJob`.\n- **Use `batch:SubmitJob` conditions** - Restrict which job queues and job definitions a principal can submit to using IAM resource conditions on the `batch:SubmitJob` permission.\n- Monitor CloudTrail for Batch job submissions where the `ContainerOverrides` field modifies the container command, especially by principals who don't normally submit jobs\n- Monitor CloudTrail for Batch job submissions using job definitions with privileged roles\n- Alert on IAM policy attachment events (`iam:AttachUserPolicy`, `iam:AttachRolePolicy`) originating from Batch job execution roles\n- Regularly audit Batch job definitions for excessive IAM permissions on the `jobRoleArn`",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/batch/batch-002.yaml"
+  },
+  {
+   "id": "batch-003",
+   "name": "iam:PassRole + batch:CreateComputeEnvironment + batch:CreateJobQueue + batch:RegisterJobDefinition + batch:SubmitJob",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "batch"
+   ],
+   "required": [
+    "iam:PassRole",
+    "batch:CreateComputeEnvironment",
+    "batch:CreateJobQueue",
+    "batch:RegisterJobDefinition",
+    "batch:SubmitJob"
+   ],
+   "summary": "A principal with `iam:PassRole` and broad AWS Batch permissions can escalate privileges by building the entire Batch pipeline from scratch \u2014 a Fargate compute environment, a job queue, and a job definition that passes an admin IAM role as the `jobRoleArn` \u2014 then submitting a job that calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user. Because the attacker creates every component of the pipeline, no pre-existing Batch infrastructure is required, making this path exploitable in accounts where AWS Batch has never been used before.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` combined with the ability to build an entire Batch pipeline from scratch is what makes this privilege escalation path exploitable and especially dangerous, since no pre-existing Batch infrastructure is required.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/batch/batch-003.yaml"
+  },
+  {
+   "id": "bedrock-001",
+   "name": "iam:PassRole + bedrock-agentcore:CreateCodeInterpreter + bedrock-agentcore:StartCodeInterpreterSession + bedrock-agentcore:InvokeCodeInterpreter",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "iam:PassRole",
+    "bedrock-agentcore:CreateCodeInterpreter",
+    "bedrock-agentcore:StartCodeInterpreterSession",
+    "bedrock-agentcore:InvokeCodeInterpreter"
+   ],
+   "summary": "A principal with `iam:PassRole`, `bedrock-agentcore:CreateCodeInterpreter`, `bedrock-agentcore:StartCodeInterpreterSession`, and `bedrock-agentcore:InvokeCodeInterpreter` can create and invoke an AWS Bedrock AgentCore code interpreter with a privileged IAM execution role. Code interpreters run on Firecracker MicroVMs and can access the MicroVM Metadata Service (MMDS) at 169.254.169.254, similar to EC2's IMDS. By creating a code interpreter with a privileged role and invoking arbitrary Python code within it, an attacker can retrieve temporary credentials from the metadata service and gain the full permissions of the execution role.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-001.yaml"
+  },
+  {
+   "id": "bedrock-002",
+   "name": "bedrock-agentcore:StartCodeInterpreterSession + bedrock-agentcore:InvokeCodeInterpreter",
+   "category": "existing-passrole",
+   "services": [
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "bedrock-agentcore:StartCodeInterpreterSession",
+    "bedrock-agentcore:InvokeCodeInterpreter"
+   ],
+   "summary": "A principal with `bedrock-agentcore:StartCodeInterpreterSession` and `bedrock-agentcore:InvokeCodeInterpreter` can access an existing Bedrock AgentCore code interpreter that has a privileged IAM execution role attached. By starting a session and invoking arbitrary Python code within the interpreter, an attacker can access the MicroVM Metadata Service (MMDS) at 169.254.169.254 to retrieve temporary credentials for the interpreter's execution role. This path doesn't require `iam:PassRole` since the role is already attached to the existing interpreter. Similar to `lambda:UpdateFunctionCode`, this targets existing resources rather than creating new ones.",
+   "recommendation": "Restrict the `bedrock-agentcore:StartCodeInterpreterSession` and `bedrock-agentcore:InvokeCodeInterpreter` permissions using resource-based constraints.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-002.yaml"
+  },
+  {
+   "id": "bedrock-003",
+   "name": "iam:PassRole + bedrock-agentcore:CreateAgentRuntime + bedrock-agentcore:CreateAgentRuntimeEndpoint + bedrock-agentcore:CreateWorkloadIdentity + bedrock-agentcore:InvokeAgentRuntimeCommand",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "iam:PassRole",
+    "bedrock-agentcore:CreateAgentRuntime",
+    "bedrock-agentcore:CreateAgentRuntimeEndpoint",
+    "bedrock-agentcore:CreateWorkloadIdentity",
+    "bedrock-agentcore:InvokeAgentRuntimeCommand"
+   ],
+   "summary": "A principal with `iam:PassRole`, `bedrock-agentcore:CreateAgentRuntime`, `bedrock-agentcore:CreateAgentRuntimeEndpoint`, `bedrock-agentcore:CreateWorkloadIdentity` and `bedrock-agentcore:InvokeAgentRuntimeCommand` can deploy a new AgentCore Runtime with a privileged IAM execution role and then run shell commands as root inside its Firecracker microVM. `InvokeAgentRuntimeCommand` executes a submitted command as root parallel to the customer agent process, bypassing the agent, model and guardrails entirely. The command reads the execution role temporary credentials from the MicroVM Metadata Service (MMDS) at 169.254.169.254, AgentCore's equivalent of EC2's IMDS, granting the attacker the full permissions of the chosen execution role. Creating the runtime rather than targeting an existing one lets the attacker pick exactly which role to escalate to.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful. The `bedrock-agentcore:InvokeAgentRuntimeCommand` permission then runs arbitrary commands as root inside the runtime microVM, bypassing the agent, model and guardrails.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-003.yaml"
+  },
+  {
+   "id": "bedrock-004",
+   "name": "bedrock-agentcore:InvokeAgentRuntimeCommand",
+   "category": "existing-passrole",
+   "services": [
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "bedrock-agentcore:InvokeAgentRuntimeCommand"
+   ],
+   "summary": "A principal with `bedrock-agentcore:InvokeAgentRuntimeCommand` can run a shell command as root inside the Firecracker microVM of an existing AgentCore Runtime or Harness, parallel to the customer agent process and bypassing the agent, model and guardrails entirely. The command reads the execution role temporary credentials from the MicroVM Metadata Service (MMDS) at 169.254.169.254, AgentCore's equivalent of EC2's IMDS, granting the attacker the full permissions of the role already attached to that resource. This path does not require `iam:PassRole` because the role is already attached to the existing resource. Harness is AgentCore Runtime with a managed agent layer on top, so the same single permission applies to both resource types. Only resources using IAM as their Inbound Auth type are affected; resources configured to use JSON Web Tokens (JWT) reject the call.",
+   "recommendation": "Restrict `bedrock-agentcore:InvokeAgentRuntimeCommand` using resource-level constraints, and treat it as a command-execution gate equivalent to root on the runtime microVM.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-004.yaml"
+  },
+  {
+   "id": "bedrock-005",
+   "name": "iam:PassRole + bedrock-agentcore:CreateHarness + bedrock-agentcore:CreateAgentRuntime + bedrock-agentcore:CreateAgentRuntimeEndpoint + bedrock-agentcore:CreateWorkloadIdentity + bedrock-agentcore:GetAgentRuntime + bedrock-agentcore:GetHarness + bedrock-agentcore:InvokeAgentRuntimeCommand",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "iam:PassRole",
+    "bedrock-agentcore:CreateHarness",
+    "bedrock-agentcore:CreateAgentRuntime",
+    "bedrock-agentcore:CreateAgentRuntimeEndpoint",
+    "bedrock-agentcore:CreateWorkloadIdentity",
+    "bedrock-agentcore:GetAgentRuntime",
+    "bedrock-agentcore:GetHarness",
+    "bedrock-agentcore:InvokeAgentRuntimeCommand"
+   ],
+   "summary": "A principal with `iam:PassRole`, `bedrock-agentcore:CreateHarness` and the supporting create and invoke permissions can deploy a new AgentCore Harness with a privileged IAM execution role and then run shell commands as root inside its Firecracker microVM. Harness is AgentCore Runtime with a managed agent layer on top (model, tools, memory, observability), and `CreateHarness` provisions a Runtime under the hood, which is why the chain also needs the runtime create permissions and `GetAgentRuntime`. `InvokeAgentRuntimeCommand` runs as root parallel to the managed agent loop, bypassing the agent, model and guardrails, and reads the execution role temporary credentials from the MicroVM Metadata Service (MMDS) at 169.254.169.254, AgentCore's equivalent of EC2's IMDS. Creating the harness rather than targeting an existing one lets the attacker pick exactly which role to escalate to.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful. The `bedrock-agentcore:InvokeAgentRuntimeCommand` permission then runs arbitrary commands as root inside the harness microVM, bypassing the managed agent loop, model and guardrails.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-005.yaml"
+  },
+  {
+   "id": "bedrock-006",
+   "name": "iam:PassRole + bedrock-agentcore:CreateBrowser + bedrock-agentcore:StartBrowserSession + bedrock-agentcore:ConnectBrowserAutomationStream",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "iam:PassRole",
+    "bedrock-agentcore:CreateBrowser",
+    "bedrock-agentcore:StartBrowserSession",
+    "bedrock-agentcore:ConnectBrowserAutomationStream"
+   ],
+   "summary": "A principal with `iam:PassRole`, `bedrock-agentcore:CreateBrowser`, `bedrock-agentcore:StartBrowserSession` and `bedrock-agentcore:ConnectBrowserAutomationStream` can create a Custom Browser with a privileged IAM execution role and drive the browser over Chrome DevTools Protocol (CDP) to read the execution role credentials from the MicroVM Metadata Service (MMDS) at 169.254.169.254. The execution role is optional at browser creation, so the attacker attaches the target role on purpose. After waiting for the browser to reach a READY state, the attacker starts a browser session and reads the real automation WebSocket endpoint directly from the `start-browser-session` API response, signs the CDP connection with header-based SigV4 authentication, and connects with a CDP client such as Playwright. The attacker installs a request hook that rewrites the MMDS token request from GET to PUT and injects the token header, discovers the execution role's name from the MMDS security-credentials index, then navigates to the role-credentials endpoint and reads the response. Creating the browser rather than targeting an existing one lets the attacker pick exactly which role to escalate to.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-006.yaml"
+  },
+  {
+   "id": "bedrock-007",
+   "name": "bedrock-agentcore:StartBrowserSession + bedrock-agentcore:ConnectBrowserAutomationStream",
+   "category": "existing-passrole",
+   "services": [
+    "bedrock-agentcore"
+   ],
+   "required": [
+    "bedrock-agentcore:StartBrowserSession",
+    "bedrock-agentcore:ConnectBrowserAutomationStream"
+   ],
+   "summary": "A principal with `bedrock-agentcore:StartBrowserSession` and `bedrock-agentcore:ConnectBrowserAutomationStream` can access an existing AgentCore Custom Browser that has a privileged IAM execution role attached and drive it over Chrome DevTools Protocol (CDP) to read the execution role credentials from the MicroVM Metadata Service (MMDS) at 169.254.169.254. This path does not require `iam:PassRole` because the role is already attached to the existing browser. The `start-browser-session` response returns the real automation WebSocket endpoint directly, so the attacker signs the CDP connection with header-based SigV4 authentication (not a presigned query string) and connects with a CDP client such as Playwright. It then installs a request hook that rewrites the MMDS token request from GET to PUT and injects the token header, discovers the execution role's name from the MMDS security-credentials index, and navigates to that role's credentials endpoint to read the response. The execution role is optional at browser creation, so only browsers created with a role attached are affected.",
+   "recommendation": "Restrict the `bedrock-agentcore:StartBrowserSession` and `bedrock-agentcore:ConnectBrowserAutomationStream` permissions using resource-level constraints.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/bedrock/bedrock-007.yaml"
+  },
+  {
+   "id": "braket-001",
+   "name": "iam:PassRole + braket:CreateJob",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "braket"
+   ],
+   "required": [
+    "iam:PassRole",
+    "braket:CreateJob"
+   ],
+   "summary": "A principal with `iam:PassRole` and `braket:CreateJob` can escalate privileges by creating an Amazon Braket Hybrid Job that passes an admin IAM role as the `jobExecutionRoleArn`. The Hybrid Job runs a containerized Python script using the ML instance infrastructure; the script calls `iam:AttachUserPolicy` using the job execution role's credentials to attach AdministratorAccess to the starting user.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/braket/braket-001.yaml"
+  },
+  {
+   "id": "cloudformation-001",
+   "name": "iam:PassRole + cloudformation:CreateStack",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "cloudformation"
+   ],
+   "required": [
+    "iam:PassRole",
+    "cloudformation:CreateStack"
+   ],
+   "summary": "A principal with `iam:PassRole` and `cloudformation:CreateStack` can launch a CloudFormation template that creates AWS resources. The template executes with the permissions of the passed IAM role. This allows creation of resources controlled by the attacker, such as IAM users, Lambda functions, or EC2 instances. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/cloudformation/cloudformation-001.yaml"
+  },
+  {
+   "id": "cloudformation-002",
+   "name": "cloudformation:UpdateStack",
+   "category": "existing-passrole",
+   "services": [
+    "cloudformation",
+    "iam"
+   ],
+   "required": [
+    "cloudformation:UpdateStack"
+   ],
+   "summary": "A principal with `cloudformation:UpdateStack` can modify an existing CloudFormation stack that has an administrative service role attached. CloudFormation stacks execute with the permissions of their service role, which often requires elevated privileges to manage infrastructure. By updating the stack template to include new IAM resources (such as an admin role with a trust policy allowing the attacker to assume it), the attacker can leverage the stack's elevated permissions to create resources they couldn't create directly. This is particularly insidious because it appears as legitimate infrastructure management activity.",
+   "recommendation": "Restrict the `cloudformation:UpdateStack` permission using the principle of least privilege.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/cloudformation/cloudformation-002.yaml"
+  },
+  {
+   "id": "cloudformation-003",
+   "name": "iam:PassRole + cloudformation:CreateStackSet + cloudformation:CreateStackInstances",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "cloudformation"
+   ],
+   "required": [
+    "iam:PassRole",
+    "cloudformation:CreateStackSet",
+    "cloudformation:CreateStackInstances"
+   ],
+   "summary": "A principal with `iam:PassRole`, `cloudformation:CreateStackSet`, and `cloudformation:CreateStackInstances` can escalate privileges by creating a CloudFormation StackSet with a privileged execution role and then deploying stack instances to execute the malicious template. CloudFormation StackSets use a two-step process - `CreateStackSet` defines the template and configuration but does not actually deploy any resources, while `CreateStackInstances` deploys the StackSet to specific target accounts and regions, which triggers the actual resource creation. Both permissions are required for the attack - without `CreateStackInstances`, the StackSet remains just a definition and no malicious resources are created. StackSets use two roles - an administration role (used by the CloudFormation service) and an execution role (used to perform the actual resource creation in each target account). When an attacker passes a privileged execution role and deploys stack instances, they gain the ability to create any AWS resources that execution role has permissions for by defining those resources in the template. This commonly includes IAM resources such as roles with elevated permissions and trust policies allowing the attacker to assume them, effectively enabling the attacker to inherit the execution role's privileges and gain administrative access to the target accounts.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/cloudformation/cloudformation-003.yaml"
+  },
+  {
+   "id": "cloudformation-004",
+   "name": "iam:PassRole + cloudformation:UpdateStackSet",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "cloudformation"
+   ],
+   "required": [
+    "iam:PassRole",
+    "cloudformation:UpdateStackSet"
+   ],
+   "summary": "A principal with `iam:PassRole` and `cloudformation:UpdateStackSet` can escalate privileges by modifying an existing CloudFormation StackSet that has a privileged execution role. Both permissions are required for this attack - `cloudformation:UpdateStackSet` alone is insufficient because the UpdateStackSet API call requires passing the administration role ARN, which necessitates the `iam:PassRole` permission. CloudFormation StackSets deploy infrastructure across multiple AWS accounts and regions using an execution role in each target account to perform resource creation and modification. When an attacker can update a StackSet's template and pass the required administration role, they can add any AWS resources that the execution role has permissions to create. By adding IAM resources such as roles with elevated permissions and trust policies allowing the attacker to assume them, the attacker leverages the StackSet's execution role privileges to create resources they couldn't create directly. Once the updated template is deployed to stack instances, the attacker can assume the newly created resources to gain administrative access.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/cloudformation/cloudformation-004.yaml"
+  },
+  {
+   "id": "cloudformation-005",
+   "name": "cloudformation:CreateChangeSet + cloudformation:ExecuteChangeSet",
+   "category": "new-passrole",
+   "services": [
+    "cloudformation",
+    "iam"
+   ],
+   "required": [
+    "cloudformation:CreateChangeSet",
+    "cloudformation:ExecuteChangeSet"
+   ],
+   "summary": "A principal with `cloudformation:CreateChangeSet` and `cloudformation:ExecuteChangeSet` permissions can inherit administrative privileges from an existing CloudFormation stack's service role. Unlike direct stack updates which require explicit permissions on the resources being modified, change set execution bypasses traditional IAM permission checks by delegating all operations to the stack's attached service role. If that service role has administrative privileges, an attacker can inject malicious infrastructure changes (such as creating a new admin IAM role) through the change set mechanism without needing those elevated permissions directly.",
+   "recommendation": "Implement least privilege for CloudFormation permissions - avoid granting `cloudformation:CreateChangeSet` and `cloudformation:ExecuteChangeSet` together unless absolutely necessary.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/cloudformation/cloudformation-005.yaml"
+  },
+  {
+   "id": "codebuild-001",
+   "name": "iam:PassRole + codebuild:CreateProject + codebuild:StartBuild",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "codebuild"
+   ],
+   "required": [
+    "iam:PassRole",
+    "codebuild:CreateProject",
+    "codebuild:StartBuild"
+   ],
+   "summary": "A principal with `iam:PassRole`, `codebuild:CreateProject`, and `codebuild:StartBuild` can create a new CodeBuild project and attach an existing privileged IAM role to it. By starting a build with a malicious buildspec, the attacker can execute arbitrary code with the permissions of the attached role, allowing privilege escalation. This is a classic \"pass role to service\" privilege escalation pattern where the combination of service creation, role passing, and execution permissions creates an indirect path to elevated privileges. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/codebuild/codebuild-001.yaml"
+  },
+  {
+   "id": "codebuild-002",
+   "name": "codebuild:StartBuild",
+   "category": "existing-passrole",
+   "services": [
+    "codebuild",
+    "iam"
+   ],
+   "required": [
+    "codebuild:StartBuild"
+   ],
+   "summary": "A principal with `codebuild:StartBuild` can exploit an existing CodeBuild project that has a privileged service role by using the `--buildspec-override` parameter to execute arbitrary commands with elevated permissions. Unlike the PassRole+CreateProject attack, this path does NOT require `iam:PassRole` or `codebuild:CreateProject` permissions. The attacker can replace the project's buildspec with malicious commands that execute with the project's service role permissions, potentially achieving administrative access if the role is sufficiently privileged.",
+   "recommendation": "Restrict `codebuild:StartBuild` permission using resource-based constraints:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/codebuild/codebuild-002.yaml"
+  },
+  {
+   "id": "codebuild-003",
+   "name": "codebuild:StartBuildBatch",
+   "category": "existing-passrole",
+   "services": [
+    "codebuild",
+    "iam"
+   ],
+   "required": [
+    "codebuild:StartBuildBatch"
+   ],
+   "summary": "A principal with `codebuild:StartBuildBatch` can exploit an existing CodeBuild project that has a privileged service role by using the `--buildspec-override` parameter to execute arbitrary commands with elevated permissions. Similar to `codebuild:StartBuild`, this permission allows injecting malicious buildspecs without requiring `iam:PassRole` or `codebuild:CreateProject` permissions. The attacker can leverage batch build capabilities to execute commands with the project's service role permissions, potentially achieving administrative access if the role is sufficiently privileged.",
+   "recommendation": "Restrict `codebuild:StartBuildBatch` permission using resource-based constraints:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/codebuild/codebuild-003.yaml"
+  },
+  {
+   "id": "codebuild-004",
+   "name": "iam:PassRole + codebuild:CreateProject + codebuild:StartBuildBatch",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "codebuild"
+   ],
+   "required": [
+    "iam:PassRole",
+    "codebuild:CreateProject",
+    "codebuild:StartBuildBatch"
+   ],
+   "summary": "A principal with `iam:PassRole`, `codebuild:CreateProject`, and `codebuild:StartBuildBatch` can create a new CodeBuild project configured for batch builds and attach an existing privileged IAM role to it. By starting a build batch with a malicious buildspec, the attacker can execute arbitrary code with the permissions of the attached role, allowing privilege escalation. This variation specifically leverages batch build capabilities, which require both project creation and batch build execution permissions. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/codebuild/codebuild-004.yaml"
+  },
+  {
+   "id": "codedeploy-001",
+   "name": "codedeploy:CreateDeployment",
+   "category": "existing-passrole",
+   "services": [
+    "iam",
+    "codedeploy",
+    "ec2"
+   ],
+   "required": [
+    "codedeploy:CreateDeployment",
+    "codedeploy:RegisterApplicationRevision",
+    "codedeploy:GetDeploymentConfig"
+   ],
+   "summary": "A principal with `codedeploy:CreateDeployment` and `codedeploy:RegisterApplicationRevision` can escalate privileges by deploying a malicious revision to an existing CodeDeploy deployment group that targets EC2 instances already configured with an admin IAM instance profile. The revision's `appspec.yml` contains a `BeforeInstall` lifecycle hook that runs a shell script on the target EC2 instance. Because the instance already has the admin instance profile attached, the script runs with admin credentials and calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user. No `iam:PassRole` is required \u2014 the privileged instance profile was already assigned to the existing EC2 instance.",
+   "recommendation": "- **Restrict `codedeploy:CreateDeployment`** - This is a powerful permission when privileged EC2 instances exist. Only trusted CI/CD principals should be able to create deployments, and only to specific deployment groups.\n- **Audit EC2 instance profiles in CodeDeploy deployment groups** - Any EC2 instance with an admin instance profile that is part of a CodeDeploy deployment group is a standing escalation vector for anyone with `codedeploy:CreateDeployment`. Regularly review and down-scope these instance profiles.\n- **Use IAM resource conditions on `codedeploy:CreateDeployment`** - Restrict which deployment groups a principal can deploy to, and which S3 buckets revision artifacts can come from.\n- **Enforce revision source restrictions** - Consider using deployment group configuration to restrict revision sources to trusted S3 buckets or ECR repositories only.\n- Monitor CloudTrail for `codedeploy:CreateDeployment` calls by principals who do not normally trigger deployments\n- Alert on IAM policy attachment events originating from EC2 instances in CodeDeploy deployment groups\n- Monitor CloudTrail for deployment revisions sourced from unexpected S3 buckets\n- Regularly audit CodeDeploy deployment groups for privileged EC2 instance profiles in their target groups",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/codedeploy/codedeploy-001.yaml"
+  },
+  {
+   "id": "cognitoidentity-001",
+   "name": "iam:PassRole + cognito-identity:SetIdentityPoolRoles",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "cognito-identity"
+   ],
+   "required": [
+    "iam:PassRole",
+    "cognito-identity:SetIdentityPoolRoles"
+   ],
+   "summary": "A principal with `iam:PassRole` and `cognito-identity:SetIdentityPoolRoles` can bind an admin IAM role to an existing Cognito Identity Pool's unauthenticated identity slot. Once bound, any unauthenticated caller \u2014 including the attacker \u2014 can call `cognito-identity:GetId` and `cognito-identity:GetCredentialsForIdentity` (or `cognito-identity:GetOpenIdToken` + `sts:AssumeRoleWithWebIdentity`) to obtain temporary AWS credentials scoped to the admin role. This effectively turns the identity pool into a public, unauthenticated STS credential-vending endpoint. No separate execution environment (Lambda, EC2, container) is required; the attacker retrieves and uses the credentials directly.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/cognitoidentity/cognitoidentity-001.yaml"
+  },
+  {
+   "id": "datapipeline-001",
+   "name": "iam:PassRole + datapipeline:CreatePipeline + datapipeline:PutPipelineDefinition + datapipeline:ActivatePipeline",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "datapipeline"
+   ],
+   "required": [
+    "iam:PassRole",
+    "datapipeline:CreatePipeline",
+    "datapipeline:PutPipelineDefinition",
+    "datapipeline:ActivatePipeline"
+   ],
+   "summary": "A principal with `iam:PassRole`, `datapipeline:CreatePipeline`, `datapipeline:PutPipelineDefinition`, and `datapipeline:ActivatePipeline` can create a new Data Pipeline that executes arbitrary code with the permissions of a passed IAM role. Data Pipeline can run shell commands on EC2 instances or EMR clusters, allowing privilege escalation. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/datapipeline/datapipeline-001.yaml"
+  },
+  {
+   "id": "ec2-001",
+   "name": "iam:PassRole + ec2:RunInstances",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ec2"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ec2:RunInstances"
+   ],
+   "summary": "A principal with `iam:PassRole` and `ec2:RunInstances` permissions can launch a new EC2 instance and attach an existing IAM Role to it. By accessing this new instance (e.g., via User Data or SSM), the attacker can obtain the credentials of the passed role. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ec2/ec2-001.yaml"
+  },
+  {
+   "id": "ec2-002",
+   "name": "ec2:ModifyInstanceAttribute + ec2:StopInstances + ec2:StartInstances",
+   "category": "existing-passrole",
+   "services": [
+    "ec2"
+   ],
+   "required": [
+    "ec2:ModifyInstanceAttribute",
+    "ec2:StopInstances",
+    "ec2:StartInstances"
+   ],
+   "summary": "An attacker with the permissions to modify an EC2 instance's attributes, stop it, and start it can gain full control over the instance. The `ec2:ModifyInstanceAttribute` permission can be used to change an instance's userData, which is a script that normally runs on the initial boot. However with a specially crafted payload, a modified userData script can be coerced to run on subsequent restarts. To modify the userData of a running instance, it must first be stopped. The attacker can inject a malicious script (e.g., for a reverse shell) into the userData, and then start the instance to trigger its execution. This provides the attacker with code execution on the machine, allowing them to steal the credentials of any attached IAM role.",
+   "recommendation": "The combination of `ec2:ModifyInstanceAttribute`, `ec2:StopInstances`, and `ec2:StartInstances` is highly sensitive. IAM policies should avoid granting these permissions together, especially with wildcard resources. If necessary, use the Resource element in IAM policies to strictly limit these actions to a specific, intended set of instances. Monitor CloudTrail logs for this sequence of API calls.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ec2/ec2-002.yaml"
+  },
+  {
+   "id": "ec2-003",
+   "name": "iam:PassRole + ec2:RequestSpotInstances",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ec2"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ec2:RequestSpotInstances"
+   ],
+   "summary": "A principal with `iam:PassRole` and `ec2:RequestSpotInstances` permissions can escalate privileges by requesting an EC2 Spot Instance with a privileged IAM instance profile. The Spot Instance launches with the privileged role's credentials, which can then be used to execute commands (via user-data scripts) that grant additional permissions to the starting principal. This technique is functionally identical to the standard `ec2:RunInstances` privilege escalation path, but uses Spot Instances instead. Security teams must understand that restricting `ec2:RunInstances` alone is insufficient - they must also restrict `ec2:RequestSpotInstances` to prevent the same attack vector. EC2 Spot Instances are spare compute capacity available at significantly discounted rates (up to 90% off On-Demand prices), making them particularly attractive for attackers executing privilege escalation while minimizing costs.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ec2/ec2-003.yaml"
+  },
+  {
+   "id": "ec2-005",
+   "name": "ec2:CreateLaunchTemplateVersion + ec2:ModifyLaunchTemplate",
+   "category": "existing-passrole",
+   "services": [
+    "iam",
+    "ec2"
+   ],
+   "required": [
+    "ec2:CreateLaunchTemplateVersion",
+    "ec2:ModifyLaunchTemplate"
+   ],
+   "summary": "A principal with `ec2:CreateLaunchTemplateVersion` and `ec2:ModifyLaunchTemplate` can escalate privileges by creating a new version of an existing EC2 launch template that already has an admin IAM instance profile attached. The new version preserves the admin instance profile but embeds a malicious user-data script. Setting this version as the default means any new instance launched from the template \u2014 whether via Auto Scaling Group scale-out, EC2 Fleet refresh, or direct `ec2:RunInstances` \u2014 will execute the user-data script with the admin role's credentials, calling `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user.",
+   "recommendation": "- **Audit launch templates for privileged instance profiles** - Any launch template with an admin or high-privilege instance profile is a persistent escalation vector for any principal with `ec2:CreateLaunchTemplateVersion`. Regularly review and down-scope instance profiles referenced in launch templates.\n- **Restrict `ec2:CreateLaunchTemplateVersion`** - This permission allows creating new template versions with arbitrary user-data and instance configurations. Only trusted principals (e.g., infrastructure automation) should have this permission. Use IAM conditions to restrict which launch templates can be modified:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ec2/ec2-005.yaml"
+  },
+  {
+   "id": "ec2instanceconnect-003",
+   "name": "ec2-instance-connect:SendSSHPublicKey",
+   "category": "existing-passrole",
+   "services": [
+    "ec2",
+    "ec2-instance-connect"
+   ],
+   "required": [
+    "ec2-instance-connect:SendSSHPublicKey",
+    "ec2:DescribeInstances"
+   ],
+   "summary": "A principal with `ec2-instance-connect:SendSSHPublicKey` can push a temporary SSH public key to an EC2 instance and establish an SSH connection. If the target EC2 instance has a privileged IAM role attached via an instance profile, the attacker can SSH into the instance and access the instance metadata service (IMDS) to retrieve temporary credentials for that role. This provides the attacker with the full permissions of the instance's IAM role.",
+   "recommendation": "Restrict the `ec2-instance-connect:SendSSHPublicKey` permission using resource-based constraints.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ec2-instance-connect/ec2instanceconnect-003.yaml"
+  },
+  {
+   "id": "ecs-001",
+   "name": "iam:PassRole + ecs:CreateCluster + ecs:RegisterTaskDefinition + ecs:CreateService",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:CreateCluster",
+    "ecs:RegisterTaskDefinition",
+    "ecs:CreateService"
+   ],
+   "summary": "A principal with `iam:PassRole`, `ecs:CreateCluster`, `ecs:RegisterTaskDefinition`, and `ecs:CreateService` can escalate privileges by creating a new ECS cluster, registering a task definition with a privileged IAM role, and launching the task via an ECS service. The task runs with the permissions of the passed role and can execute arbitrary code using the AWS CLI or SDK to modify the starting principal's permissions. This path is particularly useful because it works with Fargate launch type, eliminating the need for EC2 instance management, and the task automatically receives temporary credentials for the passed role.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-001.yaml"
+  },
+  {
+   "id": "ecs-002",
+   "name": "iam:PassRole + ecs:CreateCluster + ecs:RegisterTaskDefinition + ecs:RunTask",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:CreateCluster",
+    "ecs:RegisterTaskDefinition",
+    "ecs:RunTask"
+   ],
+   "summary": "A principal with `iam:PassRole`, `ecs:CreateCluster`, `ecs:RegisterTaskDefinition`, and `ecs:RunTask` can achieve privilege escalation by creating a new ECS cluster, registering a task definition that uses a privileged IAM role, and running that task on Fargate. The task executes with the permissions of the passed role and can perform actions to escalate the starting principal's privileges, such as attaching policies, creating access keys, or modifying IAM permissions. Unlike traditional EC2-based privilege escalation, this path does not require EC2 permissions and runs entirely within ECS Fargate's serverless container platform.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-002.yaml"
+  },
+  {
+   "id": "ecs-003",
+   "name": "iam:PassRole + ecs:RegisterTaskDefinition + ecs:CreateService",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:RegisterTaskDefinition",
+    "ecs:CreateService"
+   ],
+   "summary": "A principal with `iam:PassRole`, `ecs:RegisterTaskDefinition`, and `ecs:CreateService` can create an ECS task definition with a privileged IAM role and launch it as a Fargate service. When the task runs, it executes with the permissions of the passed role. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-003.yaml"
+  },
+  {
+   "id": "ecs-004",
+   "name": "iam:PassRole + ecs:RegisterTaskDefinition + ecs:RunTask",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:RegisterTaskDefinition",
+    "ecs:RunTask"
+   ],
+   "summary": "A principal with `iam:PassRole`, `ecs:RegisterTaskDefinition`, and `ecs:RunTask` can create a new ECS task definition and attach an existing IAM role to it. When the task is run on Fargate or EC2, the code executes with the permissions of the attached role. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-004.yaml"
+  },
+  {
+   "id": "ecs-005",
+   "name": "iam:PassRole + ecs:RegisterTaskDefinition + ecs:StartTask",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:RegisterTaskDefinition",
+    "ecs:StartTask"
+   ],
+   "summary": "A principal with `iam:PassRole`, `ecs:RegisterTaskDefinition`, and `ecs:StartTask` can create a new ECS task definition and attach an existing privileged IAM role to it, then start the task on an existing EC2 container instance. By registering a task definition with a malicious container command and starting it on an EC2-based ECS cluster, the attacker can execute arbitrary code with the permissions of the attached role, allowing privilege escalation. Unlike `ecs:RunTask` which works with both EC2 and Fargate launch types, `ecs:StartTask` is specifically for EC2 launch types and requires specifying an existing container instance ARN. This is a classic \"pass role to service\" privilege escalation pattern where the combination of task definition registration, role passing, and task execution permissions creates an indirect path to elevated privileges. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-005.yaml"
+  },
+  {
+   "id": "ecs-006",
+   "name": "ecs:ExecuteCommand + ecs:DescribeTasks",
+   "category": "existing-passrole",
+   "services": [
+    "ecs"
+   ],
+   "required": [
+    "ecs:ExecuteCommand",
+    "ecs:DescribeTasks"
+   ],
+   "summary": "A principal with `ecs:ExecuteCommand` and `ecs:DescribeTasks` can establish an interactive shell session in a running ECS container, but only if ECS Exec has been explicitly enabled on the service (it is disabled by default). Both permissions are required because the AWS CLI internally calls `DescribeTasks` to retrieve the container runtime ID needed to establish the SSM session. If the task has a privileged IAM role attached, the attacker can retrieve the role's temporary credentials from the container metadata service at `169.254.170.2$AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` and use them to perform actions as that role.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-006.yaml"
+  },
+  {
+   "id": "ecs-007",
+   "name": "iam:PassRole + ecs:StartTask + ecs:RegisterContainerInstance",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs",
+    "ec2"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:RegisterContainerInstance",
+    "ecs:StartTask"
+   ],
+   "summary": "An EC2 instance role with `iam:PassRole`, `ecs:RegisterContainerInstance`, and `ecs:StartTask` can be exploited when the attacker has Remote Code Execution (RCE) on the EC2 instance. The attacker retrieves the EC2 instance identity document and signature from IMDS, then calls `ecs:RegisterContainerInstance` directly via the API to register the instance to a target ECS cluster \u2014 without going through the ECS agent. Next, the attacker reconfigures the ECS agent to point to the target cluster and restarts it. Once the agent reconnects with full capability attributes, the attacker calls `ecs:StartTask` with `--overrides` to run an existing task definition with a malicious container command and a privileged `taskRoleArn` passed via `iam:PassRole`. This technique requires no `ecs:RegisterTaskDefinition` \u2014 the `--overrides` parameter hijacks an existing task definition to execute arbitrary commands with the passed role's permissions.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-007.yaml"
+  },
+  {
+   "id": "ecs-008",
+   "name": "iam:PassRole + ecs:RunTask",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:RunTask"
+   ],
+   "summary": "A principal with `iam:PassRole` and `ecs:RunTask` can override an existing ECS task definition's container command and task role at runtime using the `--overrides` parameter \u2014 without needing `ecs:RegisterTaskDefinition`. By overriding the `taskRoleArn` with a privileged role (passed via `iam:PassRole`) and the container command with a malicious payload, the attacker causes the Fargate task to execute arbitrary code with the permissions of the passed role. This is a lower-permission variant of ECS-004, removing the requirement for `ecs:RegisterTaskDefinition` by hijacking an existing task definition instead of creating a new one.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-008.yaml"
+  },
+  {
+   "id": "ecs-009",
+   "name": "iam:PassRole + ecs:StartTask",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ecs"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ecs:StartTask"
+   ],
+   "summary": "A principal with `iam:PassRole` and `ecs:StartTask` can override an existing ECS task definition's container command and task role at runtime using the `--overrides` parameter, then start the task on an existing EC2 container instance \u2014 without needing `ecs:RegisterTaskDefinition` or `ecs:RegisterContainerInstance`. By overriding the `taskRoleArn` with a privileged role (passed via `iam:PassRole`) and the container command with a malicious payload, the attacker causes the task to execute arbitrary code with the passed role's permissions. This is the EC2 launch type equivalent of ECS-008, and a lower-permission variant of ECS-005 that removes the requirement for `ecs:RegisterTaskDefinition`.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ecs/ecs-009.yaml"
+  },
+  {
+   "id": "emr-001",
+   "name": "iam:PassRole + elasticmapreduce:RunJobFlow",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "emr"
+   ],
+   "required": [
+    "iam:PassRole",
+    "elasticmapreduce:RunJobFlow"
+   ],
+   "summary": "A principal with `iam:PassRole` and `elasticmapreduce:RunJobFlow` can escalate privileges by creating an EMR cluster and passing an admin IAM role as the EC2 instance profile (`JobFlowRole`). An EMR step using `command-runner.jar` executes on the cluster's EC2 master node, which has access to the admin instance profile credentials via the EC2 Instance Metadata Service (IMDS). The step calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user, then the cluster auto-terminates.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/emr/emr-001.yaml"
+  },
+  {
+   "id": "emrserverless-001",
+   "name": "iam:PassRole + emr-serverless:CreateApplication + emr-serverless:StartJobRun",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "emr"
+   ],
+   "required": [
+    "iam:PassRole",
+    "emr-serverless:CreateApplication",
+    "emr-serverless:StartJobRun"
+   ],
+   "summary": "A principal with `iam:PassRole`, `emr-serverless:CreateApplication`, and `emr-serverless:StartJobRun` can escalate privileges by creating an EMR Serverless Spark application and starting a job run that passes an admin IAM execution role. The Spark job code runs using the execution role's credentials and calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user. EMR Serverless handles all infrastructure provisioning, making this a fully serverless escalation path.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/emrserverless/emrserverless-001.yaml"
+  },
+  {
+   "id": "gamelift-001",
+   "name": "iam:PassRole + gamelift:CreateBuild + gamelift:CreateFleet",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "gamelift"
+   ],
+   "required": [
+    "iam:PassRole",
+    "gamelift:CreateBuild",
+    "gamelift:CreateFleet",
+    "gamelift:RequestUploadCredentials"
+   ],
+   "summary": "A principal with `iam:PassRole`, `gamelift:CreateBuild`, `gamelift:CreateFleet`, and `gamelift:RequestUploadCredentials` can escalate privileges by uploading a malicious game server binary as a GameLift build, then creating a fleet with an admin IAM instance role. The game server process runs on the fleet's EC2 instances with the `SHARED_CREDENTIAL_FILE` instance role credentials provider, giving it access to the admin role credentials. The server script calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/gamelift/gamelift-001.yaml"
+  },
+  {
+   "id": "glue-001",
+   "name": "iam:PassRole + glue:CreateDevEndpoint",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "glue"
+   ],
+   "required": [
+    "iam:PassRole",
+    "glue:CreateDevEndpoint"
+   ],
+   "summary": "A principal with `iam:PassRole` and `glue:CreateDevEndpoint` can create a new Glue development endpoint and attach an existing IAM role to it. Glue dev endpoints provide SSH/Zeppelin notebook access where arbitrary code can be executed with the permissions of the attached role. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-001.yaml"
+  },
+  {
+   "id": "glue-002",
+   "name": "glue:UpdateDevEndpoint",
+   "category": "existing-passrole",
+   "services": [
+    "glue"
+   ],
+   "required": [
+    "glue:UpdateDevEndpoint"
+   ],
+   "summary": "A principal with `glue:UpdateDevEndpoint` can update an existing Glue development endpoint to add their SSH public key, granting them SSH access to the endpoint. Since the endpoint executes with the permissions of its attached IAM role, the attacker gains the privileges of that role. This path doesn't require `iam:PassRole` as the role is already attached.",
+   "recommendation": "Restrict access to `glue:UpdateDevEndpoint` using the principle of least privilege.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-002.yaml"
+  },
+  {
+   "id": "glue-003",
+   "name": "iam:PassRole + glue:CreateJob + glue:StartJobRun",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "glue"
+   ],
+   "required": [
+    "iam:PassRole",
+    "glue:CreateJob",
+    "glue:StartJobRun"
+   ],
+   "summary": "A principal with `iam:PassRole`, `glue:CreateJob`, and `glue:StartJobRun` can create an AWS Glue job with a privileged IAM role and execute Python code that modifies IAM permissions. AWS Glue jobs are serverless ETL (Extract, Transform, Load) workloads that run Python or Scala scripts in a managed environment. When creating a Glue job, an IAM role must be assigned that grants permissions to the job's execution environment. If an attacker can pass a privileged role to a Glue job and control the job's code (via S3 script location or inline commands), they can execute arbitrary Python code with administrative permissions to attach policies, create access keys, or perform other IAM modifications. This is a cost-effective attack method (~$0.44/DPU-hour with 0.0625 DPU minimum for Python shell jobs) that executes quickly (1-2 minutes) and is more practical than using Glue development endpoints (~$2.20/hour). The attacker creates a job with malicious Python code, passes an administrative role during job creation, manually starts the job execution, and the job modifies IAM permissions to grant the starting principal administrative access.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-003.yaml"
+  },
+  {
+   "id": "glue-004",
+   "name": "iam:PassRole + glue:CreateJob + glue:CreateTrigger",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "glue"
+   ],
+   "required": [
+    "iam:PassRole",
+    "glue:CreateJob",
+    "glue:CreateTrigger"
+   ],
+   "summary": "A principal with `iam:PassRole`, `glue:CreateJob`, and `glue:CreateTrigger` can create an AWS Glue job with a privileged IAM role and establish a scheduled trigger that automatically executes the job. Unlike manual execution via `glue:StartJobRun`, this technique creates a persistent attack mechanism through scheduled automation. AWS Glue triggers are automation components that can start jobs based on schedules (cron expressions), events, or on-demand. When a trigger is created with the `--start-on-creation` flag, it immediately activates and begins executing the associated job according to its schedule (e.g., every minute). The trigger-based approach is particularly dangerous because it demonstrates a persistence pattern rather than just immediate exploitation. The attacker creates a scheduled job that continuously grants administrative access, making it harder to detect and remediate. This technique shows how AWS service automation features can be abused for persistent privilege escalation. The job executes Python code that modifies IAM permissions to grant the starting principal administrative access, and the trigger ensures this runs repeatedly on a schedule.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-004.yaml"
+  },
+  {
+   "id": "glue-005",
+   "name": "iam:PassRole + glue:UpdateJob + glue:StartJobRun",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "glue"
+   ],
+   "required": [
+    "iam:PassRole",
+    "glue:UpdateJob",
+    "glue:StartJobRun"
+   ],
+   "summary": "A principal with `iam:PassRole`, `glue:UpdateJob`, and `glue:StartJobRun` can modify an existing AWS Glue ETL job to execute with an administrative role and malicious Python code that grants the starting principal administrative access. Unlike the `glue:CreateJob` privilege escalation technique where an attacker creates a new Glue job, this scenario exploits the ability to update an existing job that already exists in the environment. This approach can be stealthier because existing Glue jobs are common in production environments running legitimate ETL workloads, updating a job generates different CloudTrail events than creating new resources, security monitoring may focus more on resource creation than modification, and the attack can blend in with normal job maintenance activities. When updating a Glue job, an attacker can change both the IAM role the job uses (via `iam:PassRole`) and the script location. By pointing the job to a malicious Python script and passing an administrative role, they can execute arbitrary code with elevated privileges when the job runs. The attacker modifies an existing job's configuration to use a privileged role and malicious script location, manually starts the job execution, and the job executes Python code that modifies IAM permissions to grant the starting principal administrative access.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-005.yaml"
+  },
+  {
+   "id": "glue-006",
+   "name": "iam:PassRole + glue:UpdateJob + glue:CreateTrigger",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "glue"
+   ],
+   "required": [
+    "iam:PassRole",
+    "glue:UpdateJob",
+    "glue:CreateTrigger"
+   ],
+   "summary": "A principal with `iam:PassRole`, `glue:UpdateJob`, and `glue:CreateTrigger` can modify an existing AWS Glue job to use an administrative role and execute malicious code, then establish a scheduled trigger for persistent automated execution. This scenario demonstrates a stealthy privilege escalation vulnerability that combines the stealth of updating existing infrastructure with the persistence of scheduled automation. Unlike `glue:CreateJob` which creates new resources that may raise alerts, `glue:UpdateJob` modifies existing infrastructure, making detection significantly more difficult. Organizations commonly have dozens or hundreds of Glue jobs running legitimate data pipelines, and updating existing jobs is a common maintenance activity. When an attacker updates an existing job's execution role and script location, then creates a trigger with the `--start-on-creation` flag, they establish automated privilege escalation that executes on a schedule (e.g., every minute). The update-based approach with persistence is particularly dangerous because it blends into normal operations while creating a persistent backdoor. The attacker modifies an existing job to use a privileged role and malicious script, creates a scheduled trigger that immediately activates, and the trigger automatically executes the job which runs Python code that modifies IAM permissions to grant the starting principal administrative access. The trigger continues to run on schedule, re-granting access even if remediated.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-006.yaml"
+  },
+  {
+   "id": "glue-007",
+   "name": "iam:PassRole + glue:CreateSession + glue:RunStatement",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "glue"
+   ],
+   "required": [
+    "iam:PassRole",
+    "glue:CreateSession",
+    "glue:RunStatement"
+   ],
+   "summary": "A principal with `iam:PassRole`, `glue:CreateSession`, and `glue:RunStatement` can escalate privileges by creating an AWS Glue Interactive Session that passes an admin IAM role, then running arbitrary Python code in that session using boto3. The Python code executes with the admin role's credentials \u2014 injected automatically by the Glue service \u2014 and calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user. No Glue job, job definition, or S3 script is required; the code runs inline via `glue:RunStatement`.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/glue/glue-007.yaml"
+  },
+  {
+   "id": "iam-001",
+   "name": "iam:CreatePolicyVersion",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:CreatePolicyVersion"
+   ],
+   "summary": "Anyone with access to `iam:CreatePolicyVersion` can create a new version of an IAM policy. If a user can create a new version of a policy that is already attached to them, they can grant themselves administrative privileges by creating a new policy version with elevated permissions and setting it as the default version. A principal can also leverage this to escalate the permissions of another principal they can access.",
+   "recommendation": "Restrict access to `iam:CreatePolicyVersion` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-001.yaml"
+  },
+  {
+   "id": "iam-002",
+   "name": "iam:CreateAccessKey",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:CreateAccessKey"
+   ],
+   "summary": "Anyone with access to `iam:CreateAccessKey` can create access keys for any user they have this permission on. This permission is often abused by one principal to gain access to another principal and the permissions associated with that principal.",
+   "recommendation": "Restrict access to `iam:CreateAccessKey` using the principle of least privilege. Only allow users to create access keys for themselves or users they are authorized to manage. Very few principals need this permission on anyone other than themselves, so it should be restricted to only the few principals that need it.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-002.yaml"
+  },
+  {
+   "id": "iam-003",
+   "name": "iam:CreateAccessKey + iam:DeleteAccessKey",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:CreateAccessKey",
+    "iam:DeleteAccessKey"
+   ],
+   "summary": "This is a variation of `iam:CreateAccessKey` that works even when the target user already has 2 access keys (the AWS maximum). By combining `iam:CreateAccessKey` with `iam:DeleteAccessKey`, an attacker can first delete one of the existing keys, then create a new access key for themselves, gaining access to the target user's permissions.",
+   "recommendation": "Restrict access to both `iam:CreateAccessKey` and `iam:DeleteAccessKey` using the principle of least privilege. The combination of these permissions is particularly dangerous as it bypasses the 2-key limit protection. Monitor for sequences where DeleteAccessKey is immediately followed by CreateAccessKey for the same user.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-003.yaml"
+  },
+  {
+   "id": "iam-004",
+   "name": "iam:CreateLoginProfile",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:CreateLoginProfile"
+   ],
+   "summary": "Anyone with access to `iam:CreateLoginProfile` can create console login profiles for any user they have this permission on. This permission is often abused by one principal to gain access to another principal and the permissions associated with that principal via the AWS Console.",
+   "recommendation": "Restrict access to `iam:CreateLoginProfile` using the principle of least privilege. Only allow users to create login profiles for users they are authorized to manage. Very few principals need this permission on anyone other than themselves, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-004.yaml"
+  },
+  {
+   "id": "iam-005",
+   "name": "iam:PutRolePolicy",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:PutRolePolicy"
+   ],
+   "summary": "A principal with `iam:PutRolePolicy` can attach inline policies to any role they have this permission on. This permission is frequently exploited by a principal to grant themselves additional privileges. For self-escalation, the role can attach an inline policy to itself with any permissions, including full administrative access. A principal can also leverage this to escalate the permissions of another principal they can access.",
+   "recommendation": "Restrict access to `iam:PutRolePolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-005.yaml"
+  },
+  {
+   "id": "iam-006",
+   "name": "iam:UpdateLoginProfile",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:UpdateLoginProfile"
+   ],
+   "summary": "Anyone with access to `iam:UpdateLoginProfile` can change the password of any user they have this permission on. This privilege escalation path requires the user to already have a password set (login profile exists). This permission is often abused by one principal to gain access to another principal and the permissions associated with that principal.",
+   "recommendation": "Restrict access to `iam:UpdateLoginProfile` using the principle of least privilege. Only allow users to update the password of users they are authorized to manage, most commonly, themselves. Very few principals need this permission on all principals, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-006.yaml"
+  },
+  {
+   "id": "iam-007",
+   "name": "iam:PutUserPolicy",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:PutUserPolicy"
+   ],
+   "summary": "Anyone with access to `iam:PutUserPolicy` can attach inline policies to any user they have this permission on. This permission is frequently exploited by a principal to grant themselves additional privileges. A principal can also leverage this to escalate the permissions of another principal they can access.",
+   "recommendation": "Restrict access to `iam:PutUserPolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-007.yaml"
+  },
+  {
+   "id": "iam-008",
+   "name": "iam:AttachUserPolicy",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AttachUserPolicy"
+   ],
+   "summary": "Anyone with access to `iam:AttachUserPolicy` can attach managed policies to any user they have this permission on. This permission is frequently exploited by a principal to grant themselves additional privileges. A principal can also leverage this to escalate the permissions of another principal they can access.",
+   "recommendation": "Restrict access to `iam:AttachUserPolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-008.yaml"
+  },
+  {
+   "id": "iam-009",
+   "name": "iam:AttachRolePolicy",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AttachRolePolicy"
+   ],
+   "summary": "Anyone with access to `iam:AttachRolePolicy` can attach managed policies to any role they have this permission on. This permission is frequently exploited by a principal to grant themselves additional privileges. A principal can also leverage this to escalate the permissions of another principal they can access.",
+   "recommendation": "Restrict access to `iam:AttachRolePolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-009.yaml"
+  },
+  {
+   "id": "iam-010",
+   "name": "iam:AttachGroupPolicy",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AttachGroupPolicy"
+   ],
+   "summary": "Anyone with access to `iam:AttachGroupPolicy` can attach managed policies to any group they have this permission on. This permission is frequently exploited by a principal to grant themselves additional privileges by attaching policies to a group they are a member of. A principal can also leverage this to escalate the permissions of other principals in the same group.",
+   "recommendation": "Restrict access to `iam:AttachGroupPolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-010.yaml"
+  },
+  {
+   "id": "iam-011",
+   "name": "iam:PutGroupPolicy",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:PutGroupPolicy"
+   ],
+   "summary": "Anyone with access to `iam:PutGroupPolicy` can attach inline policies to any group they have this permission on. This permission is often abused by one principal to grant additional permissions to themselves by attaching an inline policy to a group they are a member of.",
+   "recommendation": "Restrict access to `iam:PutGroupPolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-011.yaml"
+  },
+  {
+   "id": "iam-012",
+   "name": "iam:UpdateAssumeRolePolicy",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:UpdateAssumeRolePolicy"
+   ],
+   "summary": "Anyone with access to `iam:UpdateAssumeRolePolicy` can modify the trust policy of any role they have this permission  on. This permission is often abused by one principal to modify a privileged role's trust policy to allow themselves to assume   it, thereby gaining access to the privileged role's permissions. You might think that you would also need `sts:AssumeRole` permission to exploit this, but if you update the role policy of the target role to trust you explicitly (your full arn, not ACCOUNT_ID:root), then you do not need sts:AssumeRole permission to assume the role.",
+   "recommendation": "Restrict access to `iam:UpdateAssumeRolePolicy` using the principle of least privilege. Very few principals need this permission, so it should be restricted to only the few principals that need it. Monitor use of this sensitive permission using CloudSIEM detections, and look for usage anomalies.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-012.yaml"
+  },
+  {
+   "id": "iam-013",
+   "name": "iam:AddUserToGroup",
+   "category": "self-escalation",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AddUserToGroup"
+   ],
+   "summary": "A principal with `iam:AddUserToGroup` can add any user to any group they have this permission on. By adding themselves to a group with elevated permissions, they can gain access to the policies attached to that group. The level of access gained depends on the permissions of the target group.",
+   "recommendation": "Restrict access to `iam:AddUserToGroup` using the principle of least privilege. Only allow users to add users to groups they are authorized to manage. Very few principals need this permission, so it should be restricted to only the few principals that need it.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-013.yaml"
+  },
+  {
+   "id": "iam-014",
+   "name": "iam:AttachRolePolicy + sts:AssumeRole",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AttachRolePolicy",
+    "sts:AssumeRole"
+   ],
+   "summary": "This is a variation of `iam:AttachRolePolicy` (iam-009). This variation is needed when you have `iam:AttachRolePolicy` permission on another role (not your own principal). In this scenario, you cannot directly escalate your own privileges, but you can escalate by modifying a different role and then assuming it. This requires both `iam:AttachRolePolicy` on the target role AND `sts:AssumeRole` permission. Critically, the target role must also be configured with a trust policy that explicitly allows your principal to assume it. You attach an administrative policy to the target role, then assume that role to gain the elevated privileges. Even if the target role initially has minimal or no privileges, this combination creates a complete privilege escalation path to administrative access.",
+   "recommendation": "Restrict `iam:AttachRolePolicy` and `sts:AssumeRole` using the principle of least privilege. These permissions should rarely be granted together on the same target role.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-014.yaml"
+  },
+  {
+   "id": "iam-015",
+   "name": "iam:AttachUserPolicy + iam:CreateAccessKey",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AttachUserPolicy",
+    "iam:CreateAccessKey"
+   ],
+   "summary": "This is a variation of `iam:AttachUserPolicy` (iam-008). This variation is needed when you have `iam:AttachUserPolicy` permission on another user (not your own principal). In this scenario, you cannot directly escalate your own privileges, but you can escalate by modifying a different user and then authenticating as that user. Since the target is a user (not a role), you need `iam:CreateAccessKey` to create credentials for authentication, rather than using `sts:AssumeRole`. You attach an administrative policy (such as AdministratorAccess) to the target user, create new access keys for that user, and then authenticate using those credentials to gain the elevated privileges. The target user may initially have minimal or no permissions, but you control which policy is attached, making administrative access a deterministic outcome.",
+   "recommendation": "Restrict `iam:AttachUserPolicy` and `iam:CreateAccessKey` using the principle of least privilege. These permissions should rarely be granted together on the same target user, as this combination creates a direct privilege escalation path.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-015.yaml"
+  },
+  {
+   "id": "iam-016",
+   "name": "iam:CreatePolicyVersion + sts:AssumeRole",
+   "category": "principal-access",
+   "services": [
+    "iam",
+    "sts"
+   ],
+   "required": [
+    "iam:CreatePolicyVersion",
+    "sts:AssumeRole"
+   ],
+   "summary": "This is a variation of `iam:CreatePolicyVersion` (iam-001). This variation is needed when you have `iam:CreatePolicyVersion` permission on a customer-managed policy that is attached to another role (not your own principal). In this scenario, you cannot directly escalate your own privileges, but you can escalate by modifying a policy attached to a different role and then assuming that role. This requires both `iam:CreatePolicyVersion` on a customer-managed policy AND `sts:AssumeRole` permission on a role that has that policy attached. Critically, the target role must also be configured with a trust policy that explicitly allows your principal to assume it. You create a new policy version with administrative permissions (setting it as default), then assume the role that has this policy attached to gain the elevated privileges. This exploits AWS's policy versioning feature where new versions take effect immediately for all principals that have the policy attached.",
+   "recommendation": "This attack path requires multiple controls to prevent effectively:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-016.yaml"
+  },
+  {
+   "id": "iam-017",
+   "name": "iam:PutRolePolicy + sts:AssumeRole",
+   "category": "principal-access",
+   "services": [
+    "iam",
+    "sts"
+   ],
+   "required": [
+    "iam:PutRolePolicy",
+    "sts:AssumeRole"
+   ],
+   "summary": "This is a variation of `iam:PutRolePolicy` (iam-005). This variation is needed when you have `iam:PutRolePolicy` permission on another role (not your own principal). In this scenario, you cannot directly escalate your own privileges, but you can escalate by modifying a different role and then assuming it. This requires both `iam:PutRolePolicy` on the target role AND `sts:AssumeRole` permission. Critically, the target role must also be configured with a trust policy that explicitly allows your principal to assume it. You add an inline policy with administrative permissions directly to the target role, then assume that role to gain the elevated privileges. Inline policies are embedded directly in IAM roles and are often overlooked during security reviews because they are not visible as standalone policy objects, making this privilege escalation technique less visible than managed policy attachments.",
+   "recommendation": "To prevent this privilege escalation path:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-017.yaml"
+  },
+  {
+   "id": "iam-018",
+   "name": "iam:PutUserPolicy + iam:CreateAccessKey",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:PutUserPolicy",
+    "iam:CreateAccessKey"
+   ],
+   "summary": "This is a variation of `iam:PutUserPolicy` (iam-007). This variation is needed when you have `iam:PutUserPolicy` permission on another user (not your own principal). In this scenario, you cannot directly escalate your own privileges, but you can escalate by modifying a different user and then authenticating as that user. Since the target is a user (not a role), you need `iam:CreateAccessKey` to create credentials for authentication, rather than using `sts:AssumeRole`. You add an inline policy with administrative permissions directly to the target user, create new access keys for that user, and then authenticate using those credentials to gain the elevated privileges. Unlike managed policy attachment, inline policies are embedded directly in the user object, making them less visible in some security reviews and IAM policy management tools.",
+   "recommendation": "Restrict `iam:PutUserPolicy` and `iam:CreateAccessKey` using the principle of least privilege. These permissions should rarely be granted together on the same target user, as this combination creates a direct privilege escalation path.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-018.yaml"
+  },
+  {
+   "id": "iam-019",
+   "name": "iam:AttachRolePolicy + iam:UpdateAssumeRolePolicy",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:AttachRolePolicy",
+    "iam:UpdateAssumeRolePolicy"
+   ],
+   "summary": "A principal with `iam:AttachRolePolicy` and `iam:UpdateAssumeRolePolicy` can achieve privilege escalation by modifying an existing IAM role. The attacker first uses `iam:AttachRolePolicy` to attach an administrative managed policy to a target role, then uses `iam:UpdateAssumeRolePolicy` to modify the role's trust policy to allow the attacker to assume it. Once the trust policy is updated, the attacker can assume the role using `sts:AssumeRole` to gain the elevated privileges. A key aspect of this attack is that the attacker does not need pre-existing `sts:AssumeRole` permission - being explicitly named in the trust policy grants the ability to assume the role from AWS's perspective, as trust policies grant permission from the role's side rather than requiring it on the principal's side.",
+   "recommendation": "Restrict `iam:AttachRolePolicy` and `iam:UpdateAssumeRolePolicy` using the principle of least privilege. These permissions should rarely be granted together on the same target role, as this combination creates a direct privilege escalation path.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-019.yaml"
+  },
+  {
+   "id": "iam-020",
+   "name": "iam:CreatePolicyVersion + iam:UpdateAssumeRolePolicy",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:CreatePolicyVersion",
+    "iam:UpdateAssumeRolePolicy"
+   ],
+   "summary": "This is a variation of `iam:CreatePolicyVersion` (iam-001). This variation is needed when you have `iam:CreatePolicyVersion` permission on a customer-managed policy that is attached to a different role (not your own principal). In this scenario, you cannot directly escalate your own privileges by modifying the policy, but you can escalate by modifying the policy attached to the target role and then assuming that role. This requires both `iam:CreatePolicyVersion` on the customer-managed policy AND `iam:UpdateAssumeRolePolicy` on the target role. You create a new policy version with administrative permissions (which automatically becomes the default), update the target role's trust policy to allow your principal to assume it, then assume the role to gain the elevated privileges. Critically, you do not need `sts:AssumeRole` permission beforehand - when a principal is explicitly named in a role's trust policy, AWS allows that principal to assume the role regardless of whether they have separate `sts:AssumeRole` permission.",
+   "recommendation": "Restrict `iam:CreatePolicyVersion` and `iam:UpdateAssumeRolePolicy` using the principle of least privilege. These permissions are highly sensitive and should rarely be granted together.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-020.yaml"
+  },
+  {
+   "id": "iam-021",
+   "name": "iam:PutRolePolicy + iam:UpdateAssumeRolePolicy",
+   "category": "principal-access",
+   "services": [
+    "iam"
+   ],
+   "required": [
+    "iam:PutRolePolicy",
+    "iam:UpdateAssumeRolePolicy"
+   ],
+   "summary": "A principal with `iam:PutRolePolicy` and `iam:UpdateAssumeRolePolicy` can achieve privilege escalation by first adding an inline policy with administrative permissions to a target role, then modifying that role's trust policy to allow the attacker to assume it. The key insight is that when a principal is explicitly named in a role's trust policy, that principal can assume the role without needing separate `sts:AssumeRole` permissions - the trust policy itself grants this capability. This attack is often overlooked because each permission appears innocuous when evaluated separately: `iam:PutRolePolicy` seems like a reasonable permission for managing role permissions, and `iam:UpdateAssumeRolePolicy` seems reasonable for managing trust relationships. However, when combined, they create a complete privilege escalation path.",
+   "recommendation": "Restrict `iam:PutRolePolicy` and `iam:UpdateAssumeRolePolicy` using the principle of least privilege. These permissions should rarely be granted together on the same target role, as this combination creates a direct privilege escalation path.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/iam/iam-021.yaml"
+  },
+  {
+   "id": "imagebuilder-001",
+   "name": "iam:PassRole + imagebuilder:CreateComponent + imagebuilder:CreateImageRecipe + imagebuilder:CreateInfrastructureConfiguration + imagebuilder:CreateImage",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "imagebuilder",
+    "ec2"
+   ],
+   "required": [
+    "iam:PassRole",
+    "imagebuilder:CreateComponent",
+    "imagebuilder:CreateImageRecipe",
+    "imagebuilder:CreateInfrastructureConfiguration",
+    "imagebuilder:CreateImage"
+   ],
+   "summary": "A principal with `iam:PassRole` and EC2 Image Builder creation permissions can escalate privileges by building a multi-step pipeline (creating a component containing malicious shell commands, adding it to an image recipe, creating an infrastructure configuration that passes an admin IAM instance profile, then triggering an image build). The Image Builder agent (SSM) runs the component's shell commands on an EC2 build instance that has the admin instance profile attached, giving the commands access to admin credentials via IMDS. The commands call `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/imagebuilder/imagebuilder-001.yaml"
+  },
+  {
+   "id": "kinesisanalytics-001",
+   "name": "iam:PassRole + kinesisanalytics:CreateApplication + kinesisanalytics:StartApplication",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "kinesisanalytics"
+   ],
+   "required": [
+    "iam:PassRole",
+    "kinesisanalytics:CreateApplication",
+    "kinesisanalytics:StartApplication"
+   ],
+   "summary": "A principal with `iam:PassRole`, `kinesisanalytics:CreateApplication`, and `kinesisanalytics:StartApplication` can escalate privileges by creating a Managed Apache Flink application (Amazon Kinesis Data Analytics v2) with an admin service execution role. Once the application starts, the Flink job code runs using the execution role's credentials and calls `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user. Note that while the SDK uses the `kinesisanalyticsv2` namespace, the IAM permission uses the `kinesisanalytics` namespace for both v1 and v2 APIs.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/kinesisanalytics/kinesisanalytics-001.yaml"
+  },
+  {
+   "id": "lambda-001",
+   "name": "iam:PassRole + lambda:CreateFunction + lambda:InvokeFunction",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "lambda"
+   ],
+   "required": [
+    "iam:PassRole",
+    "lambda:CreateFunction",
+    "lambda:InvokeFunction"
+   ],
+   "summary": "A principal with `iam:PassRole`, `lambda:CreateFunction`, and `lambda:InvokeFunction` can create a new Lambda function and attach an existing IAM Role to it. When the function is invoked, the code executes with the permissions of the attached role. The level of access gained depends on the permissions of the available roles.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/lambda/lambda-001.yaml"
+  },
+  {
+   "id": "lambda-002",
+   "name": "iam:PassRole + lambda:CreateFunction + lambda:CreateEventSourceMapping",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "lambda"
+   ],
+   "required": [
+    "iam:PassRole",
+    "lambda:CreateFunction",
+    "lambda:CreateEventSourceMapping"
+   ],
+   "summary": "A principal with `iam:PassRole`, `lambda:CreateFunction`, and `lambda:CreateEventSourceMapping` can create a Lambda function with a privileged role and configure it to be automatically triggered by an event source (such as DynamoDB streams, Kinesis, or SQS). This allows the attacker to execute code with elevated privileges without manually invoking the function.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/lambda/lambda-002.yaml"
+  },
+  {
+   "id": "lambda-003",
+   "name": "lambda:UpdateFunctionCode",
+   "category": "existing-passrole",
+   "services": [
+    "lambda"
+   ],
+   "required": [
+    "lambda:UpdateFunctionCode"
+   ],
+   "summary": "A principal with `lambda:UpdateFunctionCode` can modify the code of an existing Lambda function that has a privileged execution role. By replacing the function code with malicious code, the attacker can execute arbitrary commands with the privileges of the function's execution role when the function is invoked. This is particularly effective against functions that are automatically triggered by events or regularly invoked.",
+   "recommendation": "Restrict the `lambda:UpdateFunctionCode` permission using the principle of least privilege.\nUse resource-based policies to limit which functions can be modified:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/lambda/lambda-003.yaml"
+  },
+  {
+   "id": "lambda-004",
+   "name": "lambda:UpdateFunctionCode + lambda:InvokeFunction",
+   "category": "existing-passrole",
+   "services": [
+    "lambda"
+   ],
+   "required": [
+    "lambda:UpdateFunctionCode",
+    "lambda:InvokeFunction"
+   ],
+   "summary": "A principal with `lambda:UpdateFunctionCode` and `lambda:InvokeFunction` can modify the code of an existing Lambda function that has a privileged execution role and then manually invoke it. By replacing the function code with malicious code and invoking it, the attacker can execute arbitrary commands with the privileges of the function's execution role immediately, without waiting for automatic triggers.",
+   "recommendation": "Restrict the `lambda:UpdateFunctionCode` permission using the principle of least privilege.\nUse resource-based policies to limit which functions can be modified:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/lambda/lambda-004.yaml"
+  },
+  {
+   "id": "lambda-005",
+   "name": "lambda:UpdateFunctionCode + lambda:AddPermission",
+   "category": "existing-passrole",
+   "services": [
+    "lambda"
+   ],
+   "required": [
+    "lambda:UpdateFunctionCode",
+    "lambda:AddPermission"
+   ],
+   "summary": "A principal with `lambda:UpdateFunctionCode` and `lambda:AddPermission` can modify an existing Lambda function's code with malicious code and grant themselves permission to invoke it via the resource-based policy. The attacker does not need `lambda:InvokeFunction` as an IAM permission because `lambda:AddPermission` grants invocation rights through the function's resource-based policy. This allows the attacker to execute the malicious code under the function's privileged execution role immediately, without waiting for automatic triggers.",
+   "recommendation": "Restrict `lambda:UpdateFunctionCode`, `lambda:AddPermission`, and `lambda:InvokeFunction` permissions using the principle of least privilege. These permissions should be limited to specific Lambda function resources:",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/lambda/lambda-005.yaml"
+  },
+  {
+   "id": "lambda-006",
+   "name": "iam:PassRole + lambda:CreateFunction + lambda:AddPermission",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "lambda"
+   ],
+   "required": [
+    "iam:PassRole",
+    "lambda:CreateFunction",
+    "lambda:AddPermission"
+   ],
+   "summary": "A principal with `iam:PassRole`, `lambda:CreateFunction`, and `lambda:AddPermission` can create a new Lambda function with a privileged execution role and grant themselves permission to invoke it via the resource-based policy. The attacker does not need `lambda:InvokeFunction` as an IAM permission because `lambda:AddPermission` grants invocation rights through the function's resource-based policy. This bypasses IAM permission restrictions and allows the attacker to execute malicious code under the privileged role's credentials, making this attack more resilient than paths that require `lambda:InvokeFunction` in the starting principal's IAM policies.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/lambda/lambda-006.yaml"
+  },
+  {
+   "id": "omics-001",
+   "name": "iam:PassRole + omics:CreateWorkflow + omics:StartRun",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "omics",
+    "s3"
+   ],
+   "required": [
+    "iam:PassRole",
+    "omics:CreateWorkflow",
+    "omics:StartRun",
+    "s3:GetObject"
+   ],
+   "summary": "A principal with `iam:PassRole`, `omics:CreateWorkflow`, and `omics:StartRun` can escalate privileges by creating an AWS HealthOmics WDL workflow containing a task that exfiltrates the execution role's temporary credentials to an attacker-controlled S3 bucket. The attacker starts a run passing an admin execution role, waits for the workflow to complete, retrieves the exfiltrated credentials from S3, and uses them to directly call `iam:AttachUserPolicy` to attach AdministratorAccess to the starting user. Note that HealthOmics workflow tasks have network isolation from the public internet but do have access to S3, making credential exfiltration via S3 the standard technique.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/omics/omics-001.yaml"
+  },
+  {
+   "id": "sagemaker-001",
+   "name": "iam:PassRole + sagemaker:CreateNotebookInstance",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "sagemaker"
+   ],
+   "required": [
+    "iam:PassRole",
+    "sagemaker:CreateNotebookInstance"
+   ],
+   "summary": "A principal with `iam:PassRole` and `sagemaker:CreateNotebookInstance` can create a SageMaker notebook instance with a privileged execution role. SageMaker notebooks run Jupyter environments that provide shell access and can execute arbitrary code with the permissions of the attached IAM role. The attacker can then access the notebook and run commands with elevated privileges.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/sagemaker/sagemaker-001.yaml"
+  },
+  {
+   "id": "sagemaker-002",
+   "name": "iam:PassRole + sagemaker:CreateTrainingJob",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "sagemaker"
+   ],
+   "required": [
+    "iam:PassRole",
+    "sagemaker:CreateTrainingJob"
+   ],
+   "summary": "A principal with `iam:PassRole` and `sagemaker:CreateTrainingJob` can create a SageMaker training job with a privileged execution role. Training jobs can execute arbitrary container code and access AWS APIs with the permissions of the attached IAM role. By creating a training job with a malicious training script or container, the attacker can execute code with elevated privileges and exfiltrate credentials or modify AWS resources.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/sagemaker/sagemaker-002.yaml"
+  },
+  {
+   "id": "sagemaker-003",
+   "name": "iam:PassRole + sagemaker:CreateProcessingJob",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "sagemaker"
+   ],
+   "required": [
+    "iam:PassRole",
+    "sagemaker:CreateProcessingJob"
+   ],
+   "summary": "A principal with `iam:PassRole` and `sagemaker:CreateProcessingJob` can create a SageMaker processing job with a privileged execution role. Processing jobs can execute arbitrary container code for data processing tasks and access AWS APIs with the permissions of the attached IAM role. By creating a processing job with a malicious container or processing script, the attacker can execute code with elevated privileges.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/sagemaker/sagemaker-003.yaml"
+  },
+  {
+   "id": "sagemaker-004",
+   "name": "sagemaker:CreatePresignedNotebookInstanceUrl",
+   "category": "existing-passrole",
+   "services": [
+    "sagemaker"
+   ],
+   "required": [
+    "sagemaker:CreatePresignedNotebookInstanceUrl"
+   ],
+   "summary": "A principal with `sagemaker:CreatePresignedNotebookInstanceUrl` can generate a presigned URL to access an existing SageMaker notebook instance. If the notebook instance has a privileged execution role attached, the attacker can access the Jupyter environment and execute arbitrary code with the permissions of that role. This does not require creating a new notebook - only accessing an existing one.",
+   "recommendation": "Restrict the `sagemaker:CreatePresignedNotebookInstanceUrl` permission using resource-based constraints.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/sagemaker/sagemaker-004.yaml"
+  },
+  {
+   "id": "sagemaker-005",
+   "name": "sagemaker:CreateNotebookInstanceLifecycleConfig + sagemaker:StopNotebookInstance + sagemaker:UpdateNotebookInstance + sagemaker:StartNotebookInstance",
+   "category": "existing-passrole",
+   "services": [
+    "sagemaker",
+    "iam"
+   ],
+   "required": [
+    "sagemaker:CreateNotebookInstanceLifecycleConfig",
+    "sagemaker:StopNotebookInstance",
+    "sagemaker:UpdateNotebookInstance",
+    "sagemaker:StartNotebookInstance"
+   ],
+   "summary": "A principal with SageMaker notebook management permissions can inject malicious code into an existing notebook instance by creating a malicious lifecycle configuration and attaching it to the notebook. Lifecycle configurations are shell scripts that execute automatically when a notebook starts, and critically, these scripts run with the notebook's execution role credentials rather than the attacker's credentials. By stopping the notebook, attaching a malicious lifecycle config, and restarting it, the attacker can execute arbitrary code with the notebook's execution role permissions. If the notebook has an execution role with administrative access (a common practice for data science workflows), the attacker gains full administrative access to the AWS account.",
+   "recommendation": "High powered notebook execution roles + overly permissive SageMaker management permissions is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/sagemaker/sagemaker-005.yaml"
+  },
+  {
+   "id": "scheduler-001",
+   "name": "iam:PassRole + scheduler:CreateSchedule",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "scheduler"
+   ],
+   "required": [
+    "iam:PassRole",
+    "scheduler:CreateSchedule"
+   ],
+   "summary": "A principal with `iam:PassRole` and `scheduler:CreateSchedule` can escalate privileges by creating a one-time EventBridge Scheduler schedule that targets the universal target (`arn:aws:scheduler:::aws-sdk:iam:attachUserPolicy`). The universal target allows EventBridge Scheduler to directly call any AWS SDK API using the passed role's credentials \u2014 no Lambda function, EC2 instance, or container is required. The scheduler fires once, calls `iam:AttachUserPolicy` as the admin role, attaches AdministratorAccess to the starting user, and then the schedule can auto-delete.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/scheduler/scheduler-001.yaml"
+  },
+  {
+   "id": "ssm-001",
+   "name": "ssm:StartSession",
+   "category": "existing-passrole",
+   "services": [
+    "ssm",
+    "ec2"
+   ],
+   "required": [
+    "ssm:StartSession"
+   ],
+   "summary": "The `ssm:StartSession` permission allows a principal to remotely access any EC2 instance on which they have this permission. This access is contingent on the EC2 instance having the SSM agent installed and running, possessing the AmazonSSMManagedInstanceCore policy or equivalent permissions, and being in a running state. This permission provides SSH-like access via the AWS API. Consequently, the initiating principal may gain additional IAM permissions associated with the accessed instances. If an instance has a privileged IAM role attached, an attacker can abuse this permission to execute code that steals the credentials for that role, thereby escalating their own permissions.",
+   "recommendation": "Restrict access to `ssm:StartSession` using the principle of least privilege. Use the Resource and Condition elements in IAM policies to limit which instances a principal can start sessions on. Monitor use of this sensitive permission using CloudSIEM detections.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ssm/ssm-001.yaml"
+  },
+  {
+   "id": "ssm-002",
+   "name": "ssm:SendCommand",
+   "category": "existing-passrole",
+   "services": [
+    "ssm",
+    "ec2"
+   ],
+   "required": [
+    "ssm:SendCommand"
+   ],
+   "summary": "The `ssm:SendCommand` permission allows a principal to execute commands on any EC2 instance on which they have this permission, using SSM Run Command. This access is contingent on the EC2 instance having the SSM agent installed, possessing the AmazonSSMManagedInstanceCore policy (or equivalent permissions), and being in a running state. If an instance has a privileged IAM role attached, an attacker can abuse this permission to execute code that steals the credentials for that role, thereby escalating their own permissions.",
+   "recommendation": "Restrict access to `ssm:SendCommand` using the principle of least privilege. Use the Resource and Condition elements in IAM policies to limit which instances a principal can run commands on and which documents they can use. Monitor use of this sensitive permission using CloudSIEM detections.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ssm/ssm-002.yaml"
+  },
+  {
+   "id": "ssm-003",
+   "name": "iam:PassRole + ssm:CreateDocument + ssm:StartAutomationExecution",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "ssm"
+   ],
+   "required": [
+    "iam:PassRole",
+    "ssm:CreateDocument",
+    "ssm:StartAutomationExecution"
+   ],
+   "summary": "A principal with `iam:PassRole`, `ssm:CreateDocument`, and `ssm:StartAutomationExecution` can escalate privileges by creating a custom SSM Automation document with a Python `aws:executeScript` step that calls `iam:AttachUserPolicy`, then starting an execution that passes an admin IAM role as the `AutomationAssumeRole`. SSM Automation runs the Python script in AWS-managed serverless compute under the admin role's credentials \u2014 no EC2 instance, SSM agent, or intermediate infrastructure is required. The script attaches AdministratorAccess to the starting user.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/ssm/ssm-003.yaml"
+  },
+  {
+   "id": "stepfunctions-001",
+   "name": "iam:PassRole + states:CreateStateMachine + states:StartExecution",
+   "category": "new-passrole",
+   "services": [
+    "iam",
+    "stepfunctions"
+   ],
+   "required": [
+    "iam:PassRole",
+    "states:CreateStateMachine",
+    "states:StartExecution"
+   ],
+   "summary": "A principal with `iam:PassRole`, `states:CreateStateMachine`, and `states:StartExecution` can escalate privileges by creating a Step Functions state machine that uses an admin IAM role and contains an ASL (Amazon States Language) definition with an SDK integration step that calls `iam:AttachUserPolicy`. Starting an execution causes Step Functions to run the definition as the passed admin role, attaching AdministratorAccess to the starting user.",
+   "recommendation": "High powered service roles + overly permissive `iam:PassRole` is what makes this privilege escalation path exploitable and impactful.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/stepfunctions/stepfunctions-001.yaml"
+  },
+  {
+   "id": "stepfunctions-002",
+   "name": "states:UpdateStateMachine + states:StartExecution",
+   "category": "existing-passrole",
+   "services": [
+    "iam",
+    "stepfunctions"
+   ],
+   "required": [
+    "states:UpdateStateMachine",
+    "states:StartExecution"
+   ],
+   "summary": "A principal with `states:UpdateStateMachine` and `states:StartExecution` can replace the ASL definition of an existing Step Functions state machine that already has an admin IAM role attached. The attacker supplies a malicious ASL definition using a Step Functions SDK integration that calls `iam:AttachUserPolicy`, then starts a new execution. No `iam:PassRole` is required because the admin role was already assigned to the state machine \u2014 `states:UpdateStateMachine` updates only the definition, not the role.",
+   "recommendation": "- **Restrict `states:UpdateStateMachine`** - This permission allows arbitrary modification of state machine definitions, including swapping in malicious ASL that abuses the machine's existing role. Only trusted CI/CD principals should have this permission.\n- **Audit state machines for privileged execution roles** - Any state machine with an administrative role is a persistent escalation vector for anyone with `states:UpdateStateMachine`. Regularly review and down-scope state machine roles.\n- **Apply least privilege to state machine roles** - Scope state machine execution roles to only the specific AWS APIs the state machine legitimately calls. An admin-scoped state machine role is a standing risk.\n- Monitor CloudTrail for `states:UpdateStateMachine` calls, especially those that change the state machine definition\n- Monitor CloudTrail for state machine definitions containing SDK integration tasks that call sensitive IAM APIs\n- Alert on IAM policy attachment events (`iam:AttachUserPolicy`, `iam:AttachRolePolicy`) originating from Step Functions execution roles\n- Implement AWS Config rules to detect state machines with overly permissive execution roles",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/stepfunctions/stepfunctions-002.yaml"
+  },
+  {
+   "id": "sts-001",
+   "name": "sts:AssumeRole",
+   "category": "principal-access",
+   "services": [
+    "sts"
+   ],
+   "required": [
+    "sts:AssumeRole"
+   ],
+   "summary": "A principal with `sts:AssumeRole` permission can assume IAM roles that trust them in their trust policy. We refer to this as two-way trust, or bidirectional trust. Direction 1 is the forward trust - the starting principal that has `sts:AssumeRole` permission on one or more roles. Direction 2 is the reverse trust - the target role must trust the starting principal to assume it. It's important to remember that if the target role trusts the account `root`, like this `arn:aws:iam::012345678901:root`, this trust extends to all principals in the account and satisfies direction 2. If this bidirectional trust is in place, the starting principal can assume the target role gain access to any elevated permissions by assuming the target role. However there is an edge case, noted in the prerequisites below. If the target role's trust policy trusts the starting principal explicitly, e.g, `arn:aws:iam::012345678901:user/startUser`, and that principal is in the same account as the target role, that principal does not need `sts:AssumeRole` permission. They just can assume the  role without any permissions.",
+   "recommendation": "- Avoiding using the account root notation (`arn:aws:iam::012345678901:root`) for internal accounts. This is fine to use with external accounts along with the externalID field, but is almost always overly permissive when used for internal AWS accounts.\n- Only allow trusted principals to assume sensitive roles. Use conditions when possible.",
+   "url": "https://github.com/DataDog/pathfinding.cloud/blob/main/data/paths/aws/sts/sts-001.yaml"
+  }
+ ]
+}
