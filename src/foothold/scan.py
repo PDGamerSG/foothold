@@ -10,7 +10,7 @@ from pathlib import Path
 from foothold import __version__
 from foothold.config import load_config
 from foothold.model import Graph
-from foothold.scouts import aws, identities, intent
+from foothold.scouts import aws, github, identities, intent
 from foothold.store import write_graph
 
 
@@ -43,6 +43,8 @@ def build_graph(root: Path) -> tuple[Graph, list[str]]:
         notes.append("no aws/authz.json; AWS layer skipped")
     else:
         notes.extend(layer.notes)
+    gh_layer = github.scout(cfg, graph, layer)
+    notes.extend(gh_layer.notes)
     return graph, notes
 
 
