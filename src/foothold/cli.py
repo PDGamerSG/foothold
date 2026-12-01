@@ -28,8 +28,18 @@ def cmd_scan(args: argparse.Namespace) -> int:
         f"[bold]Scanned[/bold] {root} -> {result.store} "
         f"({result.counts['nodes']} nodes, {result.counts['relationships']} relationships)"
     )
-    for note in result.notes:
+    skipped = [n for n in result.notes if n.startswith("technique ")]
+    other = [n for n in result.notes if not n.startswith("technique ")]
+    for note in other:
         console.print(f"  [yellow]note:[/yellow] {note}")
+    if skipped and not args.verbose:
+        console.print(
+            f"  [dim]{len(skipped)} catalog techniques are not checked "
+            f"yet: they need a resource inventory (--verbose lists them)[/dim]"
+        )
+    elif skipped:
+        for note in skipped:
+            console.print(f"  [dim]{note}[/dim]")
     return 0
 
 
@@ -44,6 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan = sub.add_parser("scan", help="build the graph for an input folder")
     scan.add_argument("input", help="folder containing foothold.yml")
     scan.add_argument("--out", help="Relate store to write (default: scans/<name>.rl)")
+    scan.add_argument("-v", "--verbose", action="store_true", help="list every note")
     scan.set_defaults(func=cmd_scan)
     return parser
 
