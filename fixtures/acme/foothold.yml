@@ -1,0 +1,35 @@
+# Foothold configuration for the fictional company "Acme".
+# Every name, account number and identity in this folder is made up.
+org: acme
+aws_account: "111122223333"
+
+repos:
+  - full_name: acme/api
+    path: repos/acme-api
+    visibility: private
+    default_branch: main
+  - full_name: acme/web
+    path: repos/acme-web
+    visibility: public
+    default_branch: main
+
+crown_jewels:
+  - arn: arn:aws:s3:::acme-prod-customer-data
+    reason: Customer PII export bucket
+    actions: ["s3:GetObject", "s3:ListBucket"]
+  - arn: arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password
+    reason: Production database password
+    actions: ["secretsmanager:GetSecretValue"]
+
+# Flows that must keep working after any fix.
+intended_flows:
+  - id: deploy-api
+    description: The API deploy job ships new code to the prod-api Lambda.
+    from: acme/api:.github/workflows/deploy.yml#deploy
+    action: lambda:UpdateFunctionCode
+    resource: arn:aws:lambda:us-east-1:111122223333:function:prod-api
+  - id: preview-upload
+    description: The web preview job uploads the built site to the previews bucket.
+    from: acme/web:.github/workflows/preview.yml#build
+    action: s3:PutObject
+    resource: arn:aws:s3:::acme-web-previews/*
