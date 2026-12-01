@@ -129,10 +129,17 @@ class Statement:
         return outcome
 
     def describe(self) -> str:
-        acts = ", ".join(self.actions) or "NOT " + ", ".join(self.not_actions)
-        res = ", ".join(self.resources) or "NOT " + ", ".join(self.not_resources)
+        acts = ", ".join(self.actions) or "everything except " + ", ".join(self.not_actions)
         sid = f" (Sid {self.sid})" if self.sid else ""
-        return f"{self.source}{sid}: {self.effect} {acts} on {res}"
+        if self.principals:
+            target = "for " + ", ".join(f"{k} {v}" for k, v in self.principals)
+        elif self.resources:
+            target = "on " + ", ".join(self.resources)
+        else:
+            target = "on everything except " + ", ".join(self.not_resources)
+        conds = "; ".join(f"{op} {key} = {', '.join(vals)}" for op, key, vals in self.conditions)
+        when = f" when {conds}" if conds else ""
+        return f"{self.source}{sid}: {self.effect} {acts} {target}{when}"
 
 
 def _principals(raw: Any) -> tuple[tuple[str, str], ...]:

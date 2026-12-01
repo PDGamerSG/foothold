@@ -40,6 +40,63 @@ def cmd_scan(args: argparse.Namespace) -> int:
     elif skipped:
         for note in skipped:
             console.print(f"  [dim]{note}[/dim]")
+    if result.findings:
+        from foothold.report import findings_table
+
+        console.print()
+        console.print(findings_table(result.findings))
+        console.print("[dim]Run `foothold why <store> <ID>` for the evidence behind a path.[/dim]")
+    else:
+        console.print("[green]No path from any foothold reaches a crown jewel.[/green]")
+    return 0
+
+
+def _open_existing(path: str):
+    from foothold.store import open_store
+
+    if not Path(path).exists():
+        console.print(f"[red]no store at {path}[/red] (run `foothold scan` first)")
+        return None
+    return open_store(path)
+
+
+def cmd_paths(args: argparse.Namespace) -> int:
+    from foothold.paths import load_findings
+    from foothold.report import findings_table
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        findings = load_findings(db)
+    if args.to:
+        findings = [f for f in findings if args.to in f.jewel["key"]]
+    if args.json:
+        import json
+        from dataclasses import asdict
+
+        print(json.dumps([asdict(f) for f in findings], indent=2))
+        return 0
+    console.print(findings_table(findings))
+    return 0
+
+
+def cmd_why(args: argparse.Namespace) -> int:
+    from foothold.paths import evidence_for, load_findings
+    from foothold.report import print_why
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        findings = {f.id: f for f in load_findings(db)}
+        finding = findings.get(args.finding)
+        if finding is None:
+            console.print(f"[red]no finding {args.finding}[/red]; known: {', '.join(findings)}")
+            return 2
+        keys = [k for hop in finding.hops for k in hop.evidence]
+        evidence = evidence_for(db, keys)
+    print_why(console, finding, evidence)
     return 0
 
 
@@ -56,6 +113,17 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("--out", help="Relate store to write (default: scans/<name>.rl)")
     scan.add_argument("-v", "--verbose", action="store_true", help="list every note")
     scan.set_defaults(func=cmd_scan)
+
+    paths = sub.add_parser("paths", help="list attack paths in a scan")
+    paths.add_argument("store", help="Relate store written by `foothold scan`")
+    paths.add_argument("--to", help="only paths to crown jewels whose ARN contains this text")
+    paths.add_argument("--json", action="store_true", help="print JSON")
+    paths.set_defaults(func=cmd_paths)
+
+    why = sub.add_parser("why", help="show the evidence for every hop of one path")
+    why.add_argument("store", help="Relate store written by `foothold scan`")
+    why.add_argument("finding", help="finding ID, for example F-1a2b3c")
+    why.set_defaults(func=cmd_why)
     return parser
 
 

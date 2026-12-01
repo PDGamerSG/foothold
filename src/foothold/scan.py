@@ -10,8 +10,9 @@ from pathlib import Path
 from foothold import __version__
 from foothold.config import load_config
 from foothold.model import Graph
+from foothold.paths import Finding, find_paths, write_findings
 from foothold.scouts import aws, github, identities, intent
-from foothold.store import write_graph
+from foothold.store import open_store, write_graph
 
 
 @dataclass
@@ -20,6 +21,7 @@ class ScanResult:
     graph: Graph
     counts: dict[str, int] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
 
 
 def input_digest(root: Path) -> str:
@@ -61,4 +63,7 @@ def run_scan(root: str | Path, out: str | Path) -> ScanResult:
             "scanned_at": datetime.now(UTC).isoformat(timespec="seconds"),
         },
     )
-    return ScanResult(Path(out), graph, counts, notes)
+    with open_store(out) as db:
+        findings = find_paths(db)
+        write_findings(db, findings)
+    return ScanResult(Path(out), graph, counts, notes, findings)

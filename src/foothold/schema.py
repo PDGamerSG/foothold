@@ -44,6 +44,8 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "CAN_RUN_CODE_IN",
         # intent and results
         "EXPECTS",
+        "STARTS_AT",
+        "REACHES",
     }
 )
 
