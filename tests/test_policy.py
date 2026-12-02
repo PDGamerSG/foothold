@@ -82,3 +82,72 @@ def test_attacker_chosen_resource():
     assert evaluate(deny_some, "lambda:CreateFunction", ANY_RESOURCE).verdict == "reachable"
     deny_all = allow_some + [stmt(Effect="Deny", Action="lambda:*", Resource="*")]
     assert evaluate(deny_all, "lambda:CreateFunction", ANY_RESOURCE).verdict == "unreachable"
+
+
+NOW = {"aws:CurrentTime": "2026-12-02T12:00:00Z", "aws:EpochTime": "1796212800"}
+
+
+def timed(op, key, value):
+    return [stmt(Effect="Allow", Action="s3:GetObject", Resource="*", Condition={op: {key: value}})]
+
+
+def test_date_conditions_compare_with_the_request_time():
+    get = "s3:GetObject"
+    assert (
+        evaluate(
+            timed("DateLessThan", "aws:CurrentTime", "2027-01-01T00:00:00Z"), get, "*", NOW
+        ).verdict
+        == "reachable"
+    )
+    assert (
+        evaluate(
+            timed("DateGreaterThan", "aws:CurrentTime", "2027-01-01T00:00:00Z"), get, "*", NOW
+        ).verdict
+        == "unreachable"
+    )
+    # Epoch seconds and ISO dates mix, as AWS allows.
+    assert (
+        evaluate(
+            timed("DateGreaterThanEquals", "aws:CurrentTime", "1796212800"), get, "*", NOW
+        ).verdict
+        == "reachable"
+    )
+    assert (
+        evaluate(timed("NumericLessThan", "aws:EpochTime", "1796212801"), get, "*", NOW).verdict
+        == "reachable"
+    )
+    assert (
+        evaluate(
+            timed("DateNotEquals", "aws:CurrentTime", "2026-12-02T12:00:00Z"), get, "*", NOW
+        ).verdict
+        == "unreachable"
+    )
+
+
+def test_date_conditions_without_the_key_or_a_parseable_value():
+    get = "s3:GetObject"
+    # aws:TokenIssueTime is only present with temporary credentials.
+    assert (
+        evaluate(
+            timed("DateGreaterThan", "aws:TokenIssueTime", "2020-01-01T00:00:01Z"), get, "*", NOW
+        ).verdict
+        == "unreachable"
+    )
+    assert (
+        evaluate(
+            timed("DateGreaterThanIfExists", "aws:TokenIssueTime", "2020-01-01T00:00:01Z"),
+            get,
+            "*",
+            NOW,
+        ).verdict
+        == "reachable"
+    )
+    assert (
+        evaluate(timed("DateLessThan", "aws:CurrentTime", "next tuesday"), get, "*", NOW).verdict
+        == "unknown"
+    )
+    # A date on a key Foothold does not model stays unknown.
+    assert (
+        evaluate(timed("DateLessThan", "aws:MultiFactorAuthAge", "1"), get, "*", NOW).verdict
+        == "unknown"
+    )
