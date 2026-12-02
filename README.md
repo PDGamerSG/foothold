@@ -313,6 +313,10 @@ aws ec2 describe-instances > instances.json
 aws ssm describe-instance-information > ssm.json
 aws cloudformation describe-stacks > stacks.json
 aws glue get-dev-endpoints > glue.json
+aws ec2 describe-launch-template-versions --versions '$Default' > templates.json
+aws s3api list-buckets > buckets.json
+aws secretsmanager list-secrets > secrets.json
+aws resourcegroupstaggingapi get-resources > tags.json
 aws codebuild batch-get-projects --names $(aws codebuild list-projects --query projects --output text) > codebuild.json
 foothold import aws *.json --account 111122223333 -o aws/resources.json
 ```
@@ -324,7 +328,13 @@ they use: a task runs as the task role its definition names, unless the task ove
 it, and `enableExecuteCommand` becomes `exec_enabled`. With
 `describe-instance-information`, `ssm_managed` is set on every imported instance;
 without it, SSM techniques on those instances stay `unknown`. Kinds in the input
-replace the same keys in the output file; other keys, such as `s3_buckets`, are kept.
+replace the same keys in the output file; other keys are kept.
+
+A launch template takes the instance profile of its default version.
+`describe-launch-templates` has no profile, so use the `describe-launch-template-versions`
+command above. Buckets and secrets get their tags from `list-secrets` and from
+`get-resources`, matched by ARN. `list-secrets` gives each secret's full ARN, with the
+six-character suffix AWS adds; a crown jewel must use that same ARN to name the secret.
 
 ## Verdicts
 
