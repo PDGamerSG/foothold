@@ -1,0 +1,25 @@
+# Render Blueprint for the public demo: a static site with the viewer page for the
+# committed Acme scan (stores/acme.rl). It holds only the fictional Acme fixture.
+services:
+  - type: web
+    name: foothold-demo
+    runtime: static
+    buildCommand: python3 -m pip install . && scripts/build_site.sh site
+    staticPublishPath: site
+    buildFilter:
+      paths:
+        - src/**
+        - stores/**
+        - scripts/build_site.sh
+        - pyproject.toml
+        - render.yaml
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
