@@ -41,6 +41,8 @@ class Account:
     doc: SourceDoc
     principals: dict[str, IamPrincipal] = field(default_factory=dict)
     policies: dict[str, ManagedPolicy] = field(default_factory=dict)
+    # Instance profile name and ARN -> (role ARN, where authz.json says so).
+    instance_profiles: dict[str, tuple[str, Evidence]] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
 
     def by_type(self, type_: str) -> list[IamPrincipal]:
@@ -170,5 +172,14 @@ def load_account(path: Path, root: Path, account_id: str) -> Account:
         )
         p.boundary = (role.get("PermissionsBoundary") or {}).get("PermissionsBoundaryArn")
         account.principals[p.arn] = p
+        for j, profile in enumerate(role.get("InstanceProfileList") or []):
+            ptr = f"{base}/InstanceProfileList/{j}"
+            name = profile.get("InstanceProfileName")
+            ev = Evidence(
+                doc.path, ptr, f"instance profile {name} holds role {p.name}", doc.line(ptr)
+            )
+            for key in (name, profile.get("Arn")):
+                if key:
+                    account.instance_profiles[key] = (p.arn, ev)
 
     return account
