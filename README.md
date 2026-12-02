@@ -49,9 +49,16 @@ uv run foothold scan fixtures/acme --out scans/acme.rl
 uv run foothold why scans/acme.rl F-5b7793
 uv run foothold fix fixtures/acme F-5b7793 --patch best.patch
 uv run foothold fix fixtures/acme --all
+uv run foothold view stores/acme.rl -o acme.html   # open acme.html in a browser
 ```
 
 `fixtures/acme` is a fictional company: two repos, four workflows, an IAM export and a resource inventory. Every name and account number in it is made up.
+
+## See it
+
+`foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, and the intended flows a fix must keep.
+
+![Foothold viewer showing a path from a third-party action maintainer to the production database password](docs/img/viewer.png)
 
 ## Inspect the graph with Relate
 
@@ -87,6 +94,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
+| `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
 ## Agents
