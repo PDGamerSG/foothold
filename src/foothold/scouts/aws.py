@@ -212,9 +212,15 @@ def scout(cfg: Config, graph: Graph) -> AwsLayer | None:
     return layer
 
 
-def check_flow(layer: AwsLayer, principal_arn: str, action: str, resource: str) -> Decision | None:
+def check_flow(
+    layer: AwsLayer,
+    principal_arn: str,
+    action: str,
+    resource: str,
+    context: dict[str, str] | None = None,
+) -> Decision | None:
     """Decision for one intended flow, used by the fix verifier."""
     p = layer.account.principals.get(principal_arn)
     if p is None:
         return None
-    return layer.analyzer.allowed(p, action, resource)
+    return layer.analyzer.allowed(p, action, resource, context)

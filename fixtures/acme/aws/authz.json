@@ -336,6 +336,44 @@
           }
         }
       ]
+    },
+    {
+      "Path": "/",
+      "RoleName": "lambda-preview-exec",
+      "RoleId": "AROAEXAMPLEPREVIEW01",
+      "Arn": "arn:aws:iam::111122223333:role/lambda-preview-exec",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            },
+            "Action": "sts:AssumeRole"
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "preview-logs",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "WriteLogs",
+                "Effect": "Allow",
+                "Action": [
+                  "logs:CreateLogStream",
+                  "logs:PutLogEvents"
+                ],
+                "Resource": "arn:aws:logs:us-east-1:111122223333:log-group:/aws/lambda/preview-*"
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "Policies": [

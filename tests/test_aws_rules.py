@@ -33,6 +33,7 @@ def test_expected_escalations(acme):
         (arn("user", "priya"), "ec2-001", arn("role", "ec2-app")),
         (arn("role", "gha-preview"), "lambda-001", arn("role", "lambda-admin-exec")),
         (arn("role", "gha-preview"), "lambda-001", arn("role", "prod-api-exec")),
+        (arn("role", "gha-preview"), "lambda-001", arn("role", "lambda-preview-exec")),
         (arn("role", "gha-deploy-api"), "lambda-003", arn("role", "prod-api-exec")),
     }
     assert set(got) == expected

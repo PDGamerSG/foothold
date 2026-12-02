@@ -20,6 +20,7 @@ LABELS: frozenset[str] = frozenset(
         "Technique",
         "IntendedFlow",
         "Finding",
+        "Fix",
     }
 )
 
@@ -46,6 +47,7 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "EXPECTS",
         "STARTS_AT",
         "REACHES",
+        "TESTED",
     }
 )
 

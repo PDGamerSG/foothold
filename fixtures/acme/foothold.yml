@@ -33,3 +33,30 @@ intended_flows:
     from: acme/web:.github/workflows/preview.yml#build
     action: s3:PutObject
     resource: arn:aws:s3:::acme-web-previews/*
+  - id: preview-functions
+    description: The preview job creates a Lambda function per pull request.
+    from: acme/web:.github/workflows/preview.yml#build
+    action: lambda:CreateFunction
+    resource: arn:aws:lambda:us-east-1:111122223333:function:preview-*
+  - id: preview-smoke-test
+    description: The preview job calls the new function once as a smoke test.
+    from: acme/web:.github/workflows/preview.yml#build
+    action: lambda:InvokeFunction
+    resource: arn:aws:lambda:us-east-1:111122223333:function:preview-*
+  - id: preview-exec-role
+    description: Preview functions run as lambda-preview-exec, which only writes logs.
+    from: acme/web:.github/workflows/preview.yml#build
+    action: iam:PassRole
+    resource: arn:aws:iam::111122223333:role/lambda-preview-exec
+    context:
+      iam:PassedToService: lambda.amazonaws.com
+  - id: prod-api-reads-customers
+    description: The prod-api Lambda reads customer records to answer API calls.
+    from: arn:aws:iam::111122223333:role/prod-api-exec
+    action: s3:GetObject
+    resource: arn:aws:s3:::acme-prod-customer-data/*
+  - id: prod-api-reads-db-password
+    description: The prod-api Lambda reads the database password at start-up.
+    from: arn:aws:iam::111122223333:role/prod-api-exec
+    action: secretsmanager:GetSecretValue
+    resource: arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password

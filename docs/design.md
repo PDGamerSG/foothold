@@ -111,26 +111,47 @@ A curated list of service principals per technique lives in the code. Techniques
 | Rule | Edge it creates |
 |---|---|
 | `pull_request_target` or `workflow_run` with a checkout of the PR head | Job is triggerable by any GitHub user and runs their code |
-| `${{ github.event.* }}` expansion of attacker-controlled fields inside `run:` | Same, via template injection |
+| `${{ github.event.* }}` expansion of attacker-controlled fields inside `run:`, under a trigger that runs with secrets (`pull_request_target`, `workflow_run`, `issue_comment`, `issues`) | Same, via template injection. Under plain `pull_request`, fork code already runs without secrets or an OIDC token, so the expansion gives an outsider nothing new |
 | Third-party action pinned to a tag or branch instead of a full SHA | The action's maintainer (or whoever compromises it) runs code in the job |
 | OIDC trust with a wildcard `sub` (for example `repo:acme/*` or `repo:acme/api:*`) | Any branch, PR or repo in the wildcard can assume the role |
 | `permissions: write-all` or missing `permissions` with a privileged trigger | Job token can push to the repo |
 
 ## 8. Fix verification
 
-A fix is a concrete edit to an input file: a JSON patch to the IAM document, or a YAML edit to a workflow. Foothold never proves a fix by deleting a graph edge.
+A fix is a concrete edit to an input file: a JSON edit to the IAM document, or a line edit to a workflow. Foothold never proves a fix by deleting a graph edge. Every edit checks that the file still holds what it expects before it changes anything.
 
 For each candidate fix:
 
 1. Copy the input folder to a temporary directory and apply the edit there.
-2. Re-run every scout on the copy and build a fresh store.
-3. Check the target path: is it now `unreachable`?
-4. Check every intended flow from `foothold.yml`: is each one still `reachable`?
-5. Record the result in the main store as `(:Fix)-[:TESTED {closes, keeps_intended, broken_flows}]->(:Finding)`.
+2. Re-run every scout on the copy and build a fresh Relate store.
+3. Find paths again with the same Relate query. Is the target finding gone (no route left from that foothold to that crown jewel)?
+4. Check every intended flow from `foothold.yml`. Is each one that held before still `reachable`?
+5. Compare all findings: which other paths did the edit close, and did it open any?
+6. Record the result in the scan store as `(:Fix)-[:TESTED {closes, keeps_intended, broken_flows, status}]->(:Finding)`.
 
-The report calls the best result the **best tested fix**, not the minimal fix.
+A result is `accepted` (closes the path, keeps every intended flow, opens nothing), `breaks-intended`, `opens-paths`, `partial` (removes some routes), `no-effect` or `error`. Accepted results rank by: fewest manual inputs, most other paths closed, smallest edit. The report calls the top one the **best tested fix**, not the minimal fix.
 
-Candidate fixes come from templates per rule (pin an action to its SHA, narrow an OIDC `sub` to `repo:org/name:ref:refs/heads/main`, scope `iam:PassRole` to one role with `iam:PassedToService`, remove an action from a statement). An optional agent (section 9) can propose extra candidates. Every candidate goes through the same verifier.
+When several routes reach the same crown jewel, no single edit may close the finding. Foothold then applies the `partial` edit that removes the most routes, generates candidates for the route that is left, and repeats (three steps at most). The steps are verified again together, from the original inputs, as one combined fix.
+
+### Templates
+
+| Template | Hop it cuts | Edit |
+|---|---|---|
+| `pin-action` | maintainer runs code in a job | `uses: owner/action@<sha> # tag`. The SHA comes from `git ls-remote` with `--resolve-shas`; otherwise a placeholder, listed as a manual input |
+| `pr-target-to-pr` | outsider runs code in a job | `pull_request_target` becomes `pull_request` |
+| `checkout-base` | outsider runs code in a job | drop the `ref:` that checks out the pull request head |
+| `input-to-env` | outsider runs code in a job | move `${{ github.event.* }}` out of `run:` into `env:` (single-line `run:` only) |
+| `narrow-oidc-sub` | job assumes a role | trust exactly the OIDC subjects that intended-flow jobs produce |
+| `drop-id-token` | job assumes a role | remove `id-token: write` |
+| `scope-passrole` | escalation that needs `iam:PassRole` | replace a broad PassRole grant with one limited to the roles (and `iam:PassedToService` values) that intended flows pass |
+| `remove-action` | escalation or crown-jewel read | remove one required action from the statements that grant it |
+| `detach-admin` | principal that is already administrator | detach the managed policy that grants `*` on `*` |
+
+Templates skip what they cannot edit exactly (a multi-line `run:` block, an action granted through a wildcard, an AWS-managed policy) instead of guessing. Credentials in `identities.yml` are never edited: revoking a laptop key is an operational step, not a code change. An optional agent (section 9) can propose extra candidates. Every candidate goes through the same verifier.
+
+### Intended flows
+
+A flow starts at a job (`owner/repo:.github/workflows/file.yml#job`) or at an IAM principal ARN, and names one action on one resource. An optional `context` map supplies condition keys, for example `iam:PassedToService` for a PassRole flow. A job flow holds if the job has `id-token: write`, its OIDC subjects pass the role's trust policy, and the role is allowed the action.
 
 ## 9. The agent
 
@@ -139,7 +160,7 @@ The agent has one job: choose between candidate fixes and explain the choice.
 - It reads the graph through Relate's MCP server, served from the store with `--read-only`, so it has no write tool.
 - It receives the verifier's results for every candidate and writes a short decision: which fix to merge, why the others were rejected, and which evidence supports it. Every claim must cite an edge or evidence ID; claims that cite nothing are dropped.
 - It may propose up to three extra candidates. They are verified like any other.
-- Without an API key, Foothold picks the best tested fix deterministically (closes the path, keeps every intended flow, smallest edit) and prints a template explanation.
+- Without an API key, Foothold picks the best tested fix deterministically (section 8) and prints the template's explanation.
 
 ## 10. Command-line interface
 
