@@ -457,6 +457,8 @@ def cmd_import_aws(args: argparse.Namespace) -> int:
         console.print(f"  {line}")
     kinds = ", ".join(f"{len(v)} {k}" for k, v in sorted(collected.inventory.items()))
     console.print(f"Wrote {out}: {kinds or 'nothing collected'}")
+    for note in collected.notes:
+        console.print(f"[yellow]note:[/yellow] {note}")
     if collected.ssm_online is None and collected.inventory.get("ec2_instances"):
         console.print(
             "[yellow]note:[/yellow] no `aws ssm describe-instance-information` output; "

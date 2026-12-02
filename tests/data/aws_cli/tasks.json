@@ -1,0 +1,26 @@
+{
+  "tasks": [
+    {
+      "taskArn": "arn:aws:ecs:us-east-1:111122223333:task/prod/0a1b",
+      "taskDefinitionArn": "arn:aws:ecs:us-east-1:111122223333:task-definition/api:7",
+      "group": "service:api",
+      "enableExecuteCommand": true,
+      "overrides": {"containerOverrides": []}
+    },
+    {
+      "taskArn": "arn:aws:ecs:us-east-1:111122223333:task/prod/2c3d",
+      "taskDefinitionArn": "arn:aws:ecs:us-east-1:111122223333:task-definition/batch:2",
+      "enableExecuteCommand": false,
+      "overrides": {
+        "containerOverrides": [],
+        "taskRoleArn": "arn:aws:iam::111122223333:role/batch-override"
+      }
+    },
+    {
+      "taskArn": "arn:aws:ecs:us-east-1:111122223333:task/prod/4e5f",
+      "taskDefinitionArn": "arn:aws:ecs:us-east-1:111122223333:task-definition/cron:1",
+      "enableExecuteCommand": true
+    }
+  ],
+  "failures": []
+}

@@ -1,0 +1,8 @@
+{
+  "taskDefinition": {
+    "taskDefinitionArn": "arn:aws:ecs:us-east-1:111122223333:task-definition/api:7",
+    "family": "api",
+    "taskRoleArn": "arn:aws:iam::111122223333:role/api-task",
+    "executionRoleArn": "arn:aws:iam::111122223333:role/ecs-execution"
+  }
+}
