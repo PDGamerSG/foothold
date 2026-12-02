@@ -157,10 +157,13 @@ A flow starts at a job (`owner/repo:.github/workflows/file.yml#job`) or at an IA
 
 The agent has one job: choose between candidate fixes and explain the choice.
 
-- It reads the graph through Relate's MCP server, served from the store with `--read-only`, so it has no write tool.
-- It receives the verifier's results for every candidate and writes a short decision: which fix to merge, why the others were rejected, and which evidence supports it. Every claim must cite an edge or evidence ID; claims that cite nothing are dropped.
-- It may propose up to three extra candidates. They are verified like any other.
-- Without an API key, Foothold picks the best tested fix deterministically (section 8) and prints the template's explanation.
+- It reads the graph through Relate's MCP server, served from the store with `--read-only`, so its only graph tools are `read_cypher` and `get_schema`.
+- It receives the verifier's results for every candidate and returns a structured decision (JSON schema): which fix to merge, why the others were rejected, and claims with citations.
+- It may test up to three edits of its own (`test_json_edit`, `test_line_edit`). They go through the same verifier as every template candidate.
+- Its recommendation must be a fix the verifier accepted. Otherwise Foothold keeps the verifier's best tested fix and says so.
+- Every claim must cite IDs that exist in the store: evidence keys, relationship ids, finding IDs, intended-flow IDs or fix IDs. Claims that cite nothing real are dropped and counted.
+- It runs on the Messages API in a local loop, because its tools (the stdio MCP server and the verifier) run on the user's machine. A refusal, missing credentials or any API error falls back to the rules decision with a note.
+- Without `--agent`, Foothold picks the best tested fix deterministically (section 8) and explains it from the verifier's results, citing the edge it cuts and that edge's evidence.
 
 ## 10. Command-line interface
 
@@ -170,7 +173,7 @@ foothold paths  <scan.rl> [--to <crown-jewel>]       list paths with verdicts
 foothold why    <scan.rl> <finding-id>               evidence for every hop
 foothold diff   <base.rl> <head.rl>                  paths opened or closed by a change
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
-foothold serve  <scan.rl>                            read-only MCP for agents
+foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 ```
 
 ## 11. Evaluation

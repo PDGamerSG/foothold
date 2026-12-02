@@ -227,3 +227,33 @@ def plans_table(plans) -> Table:
             size = _lines(best.lines_changed)
         table.add_row(f.id, _short(f.foothold), _short(f.jewel), fix, size)
     return table
+
+
+def print_decision(console: Console, decision) -> None:
+    from foothold.agent import Decision
+
+    assert isinstance(decision, Decision)
+    console.print()
+    who = "rules" if decision.decided_by == "rules" else decision.decided_by
+    console.print(Text.assemble(("Decision", "bold"), (f" ({who})", "dim")))
+    if decision.recommended is None:
+        console.print(f"  {decision.summary}", style="yellow")
+    else:
+        console.print(Text.assemble("  merge ", (decision.recommended, "bold green")))
+        console.print(f"  {decision.summary}")
+    for claim in decision.claims:
+        console.print(Text("  - ").append(claim.text))
+        console.print(f"    cites {', '.join(claim.cites)}", style="dim")
+    for p in decision.proposals:
+        console.print(
+            Text("  proposed and tested: ", style="dim")
+            .append(p.candidate.title)
+            .append(f" ({p.status})", style=STATUS_STYLE.get(p.status, ""))
+        )
+    if decision.dropped_claims:
+        console.print(
+            f"  {decision.dropped_claims} claim(s) dropped: they cited nothing in the store",
+            style="yellow",
+        )
+    for note in decision.notes:
+        console.print(f"  note: {note}", style="yellow")
