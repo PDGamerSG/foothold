@@ -192,8 +192,65 @@ def test_converter_reads_terraform(tmp_path):
         "AWS": arn("user", conv.OPERATOR)
     }
     assert [a["PolicyArn"] for a in r["AttachedManagedPolicies"]] == [arn("policy", "q")]
-    assert resources == {"lambda_functions": []}
+    assert resources["lambda_functions"] == [] and resources["ec2_instances"] == []
+    assert set(resources) >= {"glue_dev_endpoints", "codebuild_projects", "state_machines"}
     assert files == ["modules/free-resources/privesc-paths/main.tf"]
+
+
+EC2_TF = """
+resource "aws_security_group" "ssh" {
+  name = "ssh"
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+resource "aws_instance" "box" {
+  ami                         = data.aws_ami.amazon-2.id
+  iam_instance_profile        = "box-profile"
+  associate_public_ip_address = true
+  vpc_security_group_ids      = [aws_security_group.ssh.id]
+}
+"""
+
+GLUE_TF = """
+resource "aws_glue_dev_endpoint" "dev" {
+  name     = "dev"
+  role_arn = aws_iam_role.glue.arn
+}
+resource "aws_iam_role" "glue" {
+  name               = "glue"
+  assume_role_policy = data.aws_iam_policy_document.example.json
+}
+data "aws_iam_policy_document" "example" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["glue.amazonaws.com"]
+    }
+  }
+}
+"""
+
+
+def test_converter_reads_optional_modules(tmp_path):
+    conv = _converter()
+    src = tmp_path / "src"
+    for name, text in (("ec2", EC2_TF), ("glue", GLUE_TF), ("sagemaker", GLUE_TF)):
+        (src / "modules/non-free-resources" / name).mkdir(parents=True)
+        (src / "modules/non-free-resources" / name / "main.tf").write_text(text)
+    authz, resources, _ = conv.convert(src)
+    [box] = resources["ec2_instances"]
+    assert box["instance_profile"] == "box-profile" and box["ssh_open"] is True
+    # Glue and SageMaker both define data.aws_iam_policy_document.example; each
+    # module resolves its own.
+    assert [e["role"] for e in resources["glue_dev_endpoints"]] == [arn("role", "glue")] * 2
+    glue = next(r for r in authz["RoleDetailList"] if r["RoleName"] == "glue")
+    stmt = glue["AssumeRolePolicyDocument"]["Statement"][0]
+    assert stmt["Principal"] == {"Service": ["glue.amazonaws.com"]}
 
 
 def test_converter_rejects_unknown_resources(tmp_path):
@@ -221,3 +278,8 @@ def test_iam_vulnerable_scores(tmp_path):
     assert outcomes["fn3"] == "unknown" and outcomes["fp5"] == "unknown"
     assert outcomes["privesc-assumerole"] == "found"
     assert outcomes["privesc17"] == "found"
+    optional = report.counts(module=True)
+    assert optional[("escalates", "found")] == 5
+    # SSM needs a registered agent, which the Terraform cannot show.
+    assert outcomes["privesc-ssm-command"] == outcomes["privesc-ssm-session"] == "unknown"
+    assert outcomes["privesc-instanceConnect"] == "found"

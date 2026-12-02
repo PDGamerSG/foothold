@@ -1740,6 +1740,62 @@
           "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-high-priv-lambda-policy2"
         }
       ]
+    },
+    {
+      "RoleName": "privesc-glue-devendpoint-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-glue-devendpoint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "sts:AssumeRole"
+            ],
+            "Principal": {
+              "Service": [
+                "glue.amazonaws.com"
+              ]
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-high-priv-glue-policy2",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-high-priv-glue-policy2"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-sagemaker-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-sagemaker-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "sts:AssumeRole"
+            ],
+            "Principal": {
+              "Service": [
+                "sagemaker.amazonaws.com"
+              ]
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-high-priv-sagemaker-policy2",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-high-priv-sagemaker-policy2"
+        }
+      ]
     }
   ],
   "Policies": [
@@ -2928,6 +2984,54 @@
     {
       "PolicyName": "privesc-high-priv-lambda-policy2",
       "Arn": "arn:aws:iam::111122223333:policy/privesc-high-priv-lambda-policy2",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "*",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-high-priv-glue-policy2",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-high-priv-glue-policy2",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "*",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-high-priv-sagemaker-policy2",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-high-priv-sagemaker-policy2",
       "Path": "/",
       "DefaultVersionId": "v1",
       "AttachmentCount": 0,

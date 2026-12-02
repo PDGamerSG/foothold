@@ -5,5 +5,38 @@
       "arn": "arn:aws:lambda:us-east-1:111122223333:function:test_lambda",
       "role": "arn:aws:iam::111122223333:role/privesc-high-priv-lambda-role2"
     }
-  ]
+  ],
+  "ec2_instances": [
+    {
+      "name": "ec2",
+      "arn": "arn:aws:ec2:us-east-1:111122223333:instance/i-ec2",
+      "instance_profile": "privesc-high-priv-service-profile",
+      "ssh_open": true
+    }
+  ],
+  "glue_dev_endpoints": [
+    {
+      "name": "privesc-glue-devendpoint",
+      "arn": "arn:aws:glue:us-east-1:111122223333:devEndpoint/privesc-glue-devendpoint",
+      "role": "arn:aws:iam::111122223333:role/privesc-glue-devendpoint-role"
+    }
+  ],
+  "sagemaker_notebooks": [
+    {
+      "name": "privesc-sagemakerNotebook",
+      "arn": "arn:aws:sagemaker:us-east-1:111122223333:notebook-instance/privesc-sagemakernotebook",
+      "role": "arn:aws:iam::111122223333:role/privesc-sagemaker-role"
+    }
+  ],
+  "cloudformation_stacks": [
+    {
+      "name": "privesc-cloudformationStack",
+      "arn": "arn:aws:cloudformation:us-east-1:111122223333:stack/privesc-cloudformationStack/00000000-0000-0000-0000-000000000000",
+      "role": "arn:aws:iam::111122223333:role/privesc-high-priv-service-role"
+    }
+  ],
+  "ec2_launch_templates": [],
+  "codebuild_projects": [],
+  "state_machines": [],
+  "ecs_tasks": []
 }
