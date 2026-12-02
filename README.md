@@ -195,7 +195,9 @@ Decisions are stored on the finding (`decision_json`, `decided_by`) and the chos
 On BishopFox's [IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable), held out
 from development: 25 of 28 default-deployment escalation scenarios found on the first
 run, 0 false alarms on the 5 tool tests built to cause them. The first run also showed
-two Foothold bugs; after fixing them, 26 of 28. Details, misses and how to rerun it:
+two Foothold bugs; after fixing them, 26 of 28. With the service inventories added
+later, 5 of the 7 scenarios that need an optional module are found and the other 2
+are reported as unknown. Details, misses and how to rerun it:
 [eval/README.md](eval/README.md).
 
 ## Inputs
@@ -206,7 +208,55 @@ two Foothold bugs; after fixing them, 26 of 28. Details, misses and how to rerun
 | `identities.yml` | Declared identities and the credentials they hold (kind and scope only) |
 | `repos/<name>/.github/workflows/*.yml` | GitHub Actions workflows |
 | `aws/authz.json` | Output of `aws iam get-account-authorization-details` |
-| `aws/resources.json` | Lambda functions with their roles, S3 buckets, secrets |
+| `aws/resources.json` | Resources that run as a role (see below), S3 buckets, secrets |
+
+### AWS resources
+
+Some escalations act through a resource that already exists: change a Lambda
+function's code, send a command to an instance, update a CloudFormation stack. The
+attacker then acts as the role that resource runs as. List those resources in
+`aws/resources.json`, one key per kind:
+
+| Key | Techniques | Role field |
+|---|---|---|
+| `lambda_functions` | `lambda-003` to `lambda-005` | `role` |
+| `ec2_instances` | `ec2-002`, `ssm-001`, `ssm-002`, `ec2instanceconnect-003` | `instance_profile` (name or ARN) or `role` |
+| `ec2_launch_templates` | `ec2-005` | `instance_profile` or `role` |
+| `glue_dev_endpoints` | `glue-002` | `role` |
+| `sagemaker_notebooks` | `sagemaker-004`, `sagemaker-005` | `role` |
+| `cloudformation_stacks` | `cloudformation-002` | `role` |
+| `codebuild_projects` | `codebuild-002`, `codebuild-003` | `role` |
+| `state_machines` | `stepfunctions-002` | `role` |
+| `ecs_tasks` | `ecs-006` | `role` (the task role) |
+
+Every item needs an `arn`; `name` is optional. An instance profile is resolved to its
+role through `InstanceProfileList` in `authz.json`.
+
+```json
+{
+  "ec2_instances": [
+    {
+      "arn": "arn:aws:ec2:us-east-1:111122223333:instance/i-0abc",
+      "name": "web",
+      "instance_profile": "web-profile",
+      "ssm_managed": true
+    }
+  ],
+  "glue_dev_endpoints": []
+}
+```
+
+A key that is missing means "not collected": its techniques are listed as not
+checked in the scan notes. An empty list means "collected, none found". A few
+techniques depend on a fact IAM cannot show. Set it on the item when you know it:
+
+| Field | Techniques | Meaning |
+|---|---|---|
+| `ssm_managed` | `ssm-001`, `ssm-002` | The SSM agent on the instance is registered |
+| `ssh_open` | `ec2instanceconnect-003` | The attacker can reach the instance over SSH |
+| `exec_enabled` | `ecs-006` | ECS Exec is enabled on the task |
+
+`true` keeps the path, `false` drops it, and a missing field makes it `unknown`.
 
 ## Verdicts
 
