@@ -75,6 +75,10 @@ uv run foothold view stores/acme.rl -o acme.html   # open acme.html in a browser
 
 ![Foothold viewer showing a path from a third-party action maintainer to the production database password](docs/img/viewer.png)
 
+The Overview tab shows which foothold reaches which crown jewel, and the path list filters by name, ID, technique, verdict and crown jewel.
+
+![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](docs/img/viewer-overview.png)
+
 ## Inspect the graph with Relate
 
 A finished scan is committed at [`stores/acme.rl`](stores/acme.rl), a single-file Relate store. Query it with the `relate` CLI ([install](https://relatedb.ai/docs/get-started/install/)):
