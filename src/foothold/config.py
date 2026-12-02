@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
 from foothold import sourcemap
@@ -51,6 +52,23 @@ class Config:
     repos: list[RepoConfig] = field(default_factory=list)
     crown_jewels: list[CrownJewel] = field(default_factory=list)
     intended_flows: list[IntendedFlow] = field(default_factory=list)
+    # Evaluate time conditions as of this moment instead of the time of the scan.
+    as_of: datetime | None = None
+
+
+def _as_of(value) -> datetime | None:
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime):
+        moment = value
+    else:
+        try:
+            moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ConfigError(f"foothold.yml: as_of is not an ISO 8601 time: {value}") from exc
+    if moment.tzinfo is None:
+        raise ConfigError("foothold.yml: as_of needs a time zone, for example 2026-12-01T00:00:00Z")
+    return moment.astimezone(UTC)
 
 
 def _require(data: dict, key: str, where: str):
@@ -70,6 +88,7 @@ def load_config(root: Path) -> Config:
         doc=doc,
         org=str(_require(data, "org", "foothold.yml")),
         aws_account=str(_require(data, "aws_account", "foothold.yml")),
+        as_of=_as_of(data.get("as_of")),
     )
     for i, r in enumerate(data.get("repos") or []):
         where = f"foothold.yml{pointer('repos', i)}"
