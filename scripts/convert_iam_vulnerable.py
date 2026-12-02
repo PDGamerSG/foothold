@@ -35,6 +35,20 @@ from pathlib import Path
 ACCOUNT_ID = "111122223333"
 OPERATOR = "iam-vulnerable-operator"
 ADMIN_POLICY = "arn:aws:iam::aws:policy/AdministratorAccess"
+REGION = "us-east-1"
+KNOWN = {
+    "aws_iam_access_key",
+    "aws_iam_group",
+    "aws_iam_group_membership",
+    "aws_iam_group_policy_attachment",
+    "aws_iam_instance_profile",
+    "aws_iam_policy",
+    "aws_iam_role",
+    "aws_iam_role_policy_attachment",
+    "aws_iam_user",
+    "aws_iam_user_policy_attachment",
+    "aws_lambda_function",
+}
 MODULES = (
     "modules/free-resources/privesc-paths",
     "modules/free-resources/tool-testing",
@@ -238,7 +252,7 @@ class Module:
                 return iam_arn("policy", res)
             if rtype == "aws_lambda_function":
                 fn = self.resolve(res["function_name"])
-                return f"arn:aws:lambda:us-east-1:{ACCOUNT_ID}:function:{fn}"
+                return f"arn:aws:lambda:{REGION}:{ACCOUNT_ID}:function:{fn}"
         raise SystemExit(f"unsupported reference {path}")
 
 
@@ -279,38 +293,44 @@ def document(module: Module, value) -> dict:
     return doc
 
 
+class Modules:
+    """Every module read, each with its own names, as Terraform keeps them."""
+
+    def __init__(self, modules: list[Module]) -> None:
+        self.modules = modules
+
+    def each(self, rtype: str) -> list[tuple[Module, str, dict]]:
+        return [(m, n, res) for m in self.modules for n, res in m.of_type(rtype)]
+
+    def types(self) -> set[str]:
+        return {t for m in self.modules for t, _ in m.order}
+
+
 def convert(src: Path) -> tuple[dict, dict, list[str]]:
-    module = Module()
     files = []
+    loaded = []
     for rel in MODULES:
-        for path in sorted((src / rel).glob("*.tf")):
+        paths = sorted((src / rel).glob("*.tf"))
+        if not paths:
+            continue
+        module = Module()
+        for path in paths:
             module.load(path, src)
             files.append(path.relative_to(src).as_posix())
+        loaded.append(module)
+    modules = Modules(loaded)
 
-    known = {
-        "aws_iam_access_key",
-        "aws_iam_group",
-        "aws_iam_group_membership",
-        "aws_iam_group_policy_attachment",
-        "aws_iam_instance_profile",
-        "aws_iam_policy",
-        "aws_iam_role",
-        "aws_iam_role_policy_attachment",
-        "aws_iam_user",
-        "aws_iam_user_policy_attachment",
-        "aws_lambda_function",
-    }
-    unknown = sorted({t for t, _ in module.order} - known)
+    unknown = sorted(modules.types() - KNOWN)
     if unknown:
         raise SystemExit(f"resource types this script does not model: {unknown}")
 
     policies = []
-    for _, res in module.of_type("aws_iam_policy"):
-        doc = document(module, res["policy"])
+    for m, _, res in modules.each("aws_iam_policy"):
+        doc = document(m, res["policy"])
         policies.append(
             {
-                "PolicyName": module.resolve(res["name"]),
-                "Arn": iam_arn("policy", module.resolve(res)),
+                "PolicyName": m.resolve(res["name"]),
+                "Arn": iam_arn("policy", m.resolve(res)),
                 "Path": res.get("path", "/"),
                 "DefaultVersionId": "v1",
                 "AttachmentCount": 0,
@@ -344,8 +364,8 @@ def convert(src: Path) -> tuple[dict, dict, list[str]]:
 
     def attach(kind: str, attr: str) -> dict[str, list[str]]:
         out: dict[str, list[str]] = {}
-        for _, res in module.of_type(f"aws_iam_{kind}_policy_attachment"):
-            out.setdefault(module.resolve(res[attr]), []).append(module.resolve(res["policy_arn"]))
+        for m, _, res in modules.each(f"aws_iam_{kind}_policy_attachment"):
+            out.setdefault(m.resolve(res[attr]), []).append(m.resolve(res["policy_arn"]))
         return out
 
     user_att, role_att, group_att = (
@@ -354,9 +374,19 @@ def convert(src: Path) -> tuple[dict, dict, list[str]]:
         attach("group", "group"),
     )
     membership: dict[str, list[str]] = {}
-    for _, res in module.of_type("aws_iam_group_membership"):
-        for user in module.resolve(res["users"]):
-            membership.setdefault(user, []).append(module.resolve(res["group"]))
+    for m, _, res in modules.each("aws_iam_group_membership"):
+        for user in m.resolve(res["users"]):
+            membership.setdefault(user, []).append(m.resolve(res["group"]))
+    profiles: dict[str, list[dict]] = {}
+    for m, _, res in modules.each("aws_iam_instance_profile"):
+        name = m.resolve(res["name"])
+        profiles.setdefault(m.resolve(res["role"]), []).append(
+            {
+                "InstanceProfileName": name,
+                "Arn": iam_arn("instance-profile", {**res, "name": name}),
+                "Path": res.get("path", "/"),
+            }
+        )
 
     def managed(arns: list[str]) -> list[dict]:
         seen = []
@@ -366,8 +396,8 @@ def convert(src: Path) -> tuple[dict, dict, list[str]]:
         return [{"PolicyName": a.rsplit("/", 1)[-1], "PolicyArn": a} for a in seen]
 
     groups = []
-    for _, res in module.of_type("aws_iam_group"):
-        name = module.resolve(res["name"])
+    for m, _, res in modules.each("aws_iam_group"):
+        name = m.resolve(res["name"])
         groups.append(
             {
                 "GroupName": name,
@@ -388,8 +418,8 @@ def convert(src: Path) -> tuple[dict, dict, list[str]]:
             "AttachedManagedPolicies": managed([ADMIN_POLICY]),
         }
     ]
-    for _, res in module.of_type("aws_iam_user"):
-        name = module.resolve(res["name"])
+    for m, _, res in modules.each("aws_iam_user"):
+        name = m.resolve(res["name"])
         users.append(
             {
                 "UserName": name,
@@ -402,30 +432,20 @@ def convert(src: Path) -> tuple[dict, dict, list[str]]:
         )
 
     roles = []
-    for _, res in module.of_type("aws_iam_role"):
-        name = module.resolve(res["name"])
-        attached = role_att.get(name, []) + module.resolve(res.get("managed_policy_arns", []))
-        roles.append(
-            {
-                "RoleName": name,
-                "Arn": iam_arn("role", {**res, "name": name}),
-                "Path": res.get("path", "/"),
-                "AssumeRolePolicyDocument": document(module, res["assume_role_policy"]),
-                "RolePolicyList": [],
-                "AttachedManagedPolicies": managed(attached),
-            }
-        )
-
-    functions = []
-    for _, res in module.of_type("aws_lambda_function"):
-        fn = module.resolve(res["function_name"])
-        functions.append(
-            {
-                "name": fn,
-                "arn": f"arn:aws:lambda:us-east-1:{ACCOUNT_ID}:function:{fn}",
-                "role": module.resolve(res["role"]),
-            }
-        )
+    for m, _, res in modules.each("aws_iam_role"):
+        name = m.resolve(res["name"])
+        attached = role_att.get(name, []) + m.resolve(res.get("managed_policy_arns", []))
+        role = {
+            "RoleName": name,
+            "Arn": iam_arn("role", {**res, "name": name}),
+            "Path": res.get("path", "/"),
+            "AssumeRolePolicyDocument": document(m, res["assume_role_policy"]),
+            "RolePolicyList": [],
+            "AttachedManagedPolicies": managed(attached),
+        }
+        if name in profiles:
+            role["InstanceProfileList"] = profiles[name]
+        roles.append(role)
 
     authz = {
         "UserDetailList": users,
@@ -433,7 +453,22 @@ def convert(src: Path) -> tuple[dict, dict, list[str]]:
         "RoleDetailList": roles,
         "Policies": policies,
     }
-    return authz, {"lambda_functions": functions}, files
+    return authz, inventory(modules), files
+
+
+def inventory(modules: Modules) -> dict:
+    """resources.json: the resources that run as a role, one list per kind read."""
+    out: dict = {"lambda_functions": []}
+    for m, _, res in modules.each("aws_lambda_function"):
+        fn = m.resolve(res["function_name"])
+        out["lambda_functions"].append(
+            {
+                "name": fn,
+                "arn": f"arn:aws:lambda:{REGION}:{ACCOUNT_ID}:function:{fn}",
+                "role": m.resolve(res["role"]),
+            }
+        )
+    return out
 
 
 def main(argv: list[str]) -> int:

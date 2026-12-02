@@ -1429,6 +1429,13 @@
           "PolicyName": "privesc-high-priv-service-policy",
           "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-high-priv-service-policy"
         }
+      ],
+      "InstanceProfileList": [
+        {
+          "InstanceProfileName": "privesc-high-priv-service-profile",
+          "Arn": "arn:aws:iam::111122223333:instance-profile/privesc-high-priv-service-profile",
+          "Path": "/"
+        }
       ]
     },
     {
