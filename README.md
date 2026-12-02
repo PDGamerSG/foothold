@@ -115,6 +115,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
+| `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
@@ -299,6 +300,28 @@ techniques depend on a fact IAM cannot show. Set it on the item when you know it
 | `exec_enabled` | `ecs-006` | ECS Exec is enabled on the task |
 
 `true` keeps the path, `false` drops it, and a missing field makes it `unknown`.
+
+#### From the AWS CLI
+
+`foothold import aws` writes these keys from the output of read-only AWS CLI
+commands. Foothold does not call AWS: run the commands with your own credentials and
+pass the saved files in any order. Each file is recognised by its keys.
+
+```bash
+aws lambda list-functions > functions.json
+aws ec2 describe-instances > instances.json
+aws ssm describe-instance-information > ssm.json
+aws cloudformation describe-stacks > stacks.json
+aws glue get-dev-endpoints > glue.json
+aws codebuild batch-get-projects --names $(aws codebuild list-projects --query projects --output text) > codebuild.json
+foothold import aws *.json --account 111122223333 -o aws/resources.json
+```
+
+SageMaker notebooks and Step Functions state machines need the `describe-` command
+for each one, because the `list-` commands leave out the role. With
+`describe-instance-information`, `ssm_managed` is set on every imported instance;
+without it, SSM techniques on those instances stay `unknown`. Kinds in the input
+replace the same keys in the output file; other keys, such as `s3_buckets`, are kept.
 
 ## Verdicts
 
