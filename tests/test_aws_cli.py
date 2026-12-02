@@ -124,3 +124,68 @@ def test_import_command_reports_unreadable_input(tmp_path):
     out = tmp_path / "resources.json"
     assert main(["import", "aws", str(bad), "--account", ACCT, "-o", str(out)]) == 2
     assert not out.exists()
+
+
+def test_imported_tasks_give_the_ecs_exec_escalation(tmp_path):
+    from foothold.config import load_config
+    from foothold.scouts import aws
+
+    def role(name):
+        trust = {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Principal": {"Service": "ecs-tasks.amazonaws.com"},
+                    "Action": "sts:AssumeRole",
+                }
+            ],
+        }
+        return {
+            "RoleName": name,
+            "Arn": f"arn:aws:iam::{ACCT}:role/{name}",
+            "Path": "/",
+            "AssumeRolePolicyDocument": trust,
+            "RolePolicyList": [],
+            "AttachedManagedPolicies": [],
+            "InstanceProfileList": [],
+        }
+
+    exec_policy = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": ["ecs:ExecuteCommand", "ecs:DescribeTasks"],
+                "Resource": "*",
+            }
+        ],
+    }
+    authz = {
+        "UserDetailList": [
+            {
+                "UserName": "ops",
+                "Arn": f"arn:aws:iam::{ACCT}:user/ops",
+                "Path": "/",
+                "GroupList": [],
+                "UserPolicyList": [{"PolicyName": "exec", "PolicyDocument": exec_policy}],
+                "AttachedManagedPolicies": [],
+            }
+        ],
+        "RoleDetailList": [role("api-task"), role("batch-override")],
+        "GroupDetailList": [],
+        "Policies": [],
+    }
+    (tmp_path / "aws").mkdir()
+    (tmp_path / "foothold.yml").write_text(f'org: ecs\naws_account: "{ACCT}"\n')
+    (tmp_path / "aws" / "authz.json").write_text(json.dumps(authz))
+    collected = collect(files("tasks.json", "taskdef-api.json"), ACCT)
+    (tmp_path / "aws" / "resources.json").write_text(json.dumps(merge({}, collected)))
+    layer = aws.load(load_config(tmp_path))
+    edges = {
+        (e.target.rsplit("/", 1)[-1], e.verdict)
+        for e in layer.analyzer.run().escalations
+        if e.technique.id == "ecs-006"
+    }
+    # ECS Exec is on for the api task and off for the batch task.
+    assert edges == {("api-task", "reachable")}
