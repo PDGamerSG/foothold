@@ -52,6 +52,22 @@ jobs:
     assert any("pull_request.title" in r for r in reasons)
 
 
+def test_injection_under_plain_pull_request_is_not_an_outsider_path():
+    # Fork pull requests under `pull_request` get a read-only token and no OIDC token,
+    # so an injected expression gives an outsider nothing new.
+    text = """
+on: pull_request
+permissions: {id-token: write}
+jobs:
+  b:
+    steps:
+      - run: echo "${{ github.event.pull_request.title }}"
+"""
+    repo = RepoConfig("acme/web", "r", "public", "main")
+    [info] = github._parse_workflow(repo, load_text(text, "wf.yml"), "wf.yml")
+    assert info.untrusted_reasons == []
+
+
 def test_acme_edges(acme):
     cfg = load_config(acme)
     g = Graph()

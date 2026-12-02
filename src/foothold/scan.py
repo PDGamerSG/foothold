@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from foothold import __version__
-from foothold.config import load_config
+from foothold.config import Config, load_config
+from foothold.flows import FlowResult, check_flows
 from foothold.model import Graph
 from foothold.paths import Finding, find_paths, write_findings
 from foothold.scouts import aws, github, identities, intent
@@ -16,12 +17,32 @@ from foothold.store import open_store, write_graph
 
 
 @dataclass
+class Build:
+    """Everything the scouts learned from one input folder, before it is stored."""
+
+    root: Path
+    cfg: Config
+    graph: Graph
+    notes: list[str]
+    aws: aws.AwsLayer | None
+    github: github.GithubLayer
+
+
+@dataclass
 class ScanResult:
     store: Path
-    graph: Graph
+    build: Build
     counts: dict[str, int] = field(default_factory=dict)
-    notes: list[str] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    flows: list[FlowResult] = field(default_factory=list)
+
+    @property
+    def graph(self) -> Graph:
+        return self.build.graph
+
+    @property
+    def notes(self) -> list[str]:
+        return self.build.notes
 
 
 def input_digest(root: Path) -> str:
@@ -34,31 +55,34 @@ def input_digest(root: Path) -> str:
     return h.hexdigest()
 
 
-def build_graph(root: Path) -> tuple[Graph, list[str]]:
+def build(root: str | Path) -> Build:
+    root = Path(root).resolve()
     cfg = load_config(root)
     graph = Graph()
     notes: list[str] = []
     intent.scout(cfg, graph)
     identities.scout(cfg, graph)
-    layer = aws.scout(cfg, graph)
-    if layer is None:
+    aws_layer = aws.scout(cfg, graph)
+    if aws_layer is None:
         notes.append("no aws/authz.json; AWS layer skipped")
     else:
-        notes.extend(layer.notes)
-    gh_layer = github.scout(cfg, graph, layer)
+        notes.extend(aws_layer.notes)
+    gh_layer = github.scout(cfg, graph, aws_layer)
     notes.extend(gh_layer.notes)
-    return graph, notes
+    return Build(root, cfg, graph, notes, aws_layer, gh_layer)
 
 
 def run_scan(root: str | Path, out: str | Path) -> ScanResult:
-    root = Path(root).resolve()
-    graph, notes = build_graph(root)
+    b = build(root)
+    flows = check_flows(b)
+    for flow in flows:
+        b.graph.add_node("IntendedFlow", flow.id, verdict=flow.verdict, via=flow.via)
     counts = write_graph(
-        graph,
+        b.graph,
         out,
         {
-            "input": root.name,
-            "input_sha256": input_digest(root),
+            "input": b.root.name,
+            "input_sha256": input_digest(b.root),
             "foothold_version": __version__,
             "scanned_at": datetime.now(UTC).isoformat(timespec="seconds"),
         },
@@ -66,4 +90,4 @@ def run_scan(root: str | Path, out: str | Path) -> ScanResult:
     with open_store(out) as db:
         findings = find_paths(db)
         write_findings(db, findings)
-    return ScanResult(Path(out), graph, counts, notes, findings)
+    return ScanResult(Path(out), b, counts, findings, flows)

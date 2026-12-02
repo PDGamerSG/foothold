@@ -130,7 +130,9 @@ def _parse_workflow(repo: RepoConfig, doc: SourceDoc, wf_rel: str) -> list[JobIn
                 if name == OIDC_ACTION and with_.get("role-to-assume"):
                     info.roles.append((str(with_["role-to-assume"]), sptr + "/with/role-to-assume"))
             run = str(step.get("run") or "")
-            if untrusted_trigger or "pull_request" in triggers:
+            # Under plain `pull_request`, fork code already runs with a read-only token
+            # and no OIDC token, so an injected expression adds nothing for an outsider.
+            if untrusted_trigger:
                 m = INJECTABLE.search(run)
                 if m:
                     info.untrusted_reasons.append(
@@ -168,7 +170,7 @@ def _ev(doc: SourceDoc, ptr: str, text: str) -> Evidence:
 
 def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
     layer = load_jobs(cfg)
-    provider = f"arn:aws:iam::{cfg.aws_account}:oidc-provider/{GITHUB_OIDC_HOST}"
+    provider = oidc_provider(cfg.aws_account)
     push_edges = [e for e in graph.edges_of("CAN_PUSH_TO")]
 
     for job in layer.jobs:
@@ -253,7 +255,7 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
         for role_arn, ptr in job.roles:
             step_ev = _ev(doc, ptr, f"role-to-assume: {role_arn}")
             role_ref = graph.add_node("Principal", role_arn, arn=role_arn, type="role")
-            verdict, trust_ev, subs = _oidc_verdict(job, role_arn, provider, aws)
+            verdict, trust_ev, subs = oidc_verdict(job, role_arn, provider, aws)
             if not job.id_token:
                 verdict = "unreachable"
             if verdict == "unreachable":
@@ -287,7 +289,11 @@ def _push_runs_code(job: JobInfo, branches: list[str]) -> str | None:
     return None
 
 
-def _oidc_verdict(
+def oidc_provider(account_id: str) -> str:
+    return f"arn:aws:iam::{account_id}:oidc-provider/{GITHUB_OIDC_HOST}"
+
+
+def oidc_verdict(
     job: JobInfo, role_arn: str, provider: str, aws: AwsLayer | None
 ) -> tuple[Verdict, list[Evidence], list[str]]:
     subs = oidc_subjects(job)

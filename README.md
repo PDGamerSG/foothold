@@ -23,6 +23,19 @@ F-5b7793 REACHABLE: Any GitHub user reaches acme-prod-customer-data in 4 hops ac
 4. prod-api-exec  --can read-->  acme-prod-customer-data
 ```
 
+Then it tests fixes. Each candidate is a real edit to a copy of the input files, scanned again from scratch. A fix counts only if it closes the path and every intended flow in `foothold.yml` still works:
+
+```
+$ foothold fix fixtures/acme F-5b7793
+Result                 Candidate                                                       Effect
+accepted  best         Let gha-preview pass only lambda-preview-exec to lambda...      closes the path; also closes F-04cdb9, F-b45797, F-f92f3c
+accepted               Run acme/web:preview.yml#build on pull_request instead of ...   closes the path; also closes F-b45797
+breaks-intended        Remove iam:PassRole from role gha-preview                       closes the path; breaks preview-exec-role
+breaks-intended        Remove lambda:CreateFunction from role gha-preview              closes the path; breaks preview-functions
+no-effect              Check out the base branch, not the pull request head, in ...    does not close the path
+... (10 candidates in all)
+```
+
 Status: under active development for the Relate by Neo4j Hackathon 2026. Design: [docs/design.md](docs/design.md).
 
 ## Quick start
@@ -34,6 +47,8 @@ git clone https://github.com/PDGamerSG/foothold && cd foothold
 uv sync
 uv run foothold scan fixtures/acme --out scans/acme.rl
 uv run foothold why scans/acme.rl F-5b7793
+uv run foothold fix fixtures/acme F-5b7793 --patch best.patch
+uv run foothold fix fixtures/acme --all
 ```
 
 `fixtures/acme` is a fictional company: two repos, four workflows, an IAM export and a resource inventory. Every name and account number in it is made up.
@@ -45,6 +60,14 @@ A finished scan is committed at [`stores/acme.rl`](stores/acme.rl), a single-fil
 ```bash
 relate --database stores/acme.rl --read-only --mode table \
   "MATCH (f:Finding) RETURN f.key, f.foothold, f.jewel, f.hop_count ORDER BY f.key"
+```
+
+Tested fixes are stored next to the findings they were tested against:
+
+```bash
+relate --database stores/acme.rl --read-only --mode table \
+  "MATCH (x:Fix {best: true})-[t:TESTED]->(f:Finding)
+   RETURN f.key, x.title, x.lines_changed, t.keeps_intended ORDER BY f.key"
 ```
 
 ```bash
@@ -60,6 +83,9 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold scan <dir> [--out store.rl]` | Read the inputs, build the graph, find paths, write one Relate store |
 | `foothold paths <store> [--to text] [--json]` | List paths, one per foothold and crown jewel |
 | `foothold why <store> <finding-id>` | Show every hop with its source evidence |
+| `foothold diff <base> <head> [--markdown] [--fail-on-new]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
+| `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
+| `foothold fix <dir> --all` | Best tested fix for every path |
 
 ## Inputs
 

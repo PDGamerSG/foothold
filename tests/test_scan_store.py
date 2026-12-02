@@ -32,8 +32,17 @@ def test_scan_writes_identities_and_intent(acme, tmp_path):
             {"k": rows[0]["ev"][0]},
         )
         assert ev == [{"f": "identities.yml", "l": 11}]
-        flows = query(db, "MATCH (f:IntendedFlow) RETURN f.key AS k ORDER BY k")
-        assert [f["k"] for f in flows] == ["deploy-api", "preview-upload"]
+        flows = query(db, "MATCH (f:IntendedFlow) RETURN f.key AS k, f.verdict AS v ORDER BY k")
+        assert [f["k"] for f in flows] == [
+            "deploy-api",
+            "preview-exec-role",
+            "preview-functions",
+            "preview-smoke-test",
+            "preview-upload",
+            "prod-api-reads-customers",
+            "prod-api-reads-db-password",
+        ]
+        assert {f["v"] for f in flows} == {"reachable"}
 
 
 def test_rescan_replaces_store(acme, tmp_path):

@@ -38,6 +38,8 @@ class IntendedFlow:
     action: str
     resource: str
     index: int = 0
+    # Request context for condition keys, for example iam:PassedToService.
+    context: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -100,6 +102,7 @@ def load_config(root: Path) -> Config:
                 action=_require(f, "action", where),
                 resource=_require(f, "resource", where),
                 index=i,
+                context={str(k): str(v) for k, v in (f.get("context") or {}).items()},
             )
         )
     return cfg

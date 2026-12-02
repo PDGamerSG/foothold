@@ -88,3 +88,142 @@ def print_why(console: Console, finding: Finding, evidence: dict[str, dict]) -> 
             where = f"{ev['file']}:{ev['line']}" if ev["line"] and ev["line"] > 0 else ev["file"]
             console.print(Text("   evidence ", style="dim").append(where, style="cyan"))
             console.print(f"     {ev['excerpt']}", style="dim", markup=False)
+
+
+# ---- diff ---------------------------------------------------------------------
+
+
+def print_diff(console: Console, d) -> None:
+    from foothold.diff import ScanDiff
+
+    assert isinstance(d, ScanDiff)
+    if d.empty:
+        console.print("[green]No attack path or intended flow changed.[/green]")
+        return
+    console.print(
+        Text.assemble(
+            (f"{len(d.opened)} opened", "bold red" if d.opened else ""),
+            ", ",
+            (f"{len(d.closed)} closed", "bold green" if d.closed else ""),
+            f", {len(d.changed)} changed, {d.unchanged} unchanged",
+        )
+    )
+    if d.opened or d.closed or d.changed:
+        table = Table(show_lines=False)
+        table.add_column("Change")
+        table.add_column("ID", style="bold")
+        table.add_column("Foothold")
+        table.add_column("Crown jewel")
+        table.add_column("Detail")
+        style = {"opened": "bold red", "closed": "green", "changed": "yellow"}
+        for c in d.opened + d.changed + d.closed:
+            f = c.finding
+            detail = "; ".join(c.reasons) or f"{f.verdict}, {len(f.hops)} hops"
+            if c.kind == "closed":
+                detail = f"was {detail}"
+            table.add_row(
+                Text(c.kind, style=style[c.kind]),
+                c.id,
+                _short(f.foothold),
+                _short(f.jewel),
+                detail,
+            )
+        console.print(table)
+    for fc in d.flows:
+        mark = "[bold red]broken[/bold red]" if fc.broken else "changed"
+        console.print(
+            f"intended flow [bold]{fc.id}[/bold]: {fc.base or 'absent'} -> "
+            f"{fc.head or 'absent'} ({mark})"
+        )
+
+
+# ---- fixes --------------------------------------------------------------------
+
+STATUS_STYLE = {
+    "accepted": "bold green",
+    "breaks-intended": "red",
+    "opens-paths": "red",
+    "partial": "yellow",
+    "no-effect": "dim",
+    "error": "red",
+}
+
+
+def print_plan(console: Console, plan, *, show_diff: bool = True) -> None:
+    from rich.syntax import Syntax
+
+    from foothold.fixes.verify import FixPlan
+
+    assert isinstance(plan, FixPlan)
+    f = plan.finding
+    routes = f.alternatives + 1
+    console.print(
+        Text.assemble(
+            (f"{f.id} ", "bold"),
+            f"{_short(f.foothold)} reaches {_short(f.jewel)} ",
+            (f"({routes} route{'s' if routes > 1 else ''})", "dim"),
+        )
+    )
+    console.print(
+        f"Tested {len(plan.results)} candidate fixes, each on a fresh copy of the inputs:",
+        style="dim",
+    )
+    table = Table(show_header=True, show_lines=False, box=None, pad_edge=False)
+    table.add_column("Result")
+    table.add_column("Candidate")
+    table.add_column("Effect")
+    table.add_column("Edit", justify="right")
+    for r in plan.results:
+        label = Text(r.status, style=STATUS_STYLE[r.status])
+        if plan.best is r:
+            label.append("  best", style="bold green")
+        table.add_row(label, r.candidate.title, r.summary(), _lines(r.lines_changed))
+    console.print(table)
+    console.print()
+    best = plan.best
+    if best is None:
+        console.print(
+            "[yellow]No tested fix closes this path and keeps every intended flow.[/yellow]"
+        )
+        return
+    kind = f"combined fix ({len(plan.steps)} edits)" if plan.combined else "fix"
+    console.print(
+        Text.assemble(("Best tested ", "bold"), (kind, "bold"), ": ", best.candidate.title)
+    )
+    if plan.combined:
+        for i, step in enumerate(plan.steps, 1):
+            console.print(f"  step {i}: {step.candidate.title} ({step.summary()})", style="dim")
+    console.print(f"  {best.candidate.rationale}", style="italic")
+    console.print(f"  {best.summary()}; keeps every intended flow.", style="green")
+    for need in best.candidate.needs:
+        console.print(f"  [yellow]before merging:[/yellow] {need}")
+    if show_diff and best.diff:
+        console.print()
+        console.print(
+            Syntax(best.diff, "diff", theme="ansi_dark", background_color="default", word_wrap=True)
+        )
+
+
+def _lines(n: int) -> str:
+    return f"{n} line" if n == 1 else f"{n} lines"
+
+
+def plans_table(plans) -> Table:
+    table = Table(title="Best tested fix per path", title_justify="left")
+    table.add_column("ID", style="bold")
+    table.add_column("Foothold")
+    table.add_column("Crown jewel")
+    table.add_column("Best tested fix")
+    table.add_column("Edit", justify="right")
+    for plan in plans:
+        f, best = plan.finding, plan.best
+        if best is None:
+            fix = Text("none found", style="yellow")
+            size = ""
+        else:
+            fix = Text(best.candidate.title)
+            if plan.combined:
+                fix = Text(f"{len(plan.steps)} edits: ").append(best.candidate.title)
+            size = _lines(best.lines_changed)
+        table.add_row(f.id, _short(f.foothold), _short(f.jewel), fix, size)
+    return table

@@ -1,0 +1,598 @@
+"""Candidate fixes, generated per hop of an attack path.
+
+Each template turns one hop into one or more concrete edits of the input files. A
+template only proposes; the verifier decides whether the edit closes the path and
+keeps every intended flow. Templates that cannot produce an exact edit (a multi-line
+`run:` block, a wildcard action, an AWS-managed policy) skip the hop instead of
+guessing.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+from foothold.fixes.edits import Edit, JsonEdit, LineEdit
+from foothold.iam.policy import Statement, wildcard_match
+from foothold.iam.rules import Technique, catalog
+from foothold.model import Edge
+from foothold.paths import Finding
+from foothold.scouts.github import INJECTABLE, JobInfo, oidc_subjects
+from foothold.sourcemap import SourceDoc, pointer
+
+if TYPE_CHECKING:
+    from foothold.scan import Build
+
+PLACEHOLDER_SHA = "0" * 40
+SUB_KEY = "token.actions.githubusercontent.com:sub"
+AWS_MANAGED = "arn:aws:iam::aws:policy/"
+
+ShaResolver = Callable[[str, str], str | None]
+
+
+@dataclass
+class Candidate:
+    id: str
+    template: str
+    title: str
+    rationale: str
+    edits: list[Edit]
+    hop: str = ""  # ID of the edge this fix is meant to cut
+    needs: list[str] = field(default_factory=list)  # manual inputs before merging
+
+
+# ---- helpers -----------------------------------------------------------------
+
+
+def _resolve(data: Any, ptr: str) -> Any:
+    for tok in ptr.lstrip("/").split("/") if ptr else []:
+        tok = tok.replace("~1", "/").replace("~0", "~")
+        data = data[int(tok)] if isinstance(data, list) else data[tok]
+    return data
+
+
+def _text_lines(b: Build, file: str) -> list[str]:
+    return (b.root / file).read_text().split("\n")
+
+
+def _job_doc(b: Build, job: JobInfo) -> SourceDoc:
+    return b.github.docs[f"{job.repo.full_name}:{job.workflow_path}"]
+
+
+def _job(b: Build, key: str) -> JobInfo | None:
+    return next((j for j in b.github.jobs if j.key == key), None)
+
+
+def _short_job(job: JobInfo) -> str:
+    return f"{job.repo.full_name}:{job.workflow_path.rsplit('/', 1)[-1]}#{job.job_id}"
+
+
+def _replace_on_line(b: Build, doc: SourceDoc, line: int, old: str, new: str) -> LineEdit | None:
+    lines = _text_lines(b, doc.path)
+    if line < 1 or line > len(lines):
+        return None
+    text = lines[line - 1]
+    if text.count(old) != 1:
+        return None
+    return LineEdit(doc.path, line, (text,), (text.replace(old, new),))
+
+
+# ---- GitHub Actions: who can run code in a job --------------------------------
+
+
+def _pin_action(b: Build, edge: Edge, job: JobInfo, resolve: ShaResolver | None) -> list[Candidate]:
+    uses = edge.discriminator.removeprefix("unpinned:")
+    ptr = next((p for u, p in job.unpinned if u == uses), None)
+    if ptr is None:
+        return []
+    doc = _job_doc(b, job)
+    name, ref = uses.split("@", 1)
+    sha = resolve(name, ref) if resolve else None
+    pinned = f"@{sha or PLACEHOLDER_SHA} # {ref}"
+    edit = _replace_on_line(b, doc, doc.line(ptr) or 0, f"@{ref}", pinned)
+    if edit is None:
+        return []
+    needs = []
+    if sha is None:
+        repo = "/".join(name.split("/")[:2])
+        needs.append(
+            f"replace the placeholder with the commit {name}@{ref} points to "
+            f"(git ls-remote https://github.com/{repo} refs/tags/{ref})"
+        )
+    return [
+        Candidate(
+            id=f"pin-action:{name}@{_short_job(job)}",
+            template="pin-action",
+            title=f"Pin {name} to a commit SHA in {_short_job(job)}",
+            rationale=(
+                f"A tag like @{ref} can be moved by whoever controls {name}. A full commit "
+                "SHA cannot, so a compromised maintainer no longer runs code in this job."
+            ),
+            edits=[edit],
+            hop=edge.key,
+            needs=needs,
+        )
+    ]
+
+
+def _pr_target_to_pr(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
+    if "pull_request_target" not in job.triggers:
+        return []
+    doc = _job_doc(b, job)
+    line = doc.line(pointer("on", "pull_request_target")) or doc.line(pointer("on"))
+    edit = _replace_on_line(b, doc, line or 0, "pull_request_target", "pull_request")
+    if edit is None:
+        return []
+    return [
+        Candidate(
+            id=f"pr-target-to-pr:{_short_job(job)}",
+            template="pr-target-to-pr",
+            title=f"Run {_short_job(job)} on pull_request instead of pull_request_target",
+            rationale=(
+                "Under pull_request, code from a fork runs with a read-only token and no "
+                "OIDC token, so it cannot reach AWS. Pull requests from forks lose their "
+                "previews; build those in a separate job that never runs pull request code."
+            ),
+            edits=[edit],
+            hop=edge.key,
+        )
+    ]
+
+
+def _checkout_base(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
+    doc = _job_doc(b, job)
+    out = []
+    for reason, sptr in job.untrusted_reasons:
+        if "checks out" not in reason:
+            continue
+        step = _resolve(doc.data, sptr)
+        with_ = step.get("with") or {}
+        ref_line = doc.line(sptr + "/with/ref")
+        with_line = doc.line(sptr + "/with")
+        if ref_line is None:
+            continue
+        lines = _text_lines(b, doc.path)
+        if len(with_) == 1 and with_line == ref_line - 1:
+            start, old = with_line, tuple(lines[with_line - 1 : ref_line])
+        else:
+            start, old = ref_line, (lines[ref_line - 1],)
+        if "ref:" not in old[-1]:
+            continue
+        out.append(
+            Candidate(
+                id=f"checkout-base:{_short_job(job)}",
+                template="checkout-base",
+                title=f"Check out the base branch, not the pull request head, in {_short_job(job)}",
+                rationale=(
+                    "pull_request_target runs with the repository's secrets and OIDC token. "
+                    "Checking out the base branch keeps pull request code out of that job."
+                ),
+                edits=[LineEdit(doc.path, start, old, ())],
+                hop=edge.key,
+            )
+        )
+    return out
+
+
+def _env_name(expr: str) -> str:
+    inner = expr.strip()[3:-2].strip()  # drop ${{ and }}
+    parts = inner.split(".")
+    if parts[:2] == ["github", "event"]:
+        parts = parts[2:]
+    elif parts[:1] == ["github"]:
+        parts = parts[1:]
+    return re.sub(r"[^A-Z0-9_]", "_", "_".join(parts).upper())
+
+
+def _input_to_env(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
+    doc = _job_doc(b, job)
+    out = []
+    for _reason, ptr in job.untrusted_reasons:
+        if not ptr.endswith("/run"):
+            continue
+        step_ptr = ptr.rsplit("/", 1)[0]
+        step = _resolve(doc.data, step_ptr)
+        run = str(step.get("run") or "")
+        if "\n" in run or step.get("env"):
+            continue  # multi-line scripts and existing env blocks need a human
+        line_no = doc.line(ptr)
+        if line_no is None:
+            continue
+        text = _text_lines(b, doc.path)[line_no - 1]
+        col = text.find("run:")
+        if col < 0:
+            continue
+        exprs = list(dict.fromkeys(m.group(0) for m in INJECTABLE.finditer(text)))
+        if not exprs:
+            continue
+        new_line = text
+        env_lines = [" " * col + "env:"]
+        for expr in exprs:
+            name = _env_name(expr)
+            new_line = new_line.replace(expr, "${" + name + "}")
+            env_lines.append(" " * (col + 2) + f"{name}: {expr}")
+        out.append(
+            Candidate(
+                id=f"input-to-env:{_short_job(job)}:{line_no}",
+                template="input-to-env",
+                title=f"Pass untrusted input through env, not ${{{{ }}}}, in {_short_job(job)}",
+                rationale=(
+                    "An expression inside run: is pasted into the script before the shell "
+                    "parses it, so a pull request title can carry shell commands. An "
+                    "environment variable is only ever data."
+                ),
+                edits=[LineEdit(doc.path, line_no, (text,), (new_line, *env_lines))],
+                hop=edge.key,
+            )
+        )
+    return out
+
+
+def _code_in(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    job = _job(b, edge.dst[1])
+    if job is None:
+        return []
+    if edge.discriminator.startswith("unpinned:"):
+        return _pin_action(b, edge, job, resolve)
+    if edge.discriminator == "untrusted-trigger":
+        return (
+            _pr_target_to_pr(b, edge, job)
+            + _checkout_base(b, edge, job)
+            + _input_to_env(b, edge, job)
+        )
+    return []
+
+
+# ---- GitHub Actions to AWS: OIDC ---------------------------------------------
+
+
+def _narrow_oidc(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
+    if b.aws is None:
+        return []
+    role_arn = edge.dst[1]
+    role = b.aws.account.principals.get(role_arn)
+    if role is None:
+        return []
+    # Subjects the business needs: every intended-flow job that assumes this role.
+    needed: list[str] = []
+    for flow in b.cfg.intended_flows:
+        fjob = _job(b, flow.from_)
+        if fjob and any(r == role_arn for r, _ in fjob.roles):
+            needed.extend(oidc_subjects(fjob))
+    needed = sorted(set(needed))
+    if not needed:
+        return []
+    doc = b.aws.account.doc
+    edits: list[Edit] = []
+    for stmt in role.trust:
+        if stmt.effect != "Allow" or not any(k == "Federated" for k, _ in stmt.principals):
+            continue
+        subs = [v for _, key, vals in stmt.conditions if key.lower() == SUB_KEY for v in vals]
+        if subs and all("*" not in s and "?" not in s for s in subs):
+            continue  # already exact
+        raw = _resolve(doc.data, stmt.evidence.pointer)
+        if not isinstance(raw, dict):
+            continue
+        new = copy.deepcopy(raw)
+        conds = new.setdefault("Condition", {})
+        for op in list(conds):
+            block = {k: v for k, v in conds[op].items() if k.lower() != SUB_KEY}
+            if block:
+                conds[op] = block
+            else:
+                del conds[op]
+        conds.setdefault("StringEquals", {})[SUB_KEY] = needed[0] if len(needed) == 1 else needed
+        edits.append(JsonEdit(doc.path, stmt.evidence.pointer, new))
+    if not edits:
+        return []
+    return [
+        Candidate(
+            id=f"narrow-oidc-sub:{role.name}",
+            template="narrow-oidc-sub",
+            title=f"Trust only the exact OIDC subjects intended flows need on {role.name}",
+            rationale=(
+                f"The trust policy of {role.name} accepts a wildcard subject. Limiting it to "
+                f"{', '.join(needed)} keeps every intended job and drops every other one."
+            ),
+            edits=edits,
+            hop=edge.key,
+        )
+    ]
+
+
+def _drop_id_token(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
+    doc = _job_doc(b, job)
+    data = doc.data or {}
+    job_perms = ((data.get("jobs") or {}).get(job.job_id) or {}).get("permissions")
+    if isinstance(job_perms, dict) and "id-token" in job_perms:
+        ptr = pointer("jobs", job.job_id, "permissions", "id-token")
+    elif isinstance(data.get("permissions"), dict) and "id-token" in data["permissions"]:
+        ptr = pointer("permissions", "id-token")
+    else:
+        return []
+    line = doc.line(ptr)
+    if line is None:
+        return []
+    text = _text_lines(b, doc.path)[line - 1]
+    if "id-token" not in text:
+        return []
+    return [
+        Candidate(
+            id=f"drop-id-token:{_short_job(job)}",
+            template="drop-id-token",
+            title=f"Stop {_short_job(job)} from requesting an OIDC token",
+            rationale=f"Without id-token: write the job cannot assume {edge.dst[1]}.",
+            edits=[LineEdit(doc.path, line, (text,), ())],
+            hop=edge.key,
+        )
+    ]
+
+
+def _oidc(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    job = _job(b, edge.src[1])
+    if job is None:
+        return []
+    return _narrow_oidc(b, edge, job) + _drop_id_token(b, edge, job)
+
+
+# ---- AWS IAM --------------------------------------------------------------------
+
+
+def _statement_index(b: Build) -> dict[str, tuple[Statement, str]]:
+    """Evidence pointer -> (statement, owner) for every editable identity statement."""
+    account = b.aws.account
+    out: dict[str, tuple[Statement, str]] = {}
+    for p in account.principals.values():
+        for s in p.own_statements:
+            out[s.evidence.pointer] = (s, f"{p.type} {p.name}")
+    for pol in account.policies.values():
+        if pol.arn.startswith(AWS_MANAGED):
+            continue
+        for s in pol.statements:
+            out[s.evidence.pointer] = (s, f"managed policy {pol.name}")
+    return out
+
+
+def _remove_action_edits(b: Build, action: str, pointers: list[str]) -> list[Edit] | None:
+    """Edits that drop one action from the given statements, or None if any statement
+    grants it only through a wildcard."""
+    doc = b.aws.account.doc
+    sets: list[Edit] = []
+    removes: list[str] = []
+    for ptr in pointers:
+        raw = _resolve(doc.data, ptr)
+        if not isinstance(raw, dict) or "Action" not in raw:
+            return None
+        acts = raw["Action"] if isinstance(raw["Action"], list) else [raw["Action"]]
+        keep = [a for a in acts if a.lower() != action.lower()]
+        if any(wildcard_match(a, action, ignore_case=True) for a in keep):
+            return None
+        if keep:
+            new = dict(raw)
+            new["Action"] = keep if len(keep) > 1 else keep[0]
+            sets.append(JsonEdit(doc.path, ptr, new))
+            continue
+        # Last action of the statement: remove the statement, or the whole inline
+        # policy if this was its only statement.
+        stmts_ptr, idx = ptr.rsplit("/", 1)
+        siblings = _resolve(doc.data, stmts_ptr)
+        if isinstance(siblings, list) and len(siblings) > 1 and idx.isdigit():
+            removes.append(ptr)
+        elif "/PolicyDocument/" in ptr:
+            removes.append(ptr.split("/PolicyDocument/")[0])
+        else:
+            return None
+
+    def order(p: str) -> list[int | str]:
+        return [int(t) if t.isdigit() else t for t in p.split("/")]
+
+    rm = [JsonEdit(doc.path, p, remove=True) for p in sorted(set(removes), key=order, reverse=True)]
+    return sets + rm
+
+
+def _remove_action(
+    b: Build, edge: Edge, source: str, actions: list[str], ev_keys: list[str]
+) -> list[Candidate]:
+    index = _statement_index(b)
+    principal = b.aws.account.principals.get(source)
+    if principal is None:
+        return []
+    out = []
+    for action in actions:
+        stmts = []
+        for key in ev_keys:
+            ev = b.graph.evidence.get(key)
+            if ev is None or ev.pointer not in index:
+                continue
+            stmt, owner = index[ev.pointer]
+            if stmt.effect == "Allow" and stmt.matches_action(action):
+                stmts.append((ev.pointer, owner))
+        if not stmts:
+            continue
+        edits = _remove_action_edits(b, action, [p for p, _ in stmts])
+        if not edits:
+            continue
+        owners = sorted({o for _, o in stmts})
+        shared = [o for o in owners if o.startswith(("group ", "managed policy "))]
+        note = f" This also changes {', '.join(shared)} for everyone using it." if shared else ""
+        out.append(
+            Candidate(
+                id=f"remove-action:{action}@{principal.name}",
+                template="remove-action",
+                title=f"Remove {action} from {', '.join(owners)}",
+                rationale=f"{principal.name} keeps every other permission it has.{note}",
+                edits=edits,
+                hop=edge.key,
+            )
+        )
+    return out
+
+
+def _detach_admin(b: Build, edge: Edge) -> list[Candidate]:
+    account = b.aws.account
+    p = account.principals.get(edge.src[1])
+    if p is None:
+        return []
+    doc = account.doc
+    raw = _resolve(doc.data, p.pointer)
+    removes = []
+    for k, att in enumerate(raw.get("AttachedManagedPolicies") or []):
+        pol = account.policies.get(att.get("PolicyArn"))
+        if pol and any(
+            s.effect == "Allow" and "*" in s.actions and "*" in s.resources for s in pol.statements
+        ):
+            ptr = f"{p.pointer}/AttachedManagedPolicies/{k}"
+            removes.append(JsonEdit(doc.path, ptr, remove=True))
+    if not removes:
+        return []
+    return [
+        Candidate(
+            id=f"detach-admin:{p.name}",
+            template="detach-admin",
+            title=f"Detach administrator access from {p.type} {p.name}",
+            rationale=(
+                f"{p.name} holds Allow * on *. Anything that can act as it controls the "
+                "account; grant it only what its workload needs."
+            ),
+            edits=list(reversed(removes)),
+            hop=edge.key,
+        )
+    ]
+
+
+def _passrole_needs(b: Build, principal_arn: str) -> list[tuple[str, str]]:
+    """(role ARN, service or "") pairs that intended flows pass as this principal."""
+    out = []
+    for flow in b.cfg.intended_flows:
+        if flow.action.lower() != "iam:passrole":
+            continue
+        as_principal = flow.from_ == principal_arn
+        if not as_principal:
+            fjob = _job(b, flow.from_)
+            as_principal = bool(fjob and any(r == principal_arn for r, _ in fjob.roles))
+        if as_principal:
+            service = next(
+                (v for k, v in flow.context.items() if k.lower() == "iam:passedtoservice"), ""
+            )
+            out.append((flow.resource, service))
+    return out
+
+
+def _scope_passrole(b: Build, edge: Edge, t: Technique) -> list[Candidate]:
+    """Replace a broad iam:PassRole grant with one limited to the roles (and services)
+    that intended flows pass."""
+    account = b.aws.account
+    p = account.principals.get(edge.src[1])
+    needs = _passrole_needs(b, edge.src[1]) if p else []
+    if p is None or not needs:
+        return []
+    own = {s.evidence.pointer for s in p.own_statements}
+    targets = []
+    for key in edge.evidence:
+        ev = b.graph.evidence.get(key)
+        if ev is None or ev.pointer not in own:
+            continue
+        stmt = next(s for s in p.own_statements if s.evidence.pointer == ev.pointer)
+        if stmt.effect == "Allow" and stmt.matches_action("iam:PassRole"):
+            targets.append(ev.pointer)
+    if len(targets) != 1:
+        return []
+    doc = account.doc
+    ptr = targets[0]
+    raw = _resolve(doc.data, ptr)
+    stmts_ptr, _ = ptr.rsplit("/", 1)
+    siblings = _resolve(doc.data, stmts_ptr)
+    if not isinstance(raw, dict) or not isinstance(siblings, list):
+        return []
+    acts = raw["Action"] if isinstance(raw.get("Action"), list) else [raw.get("Action")]
+    keep = [a for a in acts if str(a).lower() != "iam:passrole"]
+    if len(keep) == len(acts) or any(
+        wildcard_match(a, "iam:PassRole", ignore_case=True) for a in keep
+    ):
+        return []  # granted through a wildcard; needs a human
+    roles = sorted({r for r, _ in needs})
+    services = sorted({s for _, s in needs})
+    scoped: dict = {
+        "Sid": "PassOnlyIntendedRoles",
+        "Effect": "Allow",
+        "Action": "iam:PassRole",
+        "Resource": roles[0] if len(roles) == 1 else roles,
+    }
+    if all(services):
+        scoped["Condition"] = {
+            "StringEquals": {"iam:PassedToService": services[0] if len(services) == 1 else services}
+        }
+    if keep:
+        rest = dict(raw)
+        rest["Action"] = keep if len(keep) > 1 else keep[0]
+        edits: list[Edit] = [
+            JsonEdit(doc.path, ptr, rest),
+            JsonEdit(doc.path, f"{stmts_ptr}/{len(siblings)}", scoped),
+        ]
+    else:
+        edits = [JsonEdit(doc.path, ptr, scoped)]
+    names = ", ".join(r.rsplit("/", 1)[-1] for r in roles)
+    to = f" to {', '.join(services)}" if all(services) else ""
+    return [
+        Candidate(
+            id=f"scope-passrole:{p.name}",
+            template="scope-passrole",
+            title=f"Let {p.name} pass only {names}{to}",
+            rationale=(
+                f"{t.id} needs iam:PassRole on a role worth stealing. {p.name} keeps "
+                f"passing the role its intended flows use and nothing else."
+            ),
+            edits=edits,
+            hop=edge.key,
+        )
+    ]
+
+
+def _escalate(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    if b.aws is None:
+        return []
+    technique = edge.props.get("technique")
+    if technique == "already-admin":
+        return _detach_admin(b, edge)
+    t = next((t for t in catalog() if t.id == technique), None)
+    if t is None:
+        return []
+    out = _remove_action(b, edge, edge.src[1], list(t.required), edge.evidence)
+    if any(a.lower() == "iam:passrole" for a in t.required):
+        out = _scope_passrole(b, edge, t) + out
+    return out
+
+
+def _allowed(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    if b.aws is None or edge.src[1].startswith("admin:"):
+        return []
+    action = edge.props.get("action")
+    if not action:
+        return []
+    return _remove_action(b, edge, edge.src[1], [action], edge.evidence)
+
+
+GENERATORS: dict[str, Callable[[Build, Edge, ShaResolver | None], list[Candidate]]] = {
+    "CAN_RUN_CODE_IN": _code_in,
+    "ASSUMES_VIA_OIDC": _oidc,
+    "CAN_ESCALATE_TO": _escalate,
+    "ALLOWED": _allowed,
+}
+
+
+def candidates_for(
+    b: Build, finding: Finding, resolve: ShaResolver | None = None
+) -> list[Candidate]:
+    """Candidate fixes for every hop of the finding's best route, in hop order."""
+    out: dict[str, Candidate] = {}
+    for hop in finding.hops:
+        edge = b.graph.edges.get(hop.id)
+        gen = GENERATORS.get(edge.type) if edge else None
+        if gen is None:
+            continue
+        for c in gen(b, edge, resolve):
+            out.setdefault(c.id, c)
+    return list(out.values())
