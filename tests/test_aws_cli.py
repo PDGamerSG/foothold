@@ -55,8 +55,13 @@ def test_ssm_output_marks_which_instances_have_an_online_agent():
 
 def test_list_output_without_roles_names_the_describe_command():
     doc = {"NotebookInstances": [{"NotebookInstanceName": "nb", "NotebookInstanceArn": "a"}]}
-    with pytest.raises(AwsCliError, match="describe-notebook-instance"):
+    with pytest.raises(AwsCliError, match=r"notebooks.json: .*describe-notebook-instance"):
         collect([("notebooks.json", doc)], ACCT)
+
+
+def test_codebuild_project_names_alone_are_rejected():
+    with pytest.raises(AwsCliError, match=r"projects.json: .*batch-get-projects"):
+        collect([("projects.json", {"projects": ["build", "deploy"]})], ACCT)
 
 
 def test_other_json_is_rejected_with_its_keys():
