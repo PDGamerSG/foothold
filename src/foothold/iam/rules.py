@@ -10,12 +10,18 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from functools import cache
 from importlib import resources
 
 from foothold.iam.account import Account, IamPrincipal
 from foothold.iam.inventory import CONDITIONS, Inventory, kind_for
-from foothold.iam.policy import ANY_RESOURCE, Decision, evaluate_with_boundary, is_full_admin
+from foothold.iam.policy import (
+    ANY_RESOURCE,
+    Decision,
+    evaluate_with_boundary,
+    is_full_admin,
+)
 from foothold.iam.trust import trust_allows
 from foothold.model import Evidence, Verdict, combine_verdicts
 
@@ -126,10 +132,42 @@ def admin_key(account_id: str) -> str:
 
 
 class Analyzer:
-    def __init__(self, account: Account, inventory: Inventory | None = None) -> None:
+    def __init__(
+        self,
+        account: Account,
+        inventory: Inventory | None = None,
+        now: datetime | None = None,
+    ) -> None:
         self.account = account
         self.inventory = inventory or Inventory()
         self._cache: dict[tuple, Decision] = {}
+        # Requests are evaluated as if made at `now`. A role's session is assumed to be
+        # fresh, so aws:TokenIssueTime is `now` too; an attacker can always get one.
+        self.now = (now or datetime.now(UTC)).astimezone(UTC)
+        self.stamp = self.now.isoformat(timespec="seconds").replace("+00:00", "Z")
+        self.time_context = {
+            "aws:CurrentTime": self.stamp,
+            "aws:EpochTime": str(int(self.now.timestamp())),
+        }
+        self._token_time = any(
+            key.lower() == "aws:tokenissuetime"
+            for stmt in self._every_statement()
+            for _, key, _ in stmt.conditions
+        )
+
+    def _every_statement(self):
+        for policy in self.account.policies.values():
+            yield from policy.statements
+        for p in self.account.principals.values():
+            yield from p.own_statements
+            yield from p.trust
+
+    def context_for(self, principal: IamPrincipal, extra: dict | None = None) -> dict[str, str]:
+        """Request context for a call made by this principal now."""
+        ctx = {**self.time_context, **(extra or {})}
+        if principal.type == "role":
+            ctx["aws:TokenIssueTime"] = self.stamp
+        return ctx
 
     # ---- primitive checks -------------------------------------------------
 
@@ -142,14 +180,30 @@ class Analyzer:
     ) -> Decision:
         key = (principal.arn, action.lower(), resource, tuple(sorted((context or {}).items())))
         if key not in self._cache:
-            self._cache[key] = evaluate_with_boundary(
-                self.account.statements_for(principal),
-                self.account.boundary_for(principal),
-                action,
-                resource,
-                context,
-            )
+            self._cache[key] = self._decide(principal, action, resource, context)
         return self._cache[key]
+
+    def _decide(
+        self, principal: IamPrincipal, action: str, resource: str, context: dict | None
+    ) -> Decision:
+        identity = self.account.statements_for(principal)
+        boundary = self.account.boundary_for(principal)
+        ctx = self.context_for(principal, context)
+        decision = evaluate_with_boundary(identity, boundary, action, resource, ctx)
+        if principal.type != "user" or not self._token_time:
+            return decision
+        # A user calls with long-term keys (no aws:TokenIssueTime) or with a session
+        # from sts:GetSessionToken (a fresh one). Foothold does not check whether the
+        # second is possible, so when the two differ the answer is unknown.
+        session = {**ctx, "aws:TokenIssueTime": self.stamp}
+        other = evaluate_with_boundary(identity, boundary, action, resource, session)
+        if other.verdict == decision.verdict:
+            return decision
+        return Decision(
+            "unknown",
+            allow=decision.allow + [s for s in other.allow if s not in decision.allow],
+            uncertain=decision.uncertain + other.uncertain,
+        )
 
     def is_admin(self, principal: IamPrincipal) -> bool:
         if principal.boundary is not None:
@@ -160,7 +214,11 @@ class Analyzer:
         out = []
         for role in self.account.by_type("role"):
             td = trust_allows(
-                role, kind="Service", value=service, account_id=self.account.account_id
+                role,
+                kind="Service",
+                value=service,
+                account_id=self.account.account_id,
+                context=self.time_context,
             )
             if td.verdict != "unreachable":
                 out.append((role, td.decision))
@@ -249,7 +307,13 @@ class Analyzer:
         on its own; the caller needs an identity-policy Allow only when the trust
         policy names the whole account, or when a permissions boundary applies.
         """
-        td = trust_allows(target, kind="AWS", value=p.arn, account_id=self.account.account_id)
+        td = trust_allows(
+            target,
+            kind="AWS",
+            value=p.arn,
+            account_id=self.account.account_id,
+            context=self.context_for(p),
+        )
         if td.verdict == "unreachable":
             return None
         verdict, ev, detail = self._all_required(p, t, target, skip=frozenset({"sts:assumerole"}))

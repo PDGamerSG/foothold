@@ -180,3 +180,26 @@ def test_unknown_instance_profile_is_a_note(tmp_path):
         {"ec2_instances": [{"arn": INSTANCE, "name": "web", "instance_profile": "gone"}]},
     )
     assert any("instance profile gone, not in authz.json" in n for n in layer.notes)
+
+
+def test_token_issue_time_is_fresh_for_roles_and_open_for_users(tmp_path):
+    from datetime import UTC, datetime
+
+    cond = {"DateGreaterThan": {"aws:TokenIssueTime": "2020-01-01T00:00:01Z"}}
+    doc = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {"Effect": "Allow", "Action": "s3:GetObject", "Resource": "*", "Condition": cond}
+        ],
+    }
+    u = user("dev", [])
+    u["UserPolicyList"] = [{"PolicyName": "p", "PolicyDocument": doc}]
+    layer = write(tmp_path, [u], [role("app", doc)])
+    analyzer = layer.analyzer
+    assert analyzer.now.tzinfo is not None and datetime.now(UTC) >= analyzer.now
+    app = layer.account.principals[arn("role", "app")]
+    dev = layer.account.principals[arn("user", "dev")]
+    assert analyzer.allowed(app, "s3:GetObject", "arn:aws:s3:::b/k").verdict == "reachable"
+    # Long-term keys carry no token time; a GetSessionToken session does.
+    assert analyzer.allowed(dev, "s3:GetObject", "arn:aws:s3:::b/k").verdict == "unknown"
+
