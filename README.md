@@ -113,6 +113,40 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
+## Pull request check (GitHub Action)
+
+The repository is also a composite action. On each pull request it compares the Foothold inputs at the base commit and at the head, writes the change to the job summary, keeps one pull request comment up to date, and fails when a path opens or gets stronger, or an intended flow breaks.
+
+```yaml
+name: foothold
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write      # for the comment
+  security-events: write    # only with sarif: true
+jobs:
+  attack-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PDGamerSG/foothold@<commit-sha>   # pin a full commit SHA
+        with:
+          input: infra/foothold      # folder with foothold.yml
+          sarif: true                # also upload paths to code scanning
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `input` | `.` | Folder with `foothold.yml`, relative to the repository root |
+| `base-ref` | pull request base | Commit to compare against |
+| `fail-on-new` | `true` | Fail on new or stronger paths and broken intended flows |
+| `comment` | `true` | Post or update one pull request comment |
+| `sarif` | `false` | Upload the head's paths to code scanning |
+
+Outputs: `opened`, `broken-flows`, `report` (path to the Markdown). Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](.github/workflows/foothold.yml).
+
 ## GitHub code scanning
 
 `foothold paths <store> --sarif foothold.sarif` writes one SARIF result per path. Each result points at the line the best tested fix changes (or the first hop with a source line), and carries the whole route as a code flow, one step per hop, so the Security tab can walk it. `--uri-base` prefixes file paths when the Foothold inputs live in a subfolder of the repository.
