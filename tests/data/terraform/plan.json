@@ -142,6 +142,74 @@
             "function_name": "worker"
           },
           "sensitive_values": {}
+        },
+        {
+          "address": "aws_iam_role.web",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "web",
+            "path": "/",
+            "assume_role_policy": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"ec2.amazonaws.com\"}, \"Action\": \"sts:AssumeRole\"}]}",
+            "inline_policy": []
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_iam_instance_profile.web",
+          "mode": "managed",
+          "type": "aws_iam_instance_profile",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "web-profile",
+            "path": "/"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_instance.web",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "ami": "ami-0123",
+            "instance_type": "t3.micro",
+            "tags": {
+              "Name": "web"
+            }
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_glue_dev_endpoint.etl",
+          "mode": "managed",
+          "type": "aws_glue_dev_endpoint",
+          "name": "etl",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "etl"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_cloudformation_stack.plain",
+          "mode": "managed",
+          "type": "aws_cloudformation_stack",
+          "name": "plain",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "name": "plain"
+          },
+          "sensitive_values": {}
         }
       ],
       "child_modules": [
@@ -268,6 +336,61 @@
         },
         "after": null
       }
+    },
+    {
+      "address": "aws_iam_instance_profile.web",
+      "mode": "managed",
+      "type": "aws_iam_instance_profile",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "arn": true,
+          "role": true
+        }
+      }
+    },
+    {
+      "address": "aws_instance.web",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "arn": true,
+          "id": true,
+          "iam_instance_profile": true
+        }
+      }
+    },
+    {
+      "address": "aws_glue_dev_endpoint.etl",
+      "mode": "managed",
+      "type": "aws_glue_dev_endpoint",
+      "name": "etl",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {},
+        "after_unknown": {
+          "arn": true,
+          "role_arn": true
+        }
+      }
     }
   ],
   "configuration": {
@@ -329,6 +452,60 @@
               ]
             }
           }
+        },
+        {
+          "address": "aws_iam_instance_profile.web",
+          "mode": "managed",
+          "type": "aws_iam_instance_profile",
+          "name": "web",
+          "provider_config_key": "aws",
+          "expressions": {
+            "name": {
+              "constant_value": "web-profile"
+            },
+            "role": {
+              "references": [
+                "aws_iam_role.web.name",
+                "aws_iam_role.web"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "aws_instance.web",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "web",
+          "provider_config_key": "aws",
+          "expressions": {
+            "iam_instance_profile": {
+              "references": [
+                "aws_iam_instance_profile.web.name",
+                "aws_iam_instance_profile.web"
+              ]
+            }
+          },
+          "schema_version": 0
+        },
+        {
+          "address": "aws_glue_dev_endpoint.etl",
+          "mode": "managed",
+          "type": "aws_glue_dev_endpoint",
+          "name": "etl",
+          "provider_config_key": "aws",
+          "expressions": {
+            "name": {
+              "constant_value": "etl"
+            },
+            "role_arn": {
+              "references": [
+                "aws_iam_role.web.arn",
+                "aws_iam_role.web"
+              ]
+            }
+          },
+          "schema_version": 0
         }
       ],
       "module_calls": {

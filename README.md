@@ -162,6 +162,8 @@ uv run foothold diff infra/foothold /tmp/after --markdown --fail-on-new
 
 Terraform does not know some values until apply, such as the ARN of a policy created in the same plan. Foothold works those out from the configuration's references and the planned names. A policy document that is still unknown is left out and listed as a note, never guessed. Each converted entry keeps its `TerraformAddress`, so evidence lines in `authz.json` lead back to the resource.
 
+Resources that run as a role go to `aws/resources.json` beside it: Lambda functions, EC2 instances and launch templates (through their instance profile), Glue dev endpoints, SageMaker notebook instances, CloudFormation stacks with a service role, CodeBuild projects and Step Functions state machines. With `--over`, they replace the base inventory's items with the same ARN, kind by kind. An instance ID AWS has not assigned yet gets a stand-in ARN, listed in the notes.
+
 ## GitHub code scanning
 
 `foothold paths <store> --sarif foothold.sarif` writes one SARIF result per path. Each result points at the line the best tested fix changes (or the first hop with a source line), and carries the whole route as a code flow, one step per hop, so the Security tab can walk it. `--uri-base` prefixes file paths when the Foothold inputs live in a subfolder of the repository.
