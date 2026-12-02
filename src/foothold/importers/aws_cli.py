@@ -14,6 +14,12 @@ is recognised from its top-level keys, so they can be given in any order:
     aws stepfunctions describe-state-machine ...   > machine-*.json (one per machine)
     aws ecs describe-tasks --cluster ... --tasks   > tasks.json
     aws ecs describe-task-definition ...           > taskdef-*.json (one per definition)
+    aws s3api list-buckets                         > buckets.json
+    aws secretsmanager list-secrets                > secrets.json
+    aws resourcegroupstaggingapi get-resources     > tags.json
+
+Buckets and secrets become Resource nodes that crown jewels can name. Their tags come
+from list-secrets, or from get-resources for any ARN; S3 list-buckets has no tags.
 
 An ECS task runs as its task role: the override in describe-tasks, else the
 definition's taskRoleArn. A task whose definition is not in the input is left out
@@ -181,6 +187,28 @@ def _launch_template_list(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
     )
 
 
+def _tags(raw: list | None) -> dict[str, str]:
+    return {t["Key"]: t.get("Value", "") for t in raw or [] if t.get("Key")}
+
+
+def _buckets(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    return "s3_buckets", [
+        {"arn": f"arn:aws:s3:::{b['Name']}"} for b in doc.get("Buckets") or [] if b.get("Name")
+    ]
+
+
+def _secrets(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    out = []
+    for sec in doc.get("SecretList") or []:
+        if not sec.get("ARN"):
+            continue
+        item = {"arn": sec["ARN"]}
+        if sec.get("Tags"):
+            item["tags"] = _tags(sec["Tags"])
+        out.append(item)
+    return "secrets", out
+
+
 # Top-level key that identifies each command's output, and its reader.
 READERS: list[tuple[str, str, Callable[[dict, dict], tuple[str, list[dict]]]]] = [
     ("Functions", "lambda list-functions", _lambda),
@@ -192,9 +220,14 @@ READERS: list[tuple[str, str, Callable[[dict, dict], tuple[str, list[dict]]]]] =
     ("NotebookInstanceArn", "sagemaker describe-notebook-instance", _notebook),
     ("Stacks", "cloudformation describe-stacks", _stacks),
     ("projects", "codebuild batch-get-projects", _codebuild),
+    ("Buckets", "s3api list-buckets", _buckets),
+    ("SecretList", "secretsmanager list-secrets", _secrets),
     ("stateMachines", "stepfunctions list-state-machines", _state_machine),
     ("stateMachineArn", "stepfunctions describe-state-machine", _state_machine),
 ]
+
+
+LABELS = {"s3_buckets": "buckets", "secrets": "secrets"}
 
 
 def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1") -> Collected:
@@ -203,6 +236,7 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
     out = Collected()
     definitions: dict[str, str | None] = {}  # task definition ARN -> task role
     ecs_tasks: list[dict] = []
+    tagged: dict[str, dict[str, str]] = {}  # ARN -> tags, from get-resources
     for name, doc in files:
         if not isinstance(doc, dict):
             raise AwsCliError(f"{name}: expected a JSON object from the AWS CLI")
@@ -214,6 +248,15 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
             }
             out.ssm_online = (out.ssm_online or set()) | online
             out.read.append(f"{name}: ssm describe-instance-information, {len(online)} online")
+            continue
+        if "ResourceTagMappingList" in doc:
+            for m in doc["ResourceTagMappingList"] or []:
+                if m.get("ResourceARN"):
+                    tagged[m["ResourceARN"]] = _tags(m.get("Tags"))
+            out.read.append(
+                f"{name}: resourcegroupstaggingapi get-resources, "
+                f"{len(doc['ResourceTagMappingList'] or [])} tagged"
+            )
             continue
         if "taskDefinition" in doc:
             td = doc["taskDefinition"] or {}
@@ -234,7 +277,8 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
         except AwsCliError as exc:
             raise AwsCliError(f"{name}: {exc}") from None
         out.inventory.setdefault(kind, []).extend(items)
-        out.read.append(f"{name}: {cmd}, {len(items)} with a role")
+        what = LABELS.get(kind, "with a role")
+        out.read.append(f"{name}: {cmd}, {len(items)} {what}")
     if out.ssm_online is not None:
         for inst in out.inventory.get("ec2_instances", []):
             inst["ssm_managed"] = inst["instance_id"] in out.ssm_online
@@ -242,6 +286,12 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
         inst.pop("instance_id", None)
     if ecs_tasks:
         out.inventory.setdefault("ecs_tasks", []).extend(_ecs(ecs_tasks, definitions, out.notes))
+    # Tags from get-resources apply to listed buckets and secrets. get-resources lists
+    # only resources that have or had tags, so it does not add items of its own.
+    for kind in ("s3_buckets", "secrets"):
+        for item in out.inventory.get(kind, []):
+            if tagged.get(item["arn"]):
+                item["tags"] = {**item.get("tags", {}), **tagged[item["arn"]]}
     return out
 
 

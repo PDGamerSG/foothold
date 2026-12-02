@@ -1,0 +1,16 @@
+{
+  "ResourceTagMappingList": [
+    {
+      "ResourceARN": "arn:aws:s3:::acme-prod-customer-data",
+      "Tags": [{"Key": "data-class", "Value": "restricted"}]
+    },
+    {
+      "ResourceARN": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password-AbCdEf",
+      "Tags": [{"Key": "owner", "Value": "payments"}]
+    },
+    {
+      "ResourceARN": "arn:aws:s3:::acme-old-logs",
+      "Tags": [{"Key": "data-class", "Value": "internal"}]
+    }
+  ]
+}

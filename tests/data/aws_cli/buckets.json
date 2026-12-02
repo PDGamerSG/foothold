@@ -1,0 +1,7 @@
+{
+  "Buckets": [
+    {"Name": "acme-prod-customer-data", "CreationDate": "2025-03-01T10:00:00+00:00"},
+    {"Name": "acme-web-previews", "CreationDate": "2025-04-12T08:30:00+00:00"}
+  ],
+  "Owner": {"ID": "abc123"}
+}
