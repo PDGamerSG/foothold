@@ -197,9 +197,9 @@ Decisions are stored on the finding (`decision_json`, `decided_by`) and the chos
 On BishopFox's [IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable), held out
 from development: 25 of 28 default-deployment escalation scenarios found on the first
 run, 0 false alarms on the 5 tool tests built to cause them. The first run also showed
-two Foothold bugs; after fixing them, 26 of 28. With the service inventories added
-later, 5 of the 7 scenarios that need an optional module are found and the other 2
-are reported as unknown. Details, misses and how to rerun it:
+two Foothold bugs; after fixing them, 26 of 28, and 27 of 28 once date conditions were
+supported. With the service inventories added later, 5 of the 7 scenarios that need
+an optional module are found and the other 2 are reported as unknown. Details, misses and how to rerun it:
 [eval/README.md](eval/README.md).
 
 ## Inputs
@@ -263,6 +263,12 @@ techniques depend on a fact IAM cannot show. Set it on the item when you know it
 ## Verdicts
 
 Every hop and path is `reachable`, `unknown` or `unreachable`. When Foothold cannot evaluate something exactly (an IAM condition key it does not support, an OIDC subject it cannot pin down), the result is `unknown`. It never guesses.
+
+Time conditions (`aws:CurrentTime`, `aws:EpochTime`, `aws:TokenIssueTime`) are evaluated at the time of the scan. Set `as_of` in `foothold.yml` to evaluate them at a fixed moment instead, so a scan of the same input gives the same answer later:
+
+```yaml
+as_of: "2026-12-01T00:00:00Z"
+```
 
 ## License
 
