@@ -1,0 +1,6 @@
+{
+  "InstanceInformationList": [
+    {"InstanceId": "i-0abc", "PingStatus": "Online", "PlatformType": "Linux"},
+    {"InstanceId": "i-0def", "PingStatus": "ConnectionLost", "PlatformType": "Linux"}
+  ]
+}
