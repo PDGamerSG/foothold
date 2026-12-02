@@ -66,3 +66,15 @@ def test_unknown_findings_use_the_warning_rule():
     assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["FH002"]
     assert run["results"][0]["level"] == "warning"
     assert run["results"][0]["ruleIndex"] == 0
+
+
+def test_paths_command_writes_sarif(tmp_path):
+    import json
+
+    from foothold.cli import main
+
+    out = tmp_path / "foothold.sarif"
+    assert main(["paths", str(STORE), "--sarif", str(out), "--uri-base", "fixtures/acme/"]) == 0
+    log = json.loads(out.read_text())
+    uri = log["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]
+    assert uri["uri"].startswith("fixtures/acme/") and "//" not in uri["uri"]
