@@ -176,6 +176,7 @@ foothold diff   <base.rl> <head.rl>                  paths opened or closed by a
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
+foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
 ```
 
 ## 11. Evaluation
