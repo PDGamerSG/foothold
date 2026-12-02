@@ -77,7 +77,33 @@ def cmd_paths(args: argparse.Namespace) -> int:
 
         print(json.dumps([asdict(f) for f in findings], indent=2))
         return 0
+    if args.sarif:
+        return _write_sarif(args, findings)
     console.print(findings_table(findings))
+    return 0
+
+
+def _write_sarif(args: argparse.Namespace, findings: list) -> int:
+    import json
+
+    from foothold.paths import evidence_for
+    from foothold.sarif import to_sarif
+    from foothold.store import query
+
+    with _open_existing(args.store) as db:
+        keys = sorted({k for f in findings for h in f.hops for k in h.evidence})
+        evidence = evidence_for(db, keys)
+        fixes = {
+            r["x"]["finding"]: r["x"]
+            for r in query(db, "MATCH (x:Fix {best: true}) RETURN x {.*} AS x")
+        }
+    log = to_sarif(findings, evidence, fixes, args.uri_base or "")
+    text = json.dumps(log, indent=2)
+    if args.sarif == "-":
+        print(text)
+    else:
+        Path(args.sarif).write_text(text + "\n")
+        console.print(f"Wrote {len(findings)} results to {args.sarif}")
     return 0
 
 
@@ -376,7 +402,17 @@ def build_parser() -> argparse.ArgumentParser:
     paths = sub.add_parser("paths", help="list attack paths in a scan")
     paths.add_argument("store", help="Relate store written by `foothold scan`")
     paths.add_argument("--to", help="only paths to crown jewels whose ARN contains this text")
-    paths.add_argument("--json", action="store_true", help="print JSON")
+    out = paths.add_mutually_exclusive_group()
+    out.add_argument("--json", action="store_true", help="print JSON")
+    out.add_argument(
+        "--sarif",
+        metavar="FILE",
+        help="write SARIF 2.1.0 for GitHub code scanning ('-' for stdout)",
+    )
+    paths.add_argument(
+        "--uri-base",
+        help="prefix for file paths in SARIF, so they are relative to the repository root",
+    )
     paths.set_defaults(func=cmd_paths)
 
     why = sub.add_parser("why", help="show the evidence for every hop of one path")
