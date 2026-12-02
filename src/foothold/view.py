@@ -19,6 +19,7 @@ VERB = {
     "HOLDS": "holds",
     "AUTHENTICATES_AS": "signs in as",
     "CAN_RUN_CODE_IN": "runs code in",
+    "RUNS_ON": "runs on",
     "ASSUMES_VIA_OIDC": "assumes through OIDC",
     "CAN_ASSUME": "can assume",
     "CAN_ESCALATE_TO": "escalates to",
