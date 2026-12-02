@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from foothold import arns
 from foothold.config import Config
 from foothold.iam.account import Account, load_account
+from foothold.iam.inventory import Inventory, load_inventory
 from foothold.iam.policy import Decision
 from foothold.iam.rules import Analyzer, admin_key
 from foothold.model import Evidence, Graph
@@ -20,7 +21,7 @@ S3_OBJECT_ACTIONS = {"s3:getobject", "s3:putobject", "s3:deleteobject", "s3:geto
 class AwsLayer:
     account: Account
     analyzer: Analyzer
-    resources: dict = field(default_factory=dict)
+    inventory: Inventory = field(default_factory=Inventory)
     notes: list[str] = field(default_factory=list)
 
 
@@ -36,10 +37,9 @@ def load(cfg: Config) -> AwsLayer | None:
     if not authz.exists():
         return None
     account = load_account(authz, cfg.root, cfg.aws_account)
-    inv_path = cfg.root / "aws" / "resources.json"
-    inventory = json.loads(inv_path.read_text()) if inv_path.exists() else {}
-    analyzer = Analyzer(account, inventory.get("lambda_functions") or [])
-    return AwsLayer(account, analyzer, inventory, list(account.notes))
+    inventory = load_inventory(cfg.root / "aws" / "resources.json", cfg.root, account)
+    analyzer = Analyzer(account, inventory)
+    return AwsLayer(account, analyzer, inventory, list(account.notes) + inventory.notes)
 
 
 def _principal_node(graph: Graph, layer: AwsLayer, arn: str) -> tuple[str, str]:
@@ -145,26 +145,16 @@ def scout(cfg: Config, graph: Graph) -> AwsLayer | None:
         )
 
     # Inventory resources and which role each one runs as.
-    for i, fn in enumerate(layer.resources.get("lambda_functions") or []):
+    for item in layer.inventory.all():
         res = graph.add_node(
-            "Resource", fn["arn"], arn=fn["arn"], name=fn.get("name"), service="lambda"
+            "Resource", item.arn, arn=item.arn, name=item.name, service=item.kind.service
         )
-        role = fn.get("role")
-        if role:
+        if item.role:
             graph.add_edge(
-                "RUNS_AS",
-                res,
-                _principal_node(graph, layer, role),
-                evidence=[
-                    Evidence(
-                        "aws/resources.json",
-                        pointer("lambda_functions", i, "role"),
-                        f"{fn.get('name')} runs as {role}",
-                    )
-                ],
+                "RUNS_AS", res, _principal_node(graph, layer, item.role), evidence=item.evidence
             )
     for kind in ("s3_buckets", "secrets"):
-        for item in layer.resources.get(kind) or []:
+        for item in layer.inventory.raw.get(kind) or []:
             graph.add_node(
                 "Resource",
                 item["arn"],
