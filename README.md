@@ -216,6 +216,22 @@ an optional module are found and the other 2 are reported as unknown. Details, m
 | `aws/authz.json` | Output of `aws iam get-account-authorization-details` |
 | `aws/resources.json` | Resources that run as a role (see below), S3 buckets, secrets |
 
+### Deployment environments
+
+Environment protection rules are repository settings, not files, so declare them in `foothold.yml` next to the repo:
+
+```yaml
+repos:
+  - full_name: acme/api
+    path: repos/acme-api
+    environments:
+      production:
+        reviewers: [release-managers]   # required reviewers
+        branches: [main]                # deployment branch policy
+```
+
+A branch policy stops runs from other refs, including every `pull_request` run. Required reviewers make the hop `unknown`, because Foothold cannot predict an approval. Without a declaration, an environment protects nothing.
+
 ### Self-hosted runners
 
 A job on a self-hosted runner runs on a machine that keeps its own credentials. Declare the runner on the machine's identity, and Foothold links every job whose `runs-on` labels it has to that machine:

@@ -124,6 +124,8 @@ A curated list of service principals per technique lives in the code, and `footh
 | `workflow_run` after a `pull_request` workflow that checks out the triggering run's head or expands its branch, title or commit message in `run:` | Job is triggerable by any GitHub user and runs their code |
 | `workflow_run` after a `pull_request` workflow that downloads that run's artifacts | Same, as `unknown`: whether the job runs or expands the files is not checked |
 
+Deployment environments (`environment:` on a job) are gated by the protection rules declared in `foothold.yml`, since they are repository settings. A deployment branch policy removes a hop when the run's ref cannot match it: a push to another branch, or any `pull_request` run (its ref is the merge ref). Under `pull_request_target`, `workflow_run`, `issue_comment` and `issues`, the ref is the default branch. Required reviewers make the hop `unknown`. An unpinned action's maintainer is not gated: their code runs in every run that is approved.
+
 ## 8. Fix verification
 
 A fix is a concrete edit to an input file: a JSON edit to the IAM document, or a line edit to a workflow. Foothold never proves a fix by deleting a graph edge. Every edit checks that the file still holds what it expects before it changes anything.
