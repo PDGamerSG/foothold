@@ -12,8 +12,9 @@ not developed against it.
 
 - `scripts/convert_iam_vulnerable.py` turns the Terraform into the
   `get-account-authorization-details` shape Foothold reads, without an AWS account. It
-  reads the two default modules and the optional Lambda module. The output is in
-  `iam-vulnerable/aws/`.
+  reads the two default modules and the optional Lambda, EC2, Glue, SageMaker and
+  CloudFormation modules, and writes the resources that run as a role to
+  `resources.json`. The output is in `iam-vulnerable/aws/`.
 - `iam-vulnerable/labels.yml` is written by hand from BishopFox's README table and
   tool-test files. A scenario counts as found when Foothold reports a chain to the
   account administrator from the scenario's role or its user.
@@ -31,8 +32,12 @@ uv run python scripts/run_eval.py --out eval/iam-vulnerable/RESULTS.md
 | First run, before any change | 25 of 28 | 1 | 2 | 0 |
 | After the two fixes below | 26 of 28 | 1 | 1 | 0 |
 
-Scenarios that need an optional module: 1 of 7 found (the Lambda one, the only module
-Foothold has an inventory reader for). Full table: [RESULTS.md](iam-vulnerable/RESULTS.md).
+| Run | Scenarios that need an optional module (7) | Found | Unknown | Missed |
+| --- | --- | --- | --- | --- |
+| First run (Lambda inventory only) | | 1 | 0 | 6 |
+| After adding service inventories | | 5 | 2 | 0 |
+
+Full table: [RESULTS.md](iam-vulnerable/RESULTS.md).
 
 The first run found two bugs in Foothold. Both were fixed, so the second row is no
 longer a held-out number:
@@ -59,9 +64,16 @@ What is left:
 - **fn3 and fp5, unknown.** Both hinge on a `DateGreaterThan` / `DateLessThan`
   condition on `aws:TokenIssueTime`, which Foothold does not evaluate. It reports
   "unknown" for both instead of guessing. fn3 is a real path and fp5 is not.
-- **Six scenarios need EC2, Glue, SageMaker or CloudFormation resources.** Foothold
-  reads no inventory for those services and lists each such technique as "not
-  checked" in the scan notes, so these are misses it tells you about.
+- **The two SSM scenarios, unknown.** `ssm:SendCommand` and `ssm:StartSession` only
+  work when the SSM agent on the instance is registered. That is not in the
+  Terraform, so the inventory leaves `ssm_managed` unset and Foothold reports the
+  path as unknown, with the reason on the edge.
+
+The second table is not held out either. The first run missed the six scenarios
+that need EC2, Glue, SageMaker or CloudFormation resources, because Foothold read
+only a Lambda inventory and listed the other techniques as "not checked". Foothold
+then gained inventories for those services (see "AWS resources" in the README) and
+the converter learned to write them. The rules for these techniques did not change.
 
 Known over-approximation, not visible in this data set: `iam:AddUserToGroup` counts as
 an escalation when the user can join any group, without checking that some group

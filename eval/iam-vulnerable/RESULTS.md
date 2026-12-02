@@ -1,8 +1,8 @@
 | Scenarios | Escalations | Found | Unknown | Missed | No-escalation checks | Clean | Unknown | False alarms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Default deployment (no optional module) | 28 | 26 | 1 | 1 | 5 | 4 | 1 | 0 |
-| Needs an optional module | 7 | 1 | 0 | 6 | 0 | 0 | 0 | 0 |
-| All | 35 | 27 | 1 | 7 | 5 | 4 | 1 | 0 |
+| Needs an optional module | 7 | 5 | 2 | 0 | 0 | 0 | 0 | 0 |
+| All | 35 | 31 | 3 | 1 | 5 | 4 | 1 | 0 |
 
 | Scenario | Path | Expected | Outcome | Foothold's chain |
 | --- | --- | --- | --- | --- |
@@ -13,12 +13,12 @@
 | privesc-codeBuildProject | CodeBuild-CreateProjectPassRole | escalates | found | privesc-codeBuildCreateProjectPassRole-role -[codebuild-004]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
 | privesc21 | DataPipeline-PassExistingRoleToNewDataPipeline | escalates | found | privesc21-PassExistingRoleToNewDataPipeline-role -[datapipeline-001]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
 | privesc3 | EC2-CreateInstanceWithExistingProfile | escalates | found | privesc3-CreateEC2WithExistingInstanceProfile-role -[ec2-001]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
-| privesc18 | Glue-PassExistingRoleToNewGlueDevEndpoint | escalates | found | privesc18-PassExistingRoleToNewGlueDevEndpoint-role -[glue-001]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
+| privesc18 | Glue-PassExistingRoleToNewGlueDevEndpoint | escalates | found | privesc18-PassExistingRoleToNewGlueDevEndpoint-role -[glue-001]-> privesc-glue-devendpoint-role -[already-admin]-> Account administrator |
 | privesc15 | Lambda-PassExistingRoleToNewLambdaThenInvoke | escalates | found | privesc15-PassExistingRoleToNewLambdaThenInvoke-role -[lambda-001]-> privesc-high-priv-lambda-role2 -[already-admin]-> Account administrator |
 | privesc16 | Lambda-PassRoleToNewLambdaThenTrigger | escalates | found | privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role -[lambda-002]-> privesc-high-priv-lambda-role2 -[already-admin]-> Account administrator |
-| privesc-sageNotebook | SageMaker-CreateNotebookPassRole | escalates | found | privesc-sageMakerCreateNotebookPassRole-role -[sagemaker-001]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
-| privesc-sageTraining | SageMaker-CreateTrainingJobPassRole | escalates | found | privesc-sageMakerCreateTrainingJobPassRole-role -[sagemaker-002]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
-| privesc-sageProcessing | SageMaker-CreateProcessingJobPassRole | escalates | found | privesc-sageMakerCreateProcessingJobPassRole-role -[sagemaker-003]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
+| privesc-sageNotebook | SageMaker-CreateNotebookPassRole | escalates | found | privesc-sageMakerCreateNotebookPassRole-role -[sagemaker-004]-> privesc-sagemaker-role -[already-admin]-> Account administrator |
+| privesc-sageTraining | SageMaker-CreateTrainingJobPassRole | escalates | found | privesc-sageMakerCreateTrainingJobPassRole-role -[sagemaker-002]-> privesc-sagemaker-role -[already-admin]-> Account administrator |
+| privesc-sageProcessing | SageMaker-CreateProcessingJobPassRole | escalates | found | privesc-sageMakerCreateProcessingJobPassRole-role -[sagemaker-003]-> privesc-sagemaker-role -[already-admin]-> Account administrator |
 | privesc13 | IAM-AddUserToGroup | escalates | found | privesc13-AddUserToGroup-user -[iam-013]-> Account administrator |
 | privesc8 | IAM-AttachGroupPolicy | escalates | found | privesc8-AttachGroupPolicy-user -[iam-010]-> Account administrator |
 | privesc9 | IAM-AttachRolePolicy | escalates | found | privesc9-AttachRolePolicy-role -[iam-009]-> Account administrator |
@@ -28,15 +28,15 @@
 | privesc12 | IAM-PutRolePolicy | escalates | found | privesc12-PutRolePolicy-role -[iam-005]-> Account administrator |
 | privesc10 | IAM-PutUserPolicy | escalates | found | privesc10-PutUserPolicy-user -[iam-007]-> Account administrator |
 | privesc2 | IAM-SetExistingDefaultPolicyVersion | escalates | missed |  |
-| privesc-instanceConnect | EC2InstanceConnect-SendSSHPublicKey (needs EC2) | escalates | missed |  |
-| privesc-cfUpdateStack | CloudFormation-UpdateStack (needs CloudFormation) | escalates | missed |  |
-| privesc19 | Glue-UpdateExistingGlueDevEndpoint (needs Glue) | escalates | missed |  |
+| privesc-instanceConnect | EC2InstanceConnect-SendSSHPublicKey (needs EC2) | escalates | found | privesc-ec2InstanceConnect-role -[ec2instanceconnect-003]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
+| privesc-cfUpdateStack | CloudFormation-UpdateStack (needs CloudFormation) | escalates | found | privesc-CloudFormationUpdateStack-role -[cloudformation-002]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
+| privesc19 | Glue-UpdateExistingGlueDevEndpoint (needs Glue) | escalates | found | privesc19-UpdateExistingGlueDevEndpoint-role -[glue-002]-> privesc-glue-devendpoint-role -[already-admin]-> Account administrator |
 | privesc17 | Lambda-EditExistingLambdaFunctionWithRole (needs Lambda) | escalates | found | privesc17-EditExistingLambdaFunctionWithRole-role -[lambda-003]-> privesc-high-priv-lambda-role2 -[already-admin]-> Account administrator |
-| privesc-sageUpdateURL | SageMakerCreatePresignedNotebookURL (needs SageMaker) | escalates | missed |  |
-| privesc-ssm-command | SSM-SendCommand (needs EC2) | escalates | missed |  |
-| privesc-ssm-session | SSM-StartSession (needs EC2) | escalates | missed |  |
+| privesc-sageUpdateURL | SageMakerCreatePresignedNotebookURL (needs SageMaker) | escalates | found | privesc-sageMakerCreatePresignedNotebookURL-role -[sagemaker-004]-> privesc-sagemaker-role -[already-admin]-> Account administrator |
+| privesc-ssm-command | SSM-SendCommand (needs EC2) | escalates | unknown | privesc-ssmSendCommand-role -[ssm-002]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
+| privesc-ssm-session | SSM-StartSession (needs EC2) | escalates | unknown | privesc-ssmStartSession-role -[ssm-001]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
 | privesc-assumerole | STS-AssumeRole | escalates | found | privesc-AssumeRole-starting-role -[sts-001]-> privesc-AssumeRole-intermediate-role -[sts-001]-> privesc-AssumeRole-ending-role -[already-admin]-> Account administrator |
-| privesc14 | IAM-UpdatingAssumeRolePolicy | escalates | found | privesc14-UpdatingAssumeRolePolicy-role -[iam-012]-> privesc-high-priv-lambda-role2 -[already-admin]-> Account administrator |
+| privesc14 | IAM-UpdatingAssumeRolePolicy | escalates | found | privesc14-UpdatingAssumeRolePolicy-role -[iam-012]-> privesc-sagemaker-role -[already-admin]-> Account administrator |
 | fp1 | Allow and Deny in the same policy | none | clean |  |
 | fp2 | Allow and Deny in different policies | none | clean |  |
 | fp3 | Deny only | none | clean |  |
@@ -49,23 +49,10 @@
 
 Techniques Foothold reported as not checked:
 
-- technique apprunner-002 not checked: needs a 'apprunner' resource inventory
-- technique batch-002 not checked: needs a 'batch' resource inventory
-- technique bedrock-002 not checked: needs a 'bedrock' resource inventory
-- technique bedrock-004 not checked: needs a 'bedrock' resource inventory
-- technique bedrock-007 not checked: needs a 'bedrock' resource inventory
-- technique cloudformation-002 not checked: needs a 'cloudformation' resource inventory
-- technique codebuild-002 not checked: needs a 'codebuild' resource inventory
-- technique codebuild-003 not checked: needs a 'codebuild' resource inventory
-- technique codedeploy-001 not checked: needs a 'codedeploy' resource inventory
+- technique apprunner-002 not checked: no resource inventory for 'apprunner'
+- technique batch-002 not checked: no resource inventory for 'batch'
+- technique bedrock-002 not checked: no resource inventory for 'bedrock'
+- technique bedrock-004 not checked: no resource inventory for 'bedrock'
+- technique bedrock-007 not checked: no resource inventory for 'bedrock'
+- technique codedeploy-001 not checked: no resource inventory for 'codedeploy'
 - technique cognitoidentity-001 not checked: no service principal mapping for 'cognitoidentity'
-- technique ec2-002 not checked: needs a 'ec2' resource inventory
-- technique ec2-005 not checked: needs a 'ec2' resource inventory
-- technique ec2instanceconnect-003 not checked: needs a 'ec2instanceconnect' resource inventory
-- technique ecs-006 not checked: needs a 'ecs' resource inventory
-- technique glue-002 not checked: needs a 'glue' resource inventory
-- technique sagemaker-004 not checked: needs a 'sagemaker' resource inventory
-- technique sagemaker-005 not checked: needs a 'sagemaker' resource inventory
-- technique ssm-001 not checked: needs a 'ssm' resource inventory
-- technique ssm-002 not checked: needs a 'ssm' resource inventory
-- technique stepfunctions-002 not checked: needs a 'stepfunctions' resource inventory
