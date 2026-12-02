@@ -15,12 +15,24 @@ class ConfigError(ValueError):
 
 
 @dataclass
+class Environment:
+    """Protection rules of a GitHub deployment environment, as declared in foothold.yml
+    (they are repository settings, not files)."""
+
+    name: str
+    reviewers: list[str] = field(default_factory=list)  # required reviewers
+    branches: list[str] | None = None  # deployment branch policy; None: any branch
+    pointer: str = ""
+
+
+@dataclass
 class RepoConfig:
     full_name: str
     path: str
     visibility: str = "private"
     default_branch: str = "main"
     index: int = 0
+    environments: dict[str, Environment] = field(default_factory=dict)
 
 
 @dataclass
@@ -99,6 +111,19 @@ def load_config(root: Path) -> Config:
                 visibility=r.get("visibility", "private"),
                 default_branch=r.get("default_branch", "main"),
                 index=i,
+                environments={
+                    str(name): Environment(
+                        name=str(name),
+                        reviewers=[str(x) for x in (env or {}).get("reviewers") or []],
+                        branches=(
+                            [str(x) for x in env["branches"]]
+                            if (env or {}).get("branches") is not None
+                            else None
+                        ),
+                        pointer=pointer("repos", i, "environments", name),
+                    )
+                    for name, env in (r.get("environments") or {}).items()
+                },
             )
         )
     for i, c in enumerate(data.get("crown_jewels") or []):
