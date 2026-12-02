@@ -12,6 +12,12 @@ is recognised from its top-level keys, so they can be given in any order:
     aws cloudformation describe-stacks             > stacks.json
     aws codebuild batch-get-projects --names ...   > codebuild.json
     aws stepfunctions describe-state-machine ...   > machine-*.json (one per machine)
+    aws ecs describe-tasks --cluster ... --tasks   > tasks.json
+    aws ecs describe-task-definition ...           > taskdef-*.json (one per definition)
+
+An ECS task runs as its task role: the override in describe-tasks, else the
+definition's taskRoleArn. A task whose definition is not in the input is left out
+with a note. enableExecuteCommand becomes exec_enabled.
 
 List commands that leave out the role (sagemaker list-notebook-instances,
 stepfunctions list-state-machines) are rejected with the describe command to run.
@@ -35,6 +41,7 @@ class Collected:
     inventory: dict[str, list[dict]] = field(default_factory=dict)
     ssm_online: set[str] | None = None  # instance IDs with a registered, online agent
     read: list[str] = field(default_factory=list)  # "<file>: <what>"
+    notes: list[str] = field(default_factory=list)
 
 
 ZONE = re.compile(r"^([a-z]{2}(?:-[a-z]+)+-\d+)[a-z]$")
@@ -156,6 +163,8 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
     """Read each (file name, parsed JSON) pair into resources.json kinds."""
     ctx = {"account": account, "region": region}
     out = Collected()
+    definitions: dict[str, str | None] = {}  # task definition ARN -> task role
+    ecs_tasks: list[dict] = []
     for name, doc in files:
         if not isinstance(doc, dict):
             raise AwsCliError(f"{name}: expected a JSON object from the AWS CLI")
@@ -167,6 +176,15 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
             }
             out.ssm_online = (out.ssm_online or set()) | online
             out.read.append(f"{name}: ssm describe-instance-information, {len(online)} online")
+            continue
+        if "taskDefinition" in doc:
+            td = doc["taskDefinition"] or {}
+            definitions[td.get("taskDefinitionArn")] = td.get("taskRoleArn")
+            out.read.append(f"{name}: ecs describe-task-definition")
+            continue
+        if "tasks" in doc:
+            ecs_tasks.extend(doc["tasks"] or [])
+            out.read.append(f"{name}: ecs describe-tasks, {len(doc['tasks'] or [])} tasks")
             continue
         reader = next(((cmd, fn) for key, cmd, fn in READERS if key in doc), None)
         if reader is None:
@@ -184,6 +202,38 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
             inst["ssm_managed"] = inst["instance_id"] in out.ssm_online
     for inst in out.inventory.get("ec2_instances", []):
         inst.pop("instance_id", None)
+    if ecs_tasks:
+        out.inventory.setdefault("ecs_tasks", []).extend(_ecs(ecs_tasks, definitions, out.notes))
+    return out
+
+
+def _ecs(tasks: list[dict], definitions: dict[str, str | None], notes: list[str]) -> list[dict]:
+    out = []
+    for t in tasks:
+        arn = t.get("taskArn")
+        if not arn:
+            continue
+        name = arn.rsplit("/", 1)[-1]
+        role = (t.get("overrides") or {}).get("taskRoleArn")
+        if not role:
+            td = t.get("taskDefinitionArn")
+            if td not in definitions:
+                notes.append(
+                    f"ECS task {name}: task definition {td} is not in the input, so its "
+                    "role is not known; add `aws ecs describe-task-definition` output"
+                )
+                continue
+            role = definitions[td]
+        if not role:
+            continue  # no task role: the containers get no IAM credentials
+        out.append(
+            {
+                "name": t.get("group") or name,
+                "arn": arn,
+                "role": role,
+                "exec_enabled": bool(t.get("enableExecuteCommand")),
+            }
+        )
     return out
 
 

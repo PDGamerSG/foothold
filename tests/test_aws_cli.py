@@ -53,6 +53,19 @@ def test_ssm_output_marks_which_instances_have_an_online_agent():
     assert managed == {"web": True, "i-0def": False}
 
 
+def test_ecs_tasks_take_the_override_or_the_definition_role():
+    out = collect(files("tasks.json", "taskdef-api.json"), ACCT)
+    tasks = {t["name"]: (t["role"], t["exec_enabled"]) for t in out.inventory["ecs_tasks"]}
+    assert tasks == {
+        "service:api": (f"arn:aws:iam::{ACCT}:role/api-task", True),
+        "2c3d": (f"arn:aws:iam::{ACCT}:role/batch-override", False),
+    }
+    # The cron task's definition was not given: left out, with a note naming the command.
+    [note] = out.notes
+    assert "4e5f" in note and "task-definition/cron:1" in note
+    assert "describe-task-definition" in note
+
+
 def test_list_output_without_roles_names_the_describe_command():
     doc = {"NotebookInstances": [{"NotebookInstanceName": "nb", "NotebookInstanceArn": "a"}]}
     with pytest.raises(AwsCliError, match=r"notebooks.json: .*describe-notebook-instance"):
