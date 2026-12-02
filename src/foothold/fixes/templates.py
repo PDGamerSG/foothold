@@ -551,6 +551,38 @@ def _scope_passrole(b: Build, edge: Edge, t: Technique) -> list[Candidate]:
     ]
 
 
+def _delete_versions(b: Build, edge: Edge) -> list[Candidate]:
+    """Delete the non-default policy versions a SetDefaultPolicyVersion hop would switch to."""
+    account = b.aws.account
+    out = []
+    for key in edge.evidence:
+        ev = b.graph.evidence.get(key)
+        if ev is None or ev.file != account.doc.path:
+            continue
+        for policy in account.policies.values():
+            version = next(
+                (v for v in policy.other_versions if ev.pointer.startswith(v.pointer + "/")),
+                None,
+            )
+            if version is None:
+                continue
+            out.append(
+                Candidate(
+                    id=f"delete-policy-version:{policy.name}:{version.version_id}",
+                    template="delete-policy-version",
+                    title=f"Delete version {version.version_id} of {policy.name}",
+                    rationale=(
+                        f"{policy.name} {version.version_id} is not in use but still grants "
+                        "everything, and whoever can set the default version can bring it "
+                        "back. Deleting it keeps the policy as it is today."
+                    ),
+                    edits=[JsonEdit(account.doc.path, version.pointer, remove=True)],
+                    hop=edge.key,
+                )
+            )
+    return out
+
+
 def _escalate(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
     if b.aws is None:
         return []
@@ -561,6 +593,8 @@ def _escalate(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candida
     if t is None:
         return []
     out = _remove_action(b, edge, edge.src[1], list(t.required), edge.evidence)
+    if t.category == "policy-version":
+        out = _delete_versions(b, edge) + out
     if any(a.lower() == "iam:passrole" for a in t.required):
         out = _scope_passrole(b, edge, t) + out
     return out

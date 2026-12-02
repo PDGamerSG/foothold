@@ -1,7 +1,11 @@
 import json
+import shutil
 
 from foothold.config import load_config
+from foothold.fixes.edits import apply_edits
+from foothold.fixes.templates import GENERATORS
 from foothold.iam.rules import admin_key
+from foothold.scan import build
 from foothold.scouts import aws
 
 ACCT = "111122223333"
@@ -72,3 +76,25 @@ def test_an_old_version_that_grants_less_is_not_a_path(tmp_path):
     layer = account(tmp_path, doc({"Effect": "Allow", "Action": "s3:*", "Resource": "*"}))
     assert escalations(layer) == []
 
+
+def test_deleting_the_old_version_closes_the_path(tmp_path):
+    root = tmp_path / "in"
+    root.mkdir()
+    account(root, doc({"Effect": "Allow", "Action": "*", "Resource": "*"}))
+    b = build(root)
+    [edge] = [
+        e
+        for e in b.graph.edges.values()
+        if e.type == "CAN_ESCALATE_TO" and e.props.get("technique") == "foothold-iam-001"
+    ]
+    candidates = {c.template: c for c in GENERATORS["CAN_ESCALATE_TO"](b, edge, None)}
+    assert {"delete-policy-version", "remove-action"} <= set(candidates)
+    fix = candidates["delete-policy-version"]
+    assert fix.title == "Delete version v1 of ops"
+
+    after = tmp_path / "after"
+    shutil.copytree(root, after)
+    apply_edits(after, fix.edits)
+    data = json.loads((after / "aws" / "authz.json").read_text())
+    assert [v["VersionId"] for v in data["Policies"][0]["PolicyVersionList"]] == ["v2"]
+    assert escalations(aws.load(load_config(after))) == []
