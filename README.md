@@ -110,6 +110,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
+| `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
@@ -146,6 +147,20 @@ jobs:
 | `sarif` | `false` | Upload the head's paths to code scanning |
 
 Outputs: `opened`, `broken-flows`, `report` (path to the Markdown). Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](.github/workflows/foothold.yml).
+
+## Terraform
+
+Foothold can check a Terraform change before it is applied. `foothold import terraform` reads `terraform show -json` output (a plan or state) and writes the IAM part as `aws/authz.json`. With `--over`, it applies the plan to an existing export: created and updated users, groups, roles and policies replace the entries with the same ARN, and deleted ones are removed. The result is the account the pull request would leave behind.
+
+```bash
+terraform plan -out plan.out && terraform show -json plan.out > plan.json
+cp -r infra/foothold /tmp/after
+uv run foothold import terraform plan.json --account 111122223333 \
+  --over infra/foothold/aws/authz.json -o /tmp/after/aws/authz.json
+uv run foothold diff infra/foothold /tmp/after --markdown --fail-on-new
+```
+
+Terraform does not know some values until apply, such as the ARN of a policy created in the same plan. Foothold works those out from the configuration's references and the planned names. A policy document that is still unknown is left out and listed as a note, never guessed. Each converted entry keeps its `TerraformAddress`, so evidence lines in `authz.json` lead back to the resource.
 
 ## GitHub code scanning
 
