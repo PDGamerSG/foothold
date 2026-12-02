@@ -57,7 +57,7 @@ def _open_existing(path: str):
     if not Path(path).exists():
         console.print(f"[red]no store at {path}[/red] (run `foothold scan` first)")
         return None
-    return open_store(path)
+    return open_store(path, readonly=True)
 
 
 def cmd_paths(args: argparse.Namespace) -> int:
@@ -113,7 +113,7 @@ def _load_side(path: str, tmp: Path, name: str) -> tuple[list, dict[str, str]]:
         return result.findings, {f.id: f.verdict for f in result.flows}
     if not p.exists():
         raise FileNotFoundError(path)
-    with open_store(p) as db:
+    with open_store(p, readonly=True) as db:
         flows = {k: v["verdict"] for k, v in load_flows(db).items()}
         return load_findings(db), flows
 
@@ -253,7 +253,7 @@ def _store_for(store: Path, root: Path) -> bool:
     from foothold.fixes.record import store_matches_inputs
     from foothold.store import open_store
 
-    with open_store(store) as db:
+    with open_store(store, readonly=True) as db:
         return store_matches_inputs(db, root)
 
 

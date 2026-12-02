@@ -1,0 +1,4 @@
+# Held-out evaluation input: BishopFox IAM Vulnerable, converted from Terraform by
+# scripts/convert_iam_vulnerable.py. Account 111122223333 is a placeholder.
+org: iam-vulnerable
+aws_account: "111122223333"

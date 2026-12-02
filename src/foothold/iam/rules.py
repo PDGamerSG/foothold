@@ -59,6 +59,16 @@ ROLE_ACTIONS = {
 }
 GROUP_ACTIONS = {"iam:putgrouppolicy", "iam:attachgrouppolicy", "iam:addusertogroup"}
 POLICY_ACTIONS = {"iam:createpolicyversion", "iam:setdefaultpolicyversion"}
+# Self-escalation actions that only make sense for one kind of principal: a role
+# cannot join a group or receive a user policy, and a user has no role policy.
+USER_ONLY = {
+    "iam:putuserpolicy",
+    "iam:attachuserpolicy",
+    "iam:addusertogroup",
+    "iam:putgrouppolicy",
+    "iam:attachgrouppolicy",
+}
+ROLE_ONLY = {"iam:putrolepolicy", "iam:attachrolepolicy"}
 
 
 @dataclass(frozen=True)
@@ -172,13 +182,19 @@ class Analyzer:
         return [target.arn]
 
     def _all_required(
-        self, principal: IamPrincipal, technique: Technique, target: IamPrincipal
+        self,
+        principal: IamPrincipal,
+        technique: Technique,
+        target: IamPrincipal,
+        skip: frozenset[str] = frozenset(),
     ) -> tuple[Verdict, list[Evidence], str]:
         """Is every required action allowed on some candidate resource of target?"""
         verdicts: list[Verdict] = []
         evidence: list[Evidence] = []
         parts: list[str] = []
         for action in technique.required:
+            if action.lower() in skip:
+                continue
             best: tuple[Verdict, Decision, str] | None = None
             for resource in self._candidates(action, target):
                 d = self.allowed(principal, action, resource)
@@ -194,6 +210,9 @@ class Analyzer:
         return combine_verdicts(*verdicts), evidence, "; ".join(parts)
 
     def _self_escalation(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        req = {a.lower() for a in t.required}
+        if (req & USER_ONLY and p.type != "user") or (req & ROLE_ONLY and p.type != "role"):
+            return []
         verdict, ev, detail = self._all_required(p, t, p)
         if verdict == "unreachable":
             return []
@@ -207,23 +226,52 @@ class Analyzer:
             targets = self.account.by_type("role")
         else:
             return []
+        assume = "sts:assumerole" in req and "iam:updateassumerolepolicy" not in req
         out = []
         for target in targets:
             if target.arn == p.arn:
                 continue
-            verdict, ev, detail = self._all_required(p, t, target)
-            if verdict == "unreachable":
+            if not assume:
+                verdict, ev, detail = self._all_required(p, t, target)
+                if verdict != "unreachable":
+                    out.append(Escalation(p.arn, target.arn, t, verdict, ev, detail))
                 continue
-            if "sts:assumerole" in req and "iam:updateassumerolepolicy" not in req:
-                td = trust_allows(
-                    target, kind="AWS", value=p.arn, account_id=self.account.account_id
-                )
-                if td.verdict == "unreachable":
-                    continue
-                verdict = combine_verdicts(verdict, td.verdict)
-                ev = ev + td.decision.evidence()
-            out.append(Escalation(p.arn, target.arn, t, verdict, ev, detail))
+            esc = self._assume(p, t, target)
+            if esc is not None:
+                out.append(esc)
         return out
+
+    def _assume(self, p: IamPrincipal, t: Technique, target: IamPrincipal) -> Escalation | None:
+        """A technique that ends with sts:AssumeRole on target.
+
+        In the same account, a trust policy that names the caller's own ARN is enough
+        on its own; the caller needs an identity-policy Allow only when the trust
+        policy names the whole account, or when a permissions boundary applies.
+        """
+        td = trust_allows(target, kind="AWS", value=p.arn, account_id=self.account.account_id)
+        if td.verdict == "unreachable":
+            return None
+        verdict, ev, detail = self._all_required(p, t, target, skip=frozenset({"sts:assumerole"}))
+        if verdict == "unreachable":
+            return None
+        d = self.allowed(p, "sts:AssumeRole", target.arn)
+        if d.verdict == "unreachable":
+            if td.needs_identity_allow or d.deny or p.boundary is not None:
+                return None
+            how = f"trust policy of {target.name} names {p.name}"
+            assume_verdict, assume_ev = td.verdict, []
+        else:
+            how = f"sts:AssumeRole on {target.arn}"
+            assume_verdict, assume_ev = combine_verdicts(d.verdict, td.verdict), d.evidence()
+        detail = "; ".join(x for x in (detail, how) if x)
+        return Escalation(
+            p.arn,
+            target.arn,
+            t,
+            combine_verdicts(verdict, assume_verdict),
+            ev + assume_ev + td.decision.evidence(),
+            detail,
+        )
 
     def _new_passrole(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
         service = SERVICE_PRINCIPALS.get(t.prefix)
