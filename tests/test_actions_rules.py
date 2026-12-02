@@ -13,7 +13,9 @@ BUCKET = "arn:aws:s3:::site-data"
 KEYS_USER = f"arn:aws:iam::{ACCT}:user/runner-keys"
 
 
-def write_input(root, workflows, *, visibility="public", runner=None, extra_identities=""):
+def write_input(
+    root, workflows, *, visibility="public", runner=None, extra_identities="", repo_extra=""
+):
     (root / "aws").mkdir(parents=True)
     wf_dir = root / "repos" / "site" / ".github" / "workflows"
     wf_dir.mkdir(parents=True)
@@ -28,12 +30,15 @@ def write_input(root, workflows, *, visibility="public", runner=None, extra_iden
               - full_name: ex/site
                 path: repos/site
                 visibility: {visibility}
+            {{repo_extra}}
             crown_jewels:
               - arn: {BUCKET}
                 reason: data
                 actions: ["s3:GetObject"]
             """
-        ).lstrip()
+        )
+        .lstrip()
+        .replace("{repo_extra}", textwrap.indent(repo_extra, "    ").strip("\n") or "")
     )
     runner_block = ""
     if runner is not None:
@@ -292,3 +297,85 @@ def test_workflow_run_from_an_unknown_workflow_is_unknown(tmp_path):
     assert not job.untrusted_reasons
     assert len(job.maybe_untrusted) == 2
     assert all("not in this input" in r for r, _ in job.maybe_untrusted)
+
+
+DEPLOY = """
+    on:
+      push:
+        branches: ["*"]
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+        environment: production
+        steps:
+          - run: ./deploy.sh
+    """
+PUSHER = """
+  - id: dev
+    kind: developer
+    credentials:
+      - id: dev-gh
+        kind: github-token
+        can_push:
+          - repo: ex/site
+            branches: ["feature/*"]
+"""
+
+
+def push_edges(root):
+    b = build(root)
+    return [
+        e
+        for e in b.graph.edges.values()
+        if e.type == "CAN_RUN_CODE_IN"
+        and e.discriminator == "push"
+        and e.dst[1].endswith("#deploy")
+    ]
+
+
+def test_a_branch_policy_stops_pushes_from_other_branches(tmp_path):
+    env = "environments:\n  production:\n    branches: [main]\n"
+    root = write_input(
+        tmp_path / "a", {"deploy.yml": DEPLOY}, extra_identities=PUSHER, repo_extra=env
+    )
+    assert push_edges(root) == []
+    # Without the policy, a feature branch push runs in the deploy job.
+    root = write_input(tmp_path / "b", {"deploy.yml": DEPLOY}, extra_identities=PUSHER)
+    [edge] = push_edges(root)
+    assert edge.verdict == "reachable"
+
+
+def test_required_reviewers_make_the_hop_unknown(tmp_path):
+    env = "environments:\n  production:\n    reviewers: [release-managers]\n"
+    root = write_input(
+        tmp_path / "in", {"deploy.yml": DEPLOY}, extra_identities=PUSHER, repo_extra=env
+    )
+    [edge] = push_edges(root)
+    assert edge.verdict == "unknown"
+    assert "waits for approval by release-managers" in edge.props["via"]
+    assert any("foothold.yml" == build(root).graph.evidence[k].file for k in edge.evidence)
+
+
+PR_TARGET_ENV = """
+    on: pull_request_target
+    jobs:
+      preview:
+        runs-on: ubuntu-latest
+        environment: preview
+        steps:
+          - run: echo "${{ github.event.pull_request.title }}"
+    """
+
+
+def test_outsider_runs_on_the_base_branch_under_pull_request_target(tmp_path):
+    for branches, expected in (("[main]", ["reachable"]), ("[release]", [])):
+        env = f"environments:\n  preview:\n    branches: {branches}\n"
+        root = write_input(
+            tmp_path / branches.strip("[]"), {"pt.yml": PR_TARGET_ENV}, repo_extra=env
+        )
+        edges = [
+            e
+            for e in build(root).graph.edges.values()
+            if e.type == "CAN_RUN_CODE_IN" and e.src[1] == "github:anyone"
+        ]
+        assert [e.verdict for e in edges] == expected, branches

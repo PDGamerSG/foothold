@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 from foothold.config import Config, RepoConfig
 from foothold.iam.trust import trust_allows
-from foothold.model import Evidence, Graph, Verdict
+from foothold.model import Evidence, Graph, Verdict, combine_verdicts
 from foothold.scouts import identities
 from foothold.scouts.aws import AwsLayer
 from foothold.sourcemap import SourceDoc, load, pointer
@@ -392,31 +392,28 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
         )
 
         # Outsiders: anyone on GitHub, for public repos with untrusted triggers.
-        if job.untrusted_reasons and job.repo.visibility == "public":
+        outsider_gate = environment_gate(cfg, job, _run_branches(job))
+        for reasons, base_verdict, disc in (
+            (job.untrusted_reasons, "reachable", "untrusted-trigger"),
+            (job.maybe_untrusted, "unknown", "untrusted-artifact"),
+        ):
+            if not reasons or job.repo.visibility != "public":
+                continue
+            gate_verdict, gate, gate_ev = outsider_gate
+            if gate_verdict == "unreachable":
+                continue
             anyone = graph.add_node(
                 "Identity", ANYONE, name="Any GitHub user", kind="external", foothold=True
             )
+            via = "; ".join(r for r, _ in reasons)
             graph.add_edge(
                 "CAN_RUN_CODE_IN",
                 anyone,
                 job_ref,
-                evidence=[_ev(doc, p, r) for r, p in job.untrusted_reasons],
-                discriminator="untrusted-trigger",
-                via="; ".join(r for r, _ in job.untrusted_reasons),
-            )
-
-        if job.maybe_untrusted and job.repo.visibility == "public":
-            anyone = graph.add_node(
-                "Identity", ANYONE, name="Any GitHub user", kind="external", foothold=True
-            )
-            graph.add_edge(
-                "CAN_RUN_CODE_IN",
-                anyone,
-                job_ref,
-                verdict="unknown",
-                evidence=[_ev(doc, p, r) for r, p in job.maybe_untrusted],
-                discriminator="untrusted-artifact",
-                via="; ".join(r for r, _ in job.maybe_untrusted),
+                verdict=combine_verdicts(base_verdict, gate_verdict),
+                evidence=[_ev(doc, p, r) for r, p in reasons] + gate_ev,
+                discriminator=disc,
+                via=f"{via}; {gate}" if gate else via,
             )
 
         # Third-party action maintainers, through tags they can move.
@@ -446,17 +443,24 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
         for edge in push_edges:
             if edge.dst[1] != job.repo.full_name:
                 continue
-            via = _push_runs_code(job, edge.props.get("branches") or ["*"])
-            if via:
-                graph.add_edge(
-                    "CAN_RUN_CODE_IN",
-                    edge.src,
-                    job_ref,
-                    evidence=[graph.evidence[k] for k in edge.evidence]
-                    + [_ev(doc, "/on", f"{wf_key} triggers: {', '.join(job.triggers)}")],
-                    discriminator="push",
-                    via=via,
-                )
+            runs = _push_runs_code(job, edge.props.get("branches") or ["*"])
+            if runs is None:
+                continue
+            via, run_branches = runs
+            verdict, gate, gate_ev = environment_gate(cfg, job, run_branches)
+            if verdict == "unreachable":
+                continue
+            graph.add_edge(
+                "CAN_RUN_CODE_IN",
+                edge.src,
+                job_ref,
+                verdict=verdict,
+                evidence=[graph.evidence[k] for k in edge.evidence]
+                + [_ev(doc, "/on", f"{wf_key} triggers: {', '.join(job.triggers)}")]
+                + gate_ev,
+                discriminator="push",
+                via=f"{via}; {gate}" if gate else via,
+            )
 
         # Self-hosted runners: whoever runs code in the job runs it on that machine.
         if self_hosted(job) or any(r.takes(job) for r in runners):
@@ -530,22 +534,58 @@ def _runner_edges(
             )
 
 
-def _push_runs_code(job: JobInfo, branches: list[str]) -> str | None:
+def _push_runs_code(job: JobInfo, branches: list[str]) -> tuple[str, list[str] | None] | None:
     """Does pushing to one of these branches run the pusher's code in this job?
 
-    Environment protection rules (required reviewers) are not read yet, so a job
-    with an environment is treated like any other job.
+    Returns how, and the branches the run's ref can be: None for a pull request,
+    whose ref is refs/pull/<n>/merge rather than a branch.
     """
     for trig, spec in job.triggers.items():
         if trig == "pull_request":
-            return "opens a pull request from a pushed branch"
+            return "opens a pull request from a pushed branch", None
         if trig == "pull_request_target" and job.untrusted_reasons:
-            return "opens a pull request; the job checks out its head"
+            return (
+                "opens a pull request; the job checks out its head",
+                [job.repo.default_branch],
+            )
         if trig == "push":
             wanted = (spec or {}).get("branches") or ["*"]
-            if any(globs_overlap(a, b) for a in branches for b in wanted):
-                return f"pushes to a branch matching {wanted}"
+            hit = [a for a in branches if any(globs_overlap(a, b) for b in wanted)]
+            if hit:
+                return f"pushes to a branch matching {wanted}", hit
     return None
+
+
+def environment_gate(
+    cfg: Config, job: JobInfo, run_branches: list[str] | None
+) -> tuple[Verdict, str, list[Evidence]]:
+    """What the job's deployment environment does to a run on these branches.
+
+    A branch policy stops runs from other refs, including every pull_request run.
+    Required reviewers hold the run until someone approves it, which Foothold
+    cannot predict, so the hop becomes unknown.
+    """
+    env = job.repo.environments.get(job.environment or "")
+    if env is None:
+        return "reachable", "", []
+    ev = [_ev(cfg.doc, env.pointer, f"environment {env.name} protection rules")]
+    if env.branches is not None:
+        allowed = run_branches is not None and any(
+            globs_overlap(a, b) for a in run_branches for b in env.branches
+        )
+        if not allowed:
+            return "unreachable", f"environment {env.name} deploys only from {env.branches}", ev
+    if env.reviewers:
+        who = ", ".join(env.reviewers)
+        return "unknown", f"environment {env.name} waits for approval by {who}", ev
+    return "reachable", "", ev
+
+
+def _run_branches(job: JobInfo) -> list[str] | None:
+    """Branches the ref of an outsider-triggered run can be."""
+    if set(job.triggers) <= {"pull_request"}:
+        return None
+    return [job.repo.default_branch]
 
 
 def oidc_provider(account_id: str) -> str:
