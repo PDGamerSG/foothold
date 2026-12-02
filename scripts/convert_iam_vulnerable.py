@@ -8,16 +8,23 @@ writes that shape, without an AWS account:
     uv run python scripts/convert_iam_vulnerable.py <iam-vulnerable checkout> eval/iam-vulnerable
 
 It reads the default modules (privesc-paths and tool-testing) and the optional
-Lambda module, which is the only optional module whose resources Foothold reads.
-The output is committed; the script exists so anyone can regenerate it.
+Lambda, EC2, Glue, SageMaker and CloudFormation modules, as if all were enabled in
+main.tf. The IAM resources go to aws/authz.json; the resources that run as a role go
+to aws/resources.json. The output is committed; the script exists so anyone can
+regenerate it.
 
-Two things are modelled that Terraform leaves to the deployer:
+What Terraform leaves to the deployer or to AWS is modelled like this:
 
 * `var.aws_assume_role_arn`, "an already existing principal that can assume into
   any roles that are created", becomes the user `iam-vulnerable-operator`, with
   AdministratorAccess. It is the account administrator that escalations aim at.
 * AWS managed policies other than AdministratorAccess are left out; none of them
   grants anything a scenario depends on.
+* AWS assigns instance IDs and stack IDs at apply time, so the EC2 instance and the
+  CloudFormation stack get fixed stand-in IDs.
+* `ssh_open` is true when the instance has a public address and a security group
+  takes port 22 from anywhere. Whether the SSM agent registers is not in the
+  Terraform, so `ssm_managed` is left out and the SSM scenarios come out unknown.
 
 Only the HCL that IAM Vulnerable uses is supported: blocks, attributes, strings,
 numbers, booleans, lists, objects, `jsonencode(...)` and references. Anything else
@@ -48,12 +55,25 @@ KNOWN = {
     "aws_iam_user",
     "aws_iam_user_policy_attachment",
     "aws_lambda_function",
+    "aws_instance",
+    "aws_security_group",
+    "aws_glue_dev_endpoint",
+    "aws_sagemaker_notebook_instance",
+    "aws_cloudformation_stack",
 }
 MODULES = (
     "modules/free-resources/privesc-paths",
     "modules/free-resources/tool-testing",
     "modules/non-free-resources/lambda",
+    "modules/non-free-resources/ec2",
+    "modules/non-free-resources/glue",
+    "modules/non-free-resources/sagemaker",
+    "modules/non-free-resources/cloudformation",
 )
+# What main.tf passes the CloudFormation module.
+SERVICE_ROLE = f"arn:aws:iam::{ACCOUNT_ID}:role/privesc-high-priv-service-role"
+# AWS assigns these at apply time; the converter uses fixed stand-ins.
+STACK_ID = "00000000-0000-0000-0000-000000000000"
 
 
 # ---- a small HCL reader -------------------------------------------------------
@@ -232,6 +252,8 @@ class Module:
                 return f"arn:aws:iam::{ACCOUNT_ID}:user/{OPERATOR}"
             if parts[1] == "aws_root_user":
                 return f"arn:aws:iam::{ACCOUNT_ID}:root"
+            if parts[1] == "shared_high_priv_servicerole":
+                return SERVICE_ROLE
             raise SystemExit(f"unknown variable {path}")
         if parts[0] == "data":
             rtype, name, attr = parts[1], parts[2], parts[3]
@@ -280,8 +302,14 @@ def policy_document(body: list[tuple], module: Module) -> dict:
         for cond in blocks(stmt, "condition"):
             c = module.resolve(attrs(cond))
             out.setdefault("Condition", {}).setdefault(c["test"], {})[c["variable"]] = c["values"]
-        if blocks(stmt, "principals"):
-            raise SystemExit("principals blocks in policy documents are not supported")
+        for kind, key in (("principals", "Principal"), ("not_principals", "NotPrincipal")):
+            for block in blocks(stmt, kind):
+                b = module.resolve(attrs(block))
+                if b["type"] == "*":
+                    out[key] = "*"
+                    continue
+                ids = out.setdefault(key, {}).setdefault(b["type"], [])
+                ids.extend(b["identifiers"])
         statements.append(out)
     return {"Version": "2012-10-17", "Statement": statements}
 
@@ -468,7 +496,63 @@ def inventory(modules: Modules) -> dict:
                 "role": m.resolve(res["role"]),
             }
         )
+
+    out["ec2_instances"] = []
+    for m, name, res in modules.each("aws_instance"):
+        item = {
+            "name": name,
+            "arn": f"arn:aws:ec2:{REGION}:{ACCOUNT_ID}:instance/i-{name}",
+            "instance_profile": m.resolve(res["iam_instance_profile"]),
+            "ssh_open": ssh_open(m, res),
+        }
+        out["ec2_instances"].append(item)
+
+    def by_role(rtype: str, key: str, arn, role_attr: str) -> None:
+        out[key] = []
+        for m, _, res in modules.each(rtype):
+            name = m.resolve(res["name"])
+            out[key].append({"name": name, "arn": arn(name), "role": m.resolve(res[role_attr])})
+
+    by_role(
+        "aws_glue_dev_endpoint",
+        "glue_dev_endpoints",
+        lambda n: f"arn:aws:glue:{REGION}:{ACCOUNT_ID}:devEndpoint/{n}",
+        "role_arn",
+    )
+    by_role(
+        "aws_sagemaker_notebook_instance",
+        "sagemaker_notebooks",
+        lambda n: f"arn:aws:sagemaker:{REGION}:{ACCOUNT_ID}:notebook-instance/{n.lower()}",
+        "role_arn",
+    )
+    by_role(
+        "aws_cloudformation_stack",
+        "cloudformation_stacks",
+        lambda n: f"arn:aws:cloudformation:{REGION}:{ACCOUNT_ID}:stack/{n}/{STACK_ID}",
+        "iam_role_arn",
+    )
+    # Any other resource type stops the script (see KNOWN), so these are known empty.
+    for key in ("ec2_launch_templates", "codebuild_projects", "state_machines", "ecs_tasks"):
+        out[key] = []
     return out
+
+
+def ssh_open(module: Module, res: dict) -> bool:
+    """True when the instance has a public address and one of its security groups
+    takes SSH from anywhere. Network ACLs and routes are not modelled."""
+    if res.get("associate_public_ip_address") is not True:
+        return False
+    for ref in res.get("vpc_security_group_ids") or []:
+        if not isinstance(ref, Ref) or not ref.path.startswith("aws_security_group."):
+            continue
+        group = module.resources[tuple(ref.path.split(".")[:2])]
+        for rule in blocks(group["_body"], "ingress"):
+            a = module.resolve(attrs(rule))
+            cidrs = (a.get("cidr_blocks") or []) + (a.get("ipv6_cidr_blocks") or [])
+            open_world = {"0.0.0.0/0", "::/0"} & set(cidrs)
+            if open_world and a.get("from_port", 0) <= 22 <= a.get("to_port", 65535):
+                return True
+    return False
 
 
 def main(argv: list[str]) -> int:
