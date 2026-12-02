@@ -112,6 +112,11 @@ def _stacks(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
 
 
 def _codebuild(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    if any(isinstance(p, str) for p in doc.get("projects") or []):
+        raise AwsCliError(
+            "this is `aws codebuild list-projects`, which has names only; save "
+            "`aws codebuild batch-get-projects --names <names>` instead"
+        )
     return "codebuild_projects", [
         {"name": p["name"], "arn": p["arn"], "role": p["serviceRole"]}
         for p in doc.get("projects") or []
@@ -168,7 +173,10 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
             keys = ", ".join(sorted(doc)[:5]) or "none"
             raise AwsCliError(f"{name}: not output of a command Foothold reads (keys: {keys})")
         cmd, fn = reader
-        kind, items = fn(doc, ctx)
+        try:
+            kind, items = fn(doc, ctx)
+        except AwsCliError as exc:
+            raise AwsCliError(f"{name}: {exc}") from None
         out.inventory.setdefault(kind, []).extend(items)
         out.read.append(f"{name}: {cmd}, {len(items)} with a role")
     if out.ssm_online is not None:
