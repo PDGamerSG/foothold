@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from foothold.config import Config, RepoConfig
 from foothold.iam.trust import trust_allows
 from foothold.model import Evidence, Graph, Verdict
+from foothold.scouts import identities
 from foothold.scouts.aws import AwsLayer
 from foothold.sourcemap import SourceDoc, load, pointer
 
@@ -41,6 +42,7 @@ class JobInfo:
     untrusted_reasons: list[tuple[str, str]] = field(default_factory=list)  # (reason, pointer)
     roles: list[tuple[str, str]] = field(default_factory=list)  # (role arn, pointer)
     unpinned: list[tuple[str, str]] = field(default_factory=list)  # (uses, pointer)
+    runs_on: list[str] = field(default_factory=list)  # runner labels, lower case
 
 
 def _triggers(raw) -> dict:
@@ -57,6 +59,61 @@ def _id_token(perms) -> bool:
     if perms == "write-all":
         return True
     return isinstance(perms, dict) and perms.get("id-token") == "write"
+
+
+def _labels(raw) -> list[str]:
+    """Runner labels from runs-on: a label, a list of labels, or {group, labels}."""
+    if isinstance(raw, dict):
+        out = _labels(raw.get("labels"))
+        if raw.get("group"):
+            out.append(f"group:{str(raw['group']).lower()}")
+        return out
+    if isinstance(raw, str):
+        return [raw.lower()]
+    if isinstance(raw, list):
+        return [str(x).lower() for x in raw]
+    return []
+
+
+def self_hosted(job: JobInfo) -> bool:
+    return "self-hosted" in job.runs_on
+
+
+@dataclass
+class Runner:
+    identity: str  # identities.yml id of the machine
+    labels: set[str]
+    repos: list[str] | None  # None: any repo in foothold.yml
+    pointer: str
+
+    def takes(self, job: JobInfo) -> bool:
+        if self.repos is not None and job.repo.full_name not in self.repos:
+            return False
+        return set(job.runs_on) <= self.labels
+
+
+def load_runners(cfg: Config) -> tuple[list[Runner], SourceDoc | None]:
+    doc = identities.load(cfg.root)
+    if doc is None:
+        return [], None
+    out = []
+    for i, ident in enumerate((doc.data or {}).get("identities") or []):
+        runner = ident.get("runner")
+        if not runner or "id" not in ident:
+            continue
+        labels = {str(x).lower() for x in runner.get("labels") or []} | {"self-hosted"}
+        if runner.get("group"):
+            labels.add(f"group:{str(runner['group']).lower()}")
+        repos = runner.get("repos")
+        out.append(
+            Runner(
+                ident["id"],
+                labels,
+                list(repos) if repos else None,
+                pointer("identities", i, "runner"),
+            )
+        )
+    return out, doc
 
 
 def oidc_subjects(job: JobInfo) -> list[str]:
@@ -107,6 +164,7 @@ def _parse_workflow(repo: RepoConfig, doc: SourceDoc, wf_rel: str) -> list[JobIn
             triggers=triggers,
             environment=str(env) if env else None,
             id_token=_id_token(perms),
+            runs_on=_labels(job.get("runs-on")),
         )
         untrusted_trigger = bool(set(triggers) & UNTRUSTED_TRIGGERS)
         for i, step in enumerate(job.get("steps") or []):
@@ -170,6 +228,7 @@ def _ev(doc: SourceDoc, ptr: str, text: str) -> Evidence:
 
 def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
     layer = load_jobs(cfg)
+    runners, runner_doc = load_runners(cfg)
     provider = oidc_provider(cfg.aws_account)
     push_edges = [e for e in graph.edges_of("CAN_PUSH_TO")]
 
@@ -251,6 +310,10 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
                     via=via,
                 )
 
+        # Self-hosted runners: whoever runs code in the job runs it on that machine.
+        if self_hosted(job) or any(r.takes(job) for r in runners):
+            _runner_edges(graph, layer, job, job_ref, doc, runners, runner_doc)
+
         # OIDC: which AWS role can this job become?
         for role_arn, ptr in job.roles:
             step_ev = _ev(doc, ptr, f"role-to-assume: {role_arn}")
@@ -269,6 +332,54 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
                 subjects=subs,
             )
     return layer
+
+
+def _runner_edges(
+    graph: Graph,
+    layer: GithubLayer,
+    job: JobInfo,
+    job_ref: tuple[str, str],
+    doc: SourceDoc,
+    runners: list[Runner],
+    runner_doc: SourceDoc | None,
+) -> None:
+    ptr = pointer("jobs", job.job_id, "runs-on")
+    labels = ", ".join(job.runs_on)
+    matches = [r for r in runners if r.takes(job)]
+    if not matches and self_hosted(job):
+        layer.notes.append(
+            f"{job.key} runs on a self-hosted runner ({labels}); no identity in "
+            "identities.yml declares that runner, so its machine is not in the graph"
+        )
+        return
+    for runner in matches:
+        machine = ("Identity", runner.identity)
+        if graph.node(*machine) is None:
+            continue
+        runner_ev = _ev(runner_doc, runner.pointer, f"{runner.identity} is a runner for {labels}")
+        graph.add_edge(
+            "RUNS_ON",
+            job_ref,
+            machine,
+            evidence=[_ev(doc, ptr, f"runs-on: {labels}"), runner_ev],
+        )
+        # A pull request from a fork runs its own code in the job, on this machine. It
+        # gets no secrets or OIDC token, but the machine keeps whatever it holds.
+        if job.repo.visibility == "public" and "pull_request" in job.triggers:
+            anyone = graph.add_node(
+                "Identity", ANYONE, name="Any GitHub user", kind="external", foothold=True
+            )
+            graph.add_edge(
+                "CAN_RUN_CODE_IN",
+                anyone,
+                machine,
+                evidence=[_ev(doc, "/on", f"{job.key} runs on pull_request"), runner_ev],
+                discriminator=f"fork-pr:{job.key}",
+                via=(
+                    f"a fork pull request to public {job.repo.full_name} runs {job.key} on "
+                    "this self-hosted runner"
+                ),
+            )
 
 
 def _push_runs_code(job: JobInfo, branches: list[str]) -> str | None:

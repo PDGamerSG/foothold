@@ -39,6 +39,7 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "ATTACHED",
         "CAN_ASSUME",
         "RUNS_AS",
+        "RUNS_ON",
         "ALLOWED",
         # derived attack edges
         "CAN_ESCALATE_TO",
@@ -56,6 +57,7 @@ ATTACK_RELATIONSHIPS: tuple[str, ...] = (
     "HOLDS",
     "AUTHENTICATES_AS",
     "CAN_RUN_CODE_IN",
+    "RUNS_ON",
     "ASSUMES_VIA_OIDC",
     "CAN_ASSUME",
     "CAN_ESCALATE_TO",

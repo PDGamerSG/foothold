@@ -1,0 +1,142 @@
+"""GitHub Actions rules beyond the Acme fixture: self-hosted runners, reusable
+workflows and artifacts handed over by workflow_run."""
+
+import json
+import textwrap
+
+from foothold.paths import load_findings
+from foothold.scan import build, run_scan
+from foothold.store import open_store
+
+ACCT = "111122223333"
+BUCKET = "arn:aws:s3:::site-data"
+KEYS_USER = f"arn:aws:iam::{ACCT}:user/runner-keys"
+
+
+def write_input(root, workflows, *, visibility="public", runner=None, extra_identities=""):
+    (root / "aws").mkdir(parents=True)
+    wf_dir = root / "repos" / "site" / ".github" / "workflows"
+    wf_dir.mkdir(parents=True)
+    for name, text in workflows.items():
+        (wf_dir / name).write_text(textwrap.dedent(text).lstrip())
+    (root / "foothold.yml").write_text(
+        textwrap.dedent(
+            f"""
+            org: ex
+            aws_account: "{ACCT}"
+            repos:
+              - full_name: ex/site
+                path: repos/site
+                visibility: {visibility}
+            crown_jewels:
+              - arn: {BUCKET}
+                reason: data
+                actions: ["s3:GetObject"]
+            """
+        ).lstrip()
+    )
+    runner_block = ""
+    if runner is not None:
+        runner_block = "    runner:\n" + textwrap.indent(runner, "      ")
+    (root / "identities.yml").write_text(
+        textwrap.dedent(
+            """
+            identities:
+              - id: build-box
+                kind: machine
+                name: Build box
+                credentials:
+                  - id: box-keys
+                    kind: aws-access-key
+                    authenticates_as: {user}
+            """
+        )
+        .lstrip()
+        .format(user=KEYS_USER)
+        + runner_block
+        + extra_identities
+    )
+    read = {
+        "Version": "2012-10-17",
+        "Statement": [{"Effect": "Allow", "Action": "s3:GetObject", "Resource": BUCKET + "/*"}],
+    }
+    authz = {
+        "UserDetailList": [
+            {
+                "UserName": "runner-keys",
+                "Arn": KEYS_USER,
+                "GroupList": [],
+                "UserPolicyList": [{"PolicyName": "read", "PolicyDocument": read}],
+                "AttachedManagedPolicies": [],
+            }
+        ],
+        "RoleDetailList": [],
+        "GroupDetailList": [],
+        "Policies": [],
+    }
+    (root / "aws" / "authz.json").write_text(json.dumps(authz, indent=2))
+    return root
+
+
+PR_ON_RUNNER = {
+    "ci.yml": """
+        on: pull_request
+        jobs:
+          test:
+            runs-on: [self-hosted, linux]
+            steps:
+              - run: make test
+        """
+}
+
+
+def findings(root, tmp_path):
+    """Findings, leaving out the ones that start at the runner machine itself."""
+    run_scan(root, tmp_path / "s.rl")
+    with open_store(tmp_path / "s.rl", readonly=True) as db:
+        found = load_findings(db)
+    return [f for f in found if f.foothold["key"] != "build-box"]
+
+
+def test_fork_pull_request_reaches_what_the_runner_holds(tmp_path):
+    root = write_input(tmp_path / "in", PR_ON_RUNNER, runner="labels: [linux]\n")
+    [f] = findings(root, tmp_path)
+    assert f.foothold["key"] == "github:anyone" and f.jewel["key"] == BUCKET
+    assert [h.type for h in f.hops] == ["CAN_RUN_CODE_IN", "HOLDS", "AUTHENTICATES_AS", "ALLOWED"]
+    assert "fork pull request to public ex/site" in f.hops[0].detail
+
+
+def test_runner_needs_every_label_and_a_public_repo(tmp_path):
+    root = write_input(tmp_path / "a", PR_ON_RUNNER, runner="labels: [windows]\n")
+    b = build(root)
+    assert not [e for e in b.graph.edges.values() if e.type == "RUNS_ON"]
+    assert any("no identity in identities.yml declares that runner" in n for n in b.notes)
+
+    root = write_input(
+        tmp_path / "b", PR_ON_RUNNER, visibility="private", runner="labels: [linux]\n"
+    )
+    b = build(root)
+    assert [e.type for e in b.graph.edges.values() if e.dst == ("Identity", "build-box")] == [
+        "RUNS_ON"
+    ]
+    assert findings(root, tmp_path) == []
+
+
+def test_unpinned_action_on_a_runner_reaches_the_machine(tmp_path):
+    wf = {
+        "release.yml": """
+            on:
+              push:
+                branches: [main]
+            jobs:
+              release:
+                runs-on: self-hosted
+                steps:
+                  - uses: someone/release-tool@v2
+            """
+    }
+    root = write_input(tmp_path / "in", wf, visibility="private", runner="labels: []\n")
+    [f] = findings(root, tmp_path)
+    assert f.foothold["key"] == "maintainer:someone/release-tool"
+    assert [h.type for h in f.hops][:2] == ["CAN_RUN_CODE_IN", "RUNS_ON"]
+

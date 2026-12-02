@@ -15,6 +15,7 @@ HOP_VERB = {
     "HOLDS": "holds",
     "AUTHENTICATES_AS": "signs in as",
     "CAN_RUN_CODE_IN": "runs code in",
+    "RUNS_ON": "runs on",
     "ASSUMES_VIA_OIDC": "assumes via OIDC",
     "CAN_ESCALATE_TO": "escalates to",
     "ALLOWED": "can read",
