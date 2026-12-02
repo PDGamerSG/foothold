@@ -110,6 +110,32 @@ def catalog() -> tuple[Technique, ...]:
     )
 
 
+# Techniques the pathfinding.cloud catalog does not have yet. Same shape, own IDs.
+LOCAL_TECHNIQUES: tuple[Technique, ...] = (
+    Technique(
+        id="foothold-iam-001",
+        name="iam:SetDefaultPolicyVersion",
+        category="policy-version",
+        required=("iam:SetDefaultPolicyVersion",),
+        summary=(
+            "A managed policy keeps up to five versions, and only the default one is in "
+            "effect. A principal that can call iam:SetDefaultPolicyVersion on a policy "
+            "attached to itself can switch to an older or newer version that grants more."
+        ),
+        recommendation=(
+            "Delete policy versions that are no longer meant to be used, and grant "
+            "iam:SetDefaultPolicyVersion only to the people who manage the policy."
+        ),
+        url="https://docs.aws.amazon.com/IAM/latest/APIReference/API_SetDefaultPolicyVersion.html",
+    ),
+)
+
+
+def techniques() -> tuple[Technique, ...]:
+    """The catalog plus Foothold's own techniques: everything the analyzer checks."""
+    return catalog() + LOCAL_TECHNIQUES
+
+
 @dataclass
 class Escalation:
     source: str
@@ -396,6 +422,38 @@ class Analyzer:
                 out.append(Escalation(p.arn, item.role, t, verdict, ev + item.evidence, detail))
         return out
 
+    def _policy_version(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        """Switch an attached policy to a non-default version that grants everything."""
+        if p.boundary is not None:
+            return []  # the boundary still applies, so this is not full admin
+        out = []
+        for policy_arn in dict.fromkeys(self.account.attached_policies(p)):
+            policy = self.account.policies.get(policy_arn)
+            if policy is None or not policy.other_versions:
+                continue
+            d = self.allowed(p, "iam:SetDefaultPolicyVersion", policy_arn)
+            if d.verdict == "unreachable":
+                continue
+            current = [
+                s
+                for s in self.account.statements_for(p)
+                if not any(s is x for x in policy.statements)
+            ]
+            for version in policy.other_versions:
+                if not is_full_admin(current + version.statements):
+                    continue
+                grant = next(s for s in version.statements if is_full_admin([s]))
+                detail = (
+                    f"make version {version.version_id} of {policy.name} the default "
+                    f"(now {policy.default_version}); it allows everything"
+                )
+                ev = d.evidence() + [grant.evidence]
+                out.append(
+                    Escalation(p.arn, admin_key(self.account.account_id), t, d.verdict, ev, detail)
+                )
+                break
+        return out
+
     # ---- driver -------------------------------------------------------------
 
     def run(self) -> Analysis:
@@ -407,8 +465,9 @@ class Analyzer:
             "principal-access": self._principal_access,
             "new-passrole": self._new_passrole,
             "existing-passrole": self._existing_passrole,
+            "policy-version": self._policy_version,
         }
-        for technique in catalog():
+        for technique in techniques():
             handler = handlers.get(technique.category)
             if handler is None:
                 analysis.unsupported[technique.id] = f"category '{technique.category}'"
