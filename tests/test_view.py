@@ -52,3 +52,13 @@ def test_view_command_leaves_store_untouched(tmp_path):
     assert main(["view", str(STORE), "-o", str(out)]) == 0
     assert out.read_text().startswith("<!doctype html>")
     assert hashlib.sha256(STORE.read_bytes()).hexdigest() == before
+
+
+def test_page_has_the_overview_and_filters_and_builds_text_safely():
+    with open_store(STORE, readonly=True) as db:
+        html = view.render(db)
+    script = html.split('<script id="data"', 1)[1]
+    for piece in ('id="tab-overview"', "function overview()", "function filters()", "matches(f)"):
+        assert piece in html, piece
+    # Page text is built with createTextNode and textContent only, never as HTML.
+    assert "innerHTML" not in script and "insertAdjacentHTML" not in script
