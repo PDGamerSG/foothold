@@ -1,0 +1,68 @@
+from conftest import ROOT
+
+from foothold.paths import evidence_for, load_findings
+from foothold.sarif import to_sarif
+from foothold.store import open_store, query
+
+STORE = ROOT / "stores" / "acme.rl"
+
+
+def _inputs():
+    with open_store(STORE, readonly=True) as db:
+        findings = load_findings(db)
+        keys = sorted({k for f in findings for h in f.hops for k in h.evidence})
+        evidence = evidence_for(db, keys)
+        fixes = {
+            r["x"]["finding"]: r["x"]
+            for r in query(db, "MATCH (x:Fix {best: true}) RETURN x {.*} AS x")
+        }
+    return findings, evidence, fixes
+
+
+def test_one_result_per_finding_with_rule_and_location():
+    findings, evidence, fixes = _inputs()
+    log = to_sarif(findings, evidence, fixes)
+    assert log["version"] == "2.1.0"
+    run = log["runs"][0]
+    assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["FH001"]
+    results = run["results"]
+    assert len(results) == len(findings) == 10
+    for r in results:
+        assert r["ruleId"] == "FH001" and r["level"] == "error"
+        loc = r["locations"][0]["physicalLocation"]
+        assert loc["region"]["startLine"] >= 1
+        assert not loc["artifactLocation"]["uri"].startswith("/")
+    fps = {r["partialFingerprints"]["footholdRoute/v1"] for r in results}
+    assert len(fps) == 10
+
+
+def test_primary_location_is_the_line_the_fix_changes():
+    findings, evidence, fixes = _inputs()
+    log = to_sarif(findings, evidence, fixes)
+    by_id = {r["properties"]["finding"]: r for r in log["runs"][0]["results"]}
+    # The best fix for F-5d572c pins the third-party action in the deploy workflow.
+    loc = by_id["F-5d572c"]["locations"][0]["physicalLocation"]
+    assert loc["artifactLocation"]["uri"] == "repos/acme-api/.github/workflows/deploy.yml"
+    assert by_id["F-5d572c"]["properties"]["bestFix"]["status"] == "accepted"
+
+
+def test_code_flow_has_one_step_per_hop_and_uri_base():
+    findings, evidence, fixes = _inputs()
+    log = to_sarif(findings, evidence, fixes, uri_base="fixtures/acme")
+    r = next(x for x in log["runs"][0]["results"] if x["properties"]["finding"] == "F-5b7793")
+    steps = r["codeFlows"][0]["threadFlows"][0]["locations"]
+    f = next(x for x in findings if x.id == "F-5b7793")
+    assert len(steps) == len(f.hops)
+    uris = {s["location"]["physicalLocation"]["artifactLocation"]["uri"] for s in steps}
+    assert all(u.startswith("fixtures/acme/") for u in uris)
+    assert "Any GitHub user runs code in" in steps[0]["location"]["message"]["text"]
+
+
+def test_unknown_findings_use_the_warning_rule():
+    findings, evidence, _ = _inputs()
+    findings[0].verdict = "unknown"
+    log = to_sarif(findings[:1], evidence)
+    run = log["runs"][0]
+    assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["FH002"]
+    assert run["results"][0]["level"] == "warning"
+    assert run["results"][0]["ruleIndex"] == 0
