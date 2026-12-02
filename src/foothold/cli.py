@@ -150,9 +150,11 @@ def cmd_diff(args: argparse.Namespace) -> int:
 
 def cmd_fix(args: argparse.Namespace) -> int:
     import json
+    import tempfile
 
     from foothold.fixes.verify import plan_fixes
-    from foothold.report import plans_table, print_plan
+    from foothold.report import plans_table, print_decision, print_plan
+    from foothold.scan import run_scan
 
     if not args.all and not args.finding:
         console.print("[red]give a finding ID, or --all[/red]")
@@ -177,37 +179,169 @@ def cmd_fix(args: argparse.Namespace) -> int:
         console.print(f"[red]no finding {exc.args[0]} in a fresh scan of {root}[/red]")
         return 2
 
-    if args.json:
-        print(json.dumps([p.to_dict() for p in plans], indent=2))
-    elif args.all:
-        console.print(plans_table(plans))
-    else:
-        print_plan(console, plans[0])
-
-    if args.patch:
-        best = plans[0].best
-        if best is None:
-            console.print("[yellow]no fix to write[/yellow]")
-        else:
-            Path(args.patch).write_text(best.diff)
-            console.print(f"[dim]Wrote {args.patch} (apply inside {root} with git apply)[/dim]")
-
     store = Path(args.store) if args.store else Path("scans") / f"{root.resolve().name}.rl"
-    if store.exists():
-        from foothold.fixes.record import record_plan, store_matches_inputs
-        from foothold.store import open_store
+    with tempfile.TemporaryDirectory(prefix="foothold-store-") as tmp:
+        store_ok = _store_for(store, root)
+        if not store_ok and args.agent:
+            # The agent reads the scan through Relate, so it needs a store that
+            # matches these inputs.
+            store = Path(tmp) / "scan.rl"
+            run_scan(root, store)
+            store_ok = True
+        decisions = [_decide(p, root, store if store_ok else None, args) for p in plans]
 
-        with open_store(store) as db:
-            if store_matches_inputs(db, root):
-                n = sum(record_plan(db, p) for p in plans)
+        if args.json:
+            out = []
+            for p, d in zip(plans, decisions, strict=True):
+                item = p.to_dict()
+                item["decision"] = d.to_dict()
+                out.append(item)
+            print(json.dumps(out, indent=2))
+        elif args.all:
+            console.print(plans_table(plans))
+        else:
+            print_plan(console, plans[0])
+            print_decision(console, decisions[0])
+
+        if args.patch:
+            best = next(
+                (
+                    r
+                    for r in _results(plans[0], decisions[0])
+                    if r.candidate.id == decisions[0].recommended
+                ),
+                None,
+            )
+            if best is None:
+                console.print("[yellow]no fix to write[/yellow]")
+            else:
+                Path(args.patch).write_text(best.diff)
                 if not args.json:
-                    console.print(f"[dim]Recorded {n} tested fixes in {store}.[/dim]")
-            elif not args.json:
+                    console.print(
+                        f"[dim]Wrote {args.patch} (apply inside {root} with git apply)[/dim]"
+                    )
+
+        if store_ok and store.parent != Path(tmp):
+            n = 0
+            for p, d in zip(plans, decisions, strict=True):
+                p.results = _results(p, d)
+                n += record_plan_in(store, p, d)
+            if not args.json:
                 console.print(
-                    f"[yellow]{store} was scanned from different inputs; "
-                    "results not recorded (run `foothold scan` again)[/yellow]"
+                    f"[dim]Recorded {n} tested fix{'' if n == 1 else 'es'} in {store}.[/dim]"
                 )
+        elif store.exists() and not store_ok and not args.json:
+            console.print(
+                f"[yellow]{store} was scanned from different inputs; "
+                "results not recorded (run `foothold scan` again)[/yellow]"
+            )
     return 0
+
+
+def _results(plan, decision) -> list:
+    """Tested results plus the agent's own proposals, without duplicates."""
+    out = list(plan.results)
+    if plan.best is not None and plan.best not in out:
+        out.insert(0, plan.best)
+    out.extend(r for r in decision.proposals if r not in out)
+    return out
+
+
+def _store_for(store: Path, root: Path) -> bool:
+    if not store.exists():
+        return False
+    from foothold.fixes.record import store_matches_inputs
+    from foothold.store import open_store
+
+    with open_store(store) as db:
+        return store_matches_inputs(db, root)
+
+
+def record_plan_in(store: Path, plan, decision) -> int:
+    from foothold.agent import record_decision
+    from foothold.fixes.record import record_plan
+    from foothold.store import open_store
+
+    with open_store(store) as db:
+        n = record_plan(db, plan)
+    record_decision(store, decision)
+    return n
+
+
+def _decide(plan, root: Path, store: Path | None, args: argparse.Namespace):
+    from foothold.agent import decide_by_rules
+
+    rules = decide_by_rules(plan)
+    if not args.agent:
+        return rules
+    try:
+        import anthropic
+
+        from foothold.agent import decide_with_claude
+    except ImportError:
+        rules.notes.append("the agent needs the optional extra: uv sync --extra agent")
+        return rules
+    import asyncio
+
+    try:
+        return asyncio.run(
+            decide_with_claude(plan, root, store, model=args.model, effort=args.effort)
+        )
+    except Exception as exc:  # noqa: BLE001 - every failure falls back to the rules
+        rules.notes.append(_agent_failure(_leaf(exc), anthropic) + "; kept the rules decision")
+    return rules
+
+
+def _leaf(exc: BaseException) -> BaseException:
+    """The first real error inside nested exception groups (from the MCP task group)."""
+    while isinstance(exc, BaseExceptionGroup) and exc.exceptions:
+        exc = exc.exceptions[0]
+    return exc
+
+
+def _agent_failure(exc: BaseException, anthropic) -> str:
+    if isinstance(exc, anthropic.AuthenticationError) or (
+        isinstance(exc, TypeError) and "authentication" in str(exc)
+    ):
+        return "no Anthropic credentials (set ANTHROPIC_API_KEY)"
+    if isinstance(exc, anthropic.RateLimitError):
+        return "rate limited by the Anthropic API"
+    if isinstance(exc, anthropic.APIStatusError):
+        return f"Anthropic API error {exc.status_code}"
+    if isinstance(exc, anthropic.APIConnectionError):
+        return "could not reach the Anthropic API"
+    return f"agent failed: {type(exc).__name__}: {exc}"
+
+
+def cmd_serve(args: argparse.Namespace) -> int:
+    import json
+    import os
+    import shutil
+
+    relate = shutil.which("relate")
+    store = Path(args.store).resolve()
+    argv = ["serve", "--database", str(store), "--read-only", "--mcp"]
+    argv.append(str(args.mcp_port) if args.mcp_port else "stdio")
+    if args.http:
+        argv += ["--http", str(args.http)]
+    if args.print_config:
+        config = {"mcpServers": {"foothold": {"command": "relate", "args": argv}}}
+        print(json.dumps(config, indent=2))
+        return 0
+    err = Console(stderr=True)
+    if relate is None:
+        err.print(
+            "[red]the relate CLI is not on PATH[/red]; install it from "
+            "https://relatedb.ai/docs/get-started/install/"
+        )
+        return 2
+    if not store.exists():
+        err.print(f"[red]no store at {store}[/red] (run `foothold scan` first)")
+        return 2
+    # stdout belongs to the MCP protocol when serving over stdio; talk on stderr.
+    err.print(f"[dim]Serving {store} read-only: tools read_cypher and get_schema only.[/dim]")
+    os.execv(relate, [relate, *argv])
+    return 0  # not reached
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -261,7 +395,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="look up commit SHAs for unpinned actions with git ls-remote (network)",
     )
     fix.add_argument("--max-steps", type=int, default=3, help="edits in a combined fix")
+    fix.add_argument(
+        "--agent",
+        action="store_true",
+        help="ask Claude to choose and explain (needs the agent extra and Anthropic credentials)",
+    )
+    fix.add_argument("--model", default="claude-opus-5-5", help="Claude model for --agent")
+    fix.add_argument(
+        "--effort",
+        default="high",
+        choices=["low", "medium", "high", "xhigh", "max"],
+        help="effort for --agent",
+    )
     fix.set_defaults(func=cmd_fix)
+
+    serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")
+    serve.add_argument("store", help="Relate store written by `foothold scan`")
+    serve.add_argument(
+        "--mcp-port", type=int, help="serve MCP over HTTP on this port (default: stdio)"
+    )
+    serve.add_argument("--http", type=int, help="also serve Relate's HTTP query API on this port")
+    serve.add_argument(
+        "--print-config", action="store_true", help="print an MCP client config and exit"
+    )
+    serve.set_defaults(func=cmd_serve)
     return parser
 
 

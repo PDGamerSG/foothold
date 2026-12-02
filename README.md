@@ -86,6 +86,26 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold diff <base> <head> [--markdown] [--fail-on-new]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
+| `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
+| `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
+
+## Agents
+
+**Any MCP client can read a scan.** `foothold serve` runs Relate's own MCP server on the store with `--read-only`, so the only tools are `read_cypher` and `get_schema`, and every write fails:
+
+```bash
+uv run foothold serve stores/acme.rl --print-config   # MCP client config (stdio)
+uv run foothold serve stores/acme.rl                  # serve over stdio
+uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
+```
+
+**Choosing a fix.** Without `--agent`, Foothold picks the verifier's best tested fix and explains it from the verifier's results. With `--agent` (needs `uv sync --extra agent` and `ANTHROPIC_API_KEY`), Claude gets the route and every tested result. It reads the graph through the read-only MCP server above, may test up to three edits of its own through the same verifier, and returns a structured decision. The verifier keeps the last word:
+
+- the recommendation must be a fix the verifier accepted, or Foothold keeps its own choice;
+- every claim must cite IDs that exist in the store (evidence, relationships, findings, intended flows, fixes); claims that cite nothing real are dropped and counted;
+- any failure (no credentials, refusal, network) falls back to the rules decision with a note.
+
+Decisions are stored on the finding (`decision_json`, `decided_by`) and the chosen fix is marked `chosen: true`.
 
 ## Inputs
 

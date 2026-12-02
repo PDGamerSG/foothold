@@ -12,7 +12,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-agent = ["anthropic>=0.40"]
+agent = [
+    "anthropic[mcp]>=2.15",
+]
 
 [project.scripts]
 foothold = "foothold.cli:main"
