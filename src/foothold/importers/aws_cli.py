@@ -5,7 +5,7 @@ is recognised from its top-level keys, so they can be given in any order:
 
     aws lambda list-functions                      > functions.json
     aws ec2 describe-instances                     > instances.json
-    aws ec2 describe-launch-templates ...          (not read: no role in the output)
+    aws ec2 describe-launch-template-versions --versions '$Default' > templates.json
     aws ssm describe-instance-information          > ssm.json
     aws glue get-dev-endpoints                     > glue.json
     aws sagemaker describe-notebook-instance ...   > notebook-*.json (one per notebook)
@@ -19,8 +19,9 @@ An ECS task runs as its task role: the override in describe-tasks, else the
 definition's taskRoleArn. A task whose definition is not in the input is left out
 with a note. enableExecuteCommand becomes exec_enabled.
 
-List commands that leave out the role (sagemaker list-notebook-instances,
-stepfunctions list-state-machines) are rejected with the describe command to run.
+List commands that leave out the role (ec2 describe-launch-templates, sagemaker
+list-notebook-instances, stepfunctions list-state-machines, codebuild list-projects)
+are rejected with the command to run instead.
 Nothing here calls AWS.
 """
 
@@ -145,10 +146,47 @@ def _state_machine(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
     return "state_machines", out
 
 
+def _launch_templates(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    # Several versions of one template may be given; the default one is used, else
+    # the newest. A new version is built from it, keeping its instance profile.
+    chosen: dict[str, dict] = {}
+    for v in doc.get("LaunchTemplateVersions") or []:
+        tid = v.get("LaunchTemplateId")
+        if not tid:
+            continue
+        held = chosen.get(tid)
+        rank = (bool(v.get("DefaultVersion")), v.get("VersionNumber") or 0)
+        if held is None or rank > (bool(held.get("DefaultVersion")), held["VersionNumber"]):
+            chosen[tid] = {**v, "VersionNumber": v.get("VersionNumber") or 0}
+    out = []
+    for tid, v in sorted(chosen.items()):
+        profile = (v.get("LaunchTemplateData") or {}).get("IamInstanceProfile") or {}
+        ref = profile.get("Arn") or profile.get("Name")
+        if not ref:
+            continue  # no instance profile: instances launched from it get no role
+        out.append(
+            {
+                "name": v.get("LaunchTemplateName") or tid,
+                "arn": f"arn:aws:ec2:{ctx['region']}:{ctx['account']}:launch-template/{tid}",
+                "instance_profile": ref,
+            }
+        )
+    return "ec2_launch_templates", out
+
+
+def _launch_template_list(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    raise AwsCliError(
+        "this is `aws ec2 describe-launch-templates`, which has no instance profile; "
+        "save `aws ec2 describe-launch-template-versions --versions '$Default'` instead"
+    )
+
+
 # Top-level key that identifies each command's output, and its reader.
 READERS: list[tuple[str, str, Callable[[dict, dict], tuple[str, list[dict]]]]] = [
     ("Functions", "lambda list-functions", _lambda),
     ("Reservations", "ec2 describe-instances", _ec2),
+    ("LaunchTemplateVersions", "ec2 describe-launch-template-versions", _launch_templates),
+    ("LaunchTemplates", "ec2 describe-launch-templates", _launch_template_list),
     ("DevEndpoints", "glue get-dev-endpoints", _glue),
     ("NotebookInstances", "sagemaker list-notebook-instances", _notebook),
     ("NotebookInstanceArn", "sagemaker describe-notebook-instance", _notebook),
