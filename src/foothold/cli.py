@@ -388,6 +388,55 @@ def cmd_view(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_terraform(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold.importers.terraform import (
+        TerraformError,
+        convert,
+        overlay,
+        overlay_functions,
+    )
+
+    try:
+        doc = json.loads(Path(args.plan).read_text())
+        result = convert(doc, args.account)
+    except (OSError, json.JSONDecodeError, TerraformError) as exc:
+        console.print(f"[red]cannot read {args.plan}:[/red] {exc}")
+        return 2
+    authz, functions = result.authz, result.functions
+    if args.over:
+        base = json.loads(Path(args.over).read_text())
+        authz = overlay(base, result)
+        res_path = Path(args.over).with_name("resources.json")
+        if res_path.exists():
+            inventory = json.loads(res_path.read_text())
+            functions = overlay_functions(inventory.get("lambda_functions") or [], result)
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(authz, indent=2) + "\n")
+    if functions:
+        inv_path = out.with_name("resources.json")
+        inventory = json.loads(inv_path.read_text()) if inv_path.exists() else {}
+        inventory["lambda_functions"] = functions
+        inv_path.write_text(json.dumps(inventory, indent=2) + "\n")
+    counts = ", ".join(
+        f"{len(authz.get(k) or [])} {label}"
+        for k, label in (
+            ("UserDetailList", "users"),
+            ("RoleDetailList", "roles"),
+            ("GroupDetailList", "groups"),
+            ("Policies", "policies"),
+        )
+    )
+    console.print(f"Wrote {out}: {counts}")
+    if result.deleted:
+        console.print(f"Removed {len(result.deleted)} deleted by the plan")
+    for note in result.notes:
+        console.print(f"[yellow]note:[/yellow] {note}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="foothold",
@@ -462,6 +511,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="effort for --agent",
     )
     fix.set_defaults(func=cmd_fix)
+
+    imp = sub.add_parser("import", help="turn another tool's output into Foothold inputs")
+    imp_sub = imp.add_subparsers(dest="source", metavar="<source>", required=True)
+    tf = imp_sub.add_parser(
+        "terraform", help="IAM from `terraform show -json` (plan or state) to aws/authz.json"
+    )
+    tf.add_argument("plan", help="JSON written by `terraform show -json`")
+    tf.add_argument("--account", required=True, help="AWS account ID the plan applies to")
+    tf.add_argument(
+        "--over",
+        help="existing authz.json to apply the plan to (the account after the change)",
+    )
+    tf.add_argument("-o", "--out", required=True, help="authz.json to write")
+    tf.set_defaults(func=cmd_import_terraform)
 
     view = sub.add_parser("view", help="write a scan as one self-contained HTML page")
     view.add_argument("store", help="Relate store written by `foothold scan`")
