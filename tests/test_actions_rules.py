@@ -153,3 +153,73 @@ def test_moving_the_job_to_a_hosted_runner_is_a_tested_fix(tmp_path):
     # Removing the machine's own access also closes the path from the machine itself,
     # so it ranks first.
     assert plan.best.candidate.template == "remove-action" and plan.best.also_closed
+
+
+CALLER = """
+    on: pull_request_target
+    permissions:
+      id-token: write
+      contents: read
+    jobs:
+      call:
+        uses: ./.github/workflows/build.yml
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+    """
+CALLEE = """
+    on:
+      workflow_call:
+        inputs:
+          ref:
+            type: string
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v4
+            with:
+              ref: ${{ inputs.ref }}
+          - run: make
+    """
+
+
+def test_reusable_workflow_runs_on_the_callers_trigger(tmp_path):
+    root = write_input(tmp_path / "in", {"pr.yml": CALLER, "build.yml": CALLEE})
+    b = build(root)
+    jobs = {j.key: j for j in b.github.jobs}
+    called = "ex/site:.github/workflows/pr.yml#call>.github/workflows/build.yml#build"
+    # The reusable workflow never runs on its own, so it is only listed under its caller.
+    assert "ex/site:.github/workflows/build.yml#build" not in jobs
+    job = jobs[called]
+    assert job.triggers == {"pull_request_target": {}} and job.id_token
+    assert job.called_by == "ex/site:.github/workflows/pr.yml#call"
+    # The caller passes the pull request head as an input; the callee checks it out.
+    [(reason, ptr)] = job.untrusted_reasons
+    assert "checks out the pull request head" in reason
+    assert ptr == "/jobs/build/steps/0"
+    edges = [e for e in b.graph.edges.values() if e.type == "CAN_RUN_CODE_IN"]
+    assert [(e.src[1], e.dst[1]) for e in edges] == [("github:anyone", called)]
+
+
+def test_reusable_workflow_permissions_are_capped_by_the_caller(tmp_path):
+    caller = CALLER.replace("id-token: write", "id-token: none")
+    callee = CALLEE.replace("    jobs:", "    permissions:\n      id-token: write\n    jobs:")
+    root = write_input(tmp_path / "in", {"pr.yml": caller, "build.yml": callee})
+    [job] = [j for j in build(root).github.jobs if j.called_by]
+    assert not job.id_token
+
+
+def test_remote_reusable_workflow_on_a_tag_is_unpinned(tmp_path):
+    wf = {
+        "ci.yml": """
+            on: push
+            jobs:
+              lint:
+                uses: other-org/workflows/.github/workflows/lint.yml@v1
+            """
+    }
+    root = write_input(tmp_path / "in", wf, visibility="private")
+    [job] = build(root).github.jobs
+    assert job.unpinned == [
+        ("other-org/workflows/.github/workflows/lint.yml@v1", "/jobs/lint/uses")
+    ]

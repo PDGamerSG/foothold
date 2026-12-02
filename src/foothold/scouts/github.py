@@ -43,6 +43,9 @@ class JobInfo:
     roles: list[tuple[str, str]] = field(default_factory=list)  # (role arn, pointer)
     unpinned: list[tuple[str, str]] = field(default_factory=list)  # (uses, pointer)
     runs_on: list[str] = field(default_factory=list)  # runner labels, lower case
+    # A job-level `uses:` of a reusable workflow in the same repo: (path, pointer, with).
+    calls: tuple[str, str, dict] | None = None
+    called_by: str | None = None  # key of the caller job, for jobs of a reusable workflow
 
 
 def _triggers(raw) -> dict:
@@ -144,10 +147,33 @@ def globs_overlap(a: str, b: str) -> bool:
     return a == b or "*" in (a, b) or fnmatch.fnmatchcase(a, b) or fnmatch.fnmatchcase(b, a)
 
 
-def _parse_workflow(repo: RepoConfig, doc: SourceDoc, wf_rel: str) -> list[JobInfo]:
+INPUT_REF = re.compile(r"\$\{\{\s*inputs\.([A-Za-z0-9_-]+)\s*\}\}")
+
+
+def _expand(text: str, inputs: dict) -> str:
+    """Replace ${{ inputs.x }} with what the caller passes, so the checks see it."""
+    if not inputs:
+        return text
+    return INPUT_REF.sub(lambda m: str(inputs.get(m.group(1), m.group(0))), text)
+
+
+def _unpinned(uses: str, repo: RepoConfig) -> bool:
+    name, ref = uses.split("@", 1)
+    owner = name.split("/", 1)[0]
+    third_party = owner not in FIRST_PARTY_OWNERS and owner != repo.full_name.split("/")[0]
+    return third_party and not SHA_RE.match(ref)
+
+
+def _parse_workflow(
+    repo: RepoConfig, doc: SourceDoc, wf_rel: str, caller: JobInfo | None = None
+) -> list[JobInfo]:
+    """Jobs of one workflow. With a caller, the workflow is a reusable one: its jobs
+    run on the caller's trigger, with at most the caller's permissions, and see the
+    caller's inputs."""
     data = doc.data or {}
-    triggers = _triggers(data.get("on"))
+    triggers = caller.triggers if caller else _triggers(data.get("on"))
     wf_perms = data.get("permissions")
+    inputs = caller.calls[2] if caller and caller.calls else {}
     jobs = []
     for job_id, job in (data.get("jobs") or {}).items():
         job = job or {}
@@ -156,28 +182,37 @@ def _parse_workflow(repo: RepoConfig, doc: SourceDoc, wf_rel: str) -> list[JobIn
         if isinstance(env, dict):
             env = env.get("name")
         perms = job.get("permissions", wf_perms)
+        if caller is None:
+            id_token = _id_token(perms)
+        else:
+            id_token = caller.id_token and (perms is None or _id_token(perms))
         info = JobInfo(
-            key=f"{repo.full_name}:{wf_rel}#{job_id}",
+            key=f"{caller.key}>{wf_rel}#{job_id}"
+            if caller
+            else f"{repo.full_name}:{wf_rel}#{job_id}",
             repo=repo,
             workflow_path=wf_rel,
             job_id=job_id,
             triggers=triggers,
             environment=str(env) if env else None,
-            id_token=_id_token(perms),
+            id_token=id_token,
             runs_on=_labels(job.get("runs-on")),
+            called_by=caller.key if caller else None,
         )
+        call = str(job.get("uses") or "")
+        if call.startswith("./") and call.endswith((".yml", ".yaml")):
+            info.calls = (call[2:], jptr + "/uses", dict(job.get("with") or {}))
+        elif "@" in call and _unpinned(call, repo):
+            # A reusable workflow from another repo, pinned to a tag its owner can move.
+            info.unpinned.append((call, jptr + "/uses"))
         untrusted_trigger = bool(set(triggers) & UNTRUSTED_TRIGGERS)
         for i, step in enumerate(job.get("steps") or []):
             sptr = f"{jptr}/steps/{i}"
             uses = str(step.get("uses") or "")
-            with_ = step.get("with") or {}
+            with_ = {k: _expand(str(v), inputs) for k, v in (step.get("with") or {}).items()}
             if uses and not uses.startswith(("./", "docker://")) and "@" in uses:
-                name, ref = uses.split("@", 1)
-                owner = name.split("/", 1)[0]
-                third_party = (
-                    owner not in FIRST_PARTY_OWNERS and owner != repo.full_name.split("/")[0]
-                )
-                if third_party and not SHA_RE.match(ref):
+                name = uses.split("@", 1)[0]
+                if _unpinned(uses, repo):
                     info.unpinned.append((uses, sptr + "/uses"))
                 if name == "actions/checkout" and untrusted_trigger:
                     ref_val = str(with_.get("ref") or "")
@@ -187,7 +222,7 @@ def _parse_workflow(repo: RepoConfig, doc: SourceDoc, wf_rel: str) -> list[JobIn
                         )
                 if name == OIDC_ACTION and with_.get("role-to-assume"):
                     info.roles.append((str(with_["role-to-assume"]), sptr + "/with/role-to-assume"))
-            run = str(step.get("run") or "")
+            run = _expand(str(step.get("run") or ""), inputs)
             # Under plain `pull_request`, fork code already runs with a read-only token
             # and no OIDC token, so an injected expression adds nothing for an outsider.
             if untrusted_trigger:
@@ -214,12 +249,40 @@ def load_jobs(cfg: Config) -> GithubLayer:
         if not wf_dir.is_dir():
             layer.notes.append(f"{repo.full_name}: no workflows found at {repo.path}")
             continue
+        jobs: list[JobInfo] = []
         for path in sorted(list(wf_dir.glob("*.yml")) + list(wf_dir.glob("*.yaml"))):
             doc = load(path, cfg.root)
             wf_rel = path.relative_to(cfg.root / repo.path).as_posix()
             layer.docs[f"{repo.full_name}:{wf_rel}"] = doc
-            layer.jobs.extend(_parse_workflow(repo, doc, wf_rel))
+            jobs.extend(_parse_workflow(repo, doc, wf_rel))
+        layer.jobs.extend(_with_calls(repo, jobs, layer))
     return layer
+
+
+MAX_CALL_DEPTH = 4
+
+
+def _with_calls(repo: RepoConfig, jobs: list[JobInfo], layer: GithubLayer) -> list[JobInfo]:
+    """Add each reusable workflow's jobs once per caller, in the caller's context. A
+    workflow that only runs on workflow_call and has a caller here is not listed on
+    its own: it never runs on its own."""
+    called = {j.calls[0] for j in jobs if j.calls}
+    out = [
+        j for j in jobs if not (j.workflow_path in called and set(j.triggers) == {"workflow_call"})
+    ]
+    frontier = [j for j in out if j.calls]
+    for _ in range(MAX_CALL_DEPTH):
+        nxt = []
+        for caller in frontier:
+            doc = layer.docs.get(f"{repo.full_name}:{caller.calls[0]}")
+            if doc is None:
+                layer.notes.append(f"{caller.key} calls {caller.calls[0]}, which is not there")
+                continue
+            callee = _parse_workflow(repo, doc, caller.calls[0], caller)
+            out.extend(callee)
+            nxt.extend(j for j in callee if j.calls)
+        frontier = nxt
+    return out
 
 
 def _ev(doc: SourceDoc, ptr: str, text: str) -> Evidence:
@@ -252,6 +315,7 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
             environment=job.environment or "",
             id_token=job.id_token,
             runs_untrusted_code=bool(job.untrusted_reasons),
+            called_by=job.called_by,
         )
         graph.add_edge(
             "HAS_JOB", wf_ref, job_ref, evidence=[_ev(doc, pointer("jobs", job.job_id), job.key)]
