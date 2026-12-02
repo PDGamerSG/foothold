@@ -73,3 +73,110 @@ def test_instance_profiles_resolve_to_their_role(tmp_path):
     assert role_arn == arn("role", "app")
     assert layer.account.instance_profiles[arn("instance-profile", "app-profile")][0] == role_arn
     assert ev.file == "aws/authz.json" and ev.pointer.endswith("/InstanceProfileList/0") and ev.line
+
+
+INSTANCE = f"arn:aws:ec2:us-east-1:{ACCT}:instance/i-0abc"
+
+
+def analysis(tmp_path, actions, resources):
+    users = [user("dev", actions)]
+    roles = [role("app", ADMIN, profile="app-profile")]
+    layer = write(tmp_path, users, roles, resources)
+    result = layer.analyzer.run()
+    found = {
+        (e.technique.id, e.target): e for e in result.escalations if e.source == arn("user", "dev")
+    }
+    return layer, result, found
+
+
+def test_ec2_instance_role_comes_from_its_instance_profile(tmp_path):
+    actions = ["ec2:ModifyInstanceAttribute", "ec2:StopInstances", "ec2:StartInstances"]
+    inv = {"ec2_instances": [{"arn": INSTANCE, "name": "web", "instance_profile": "app-profile"}]}
+    _, _, found = analysis(tmp_path, actions, inv)
+    esc = found[("ec2-002", arn("role", "app"))]
+    assert esc.verdict == "reachable"
+    assert "instance web, which runs as app" in esc.detail
+    files = {(ev.file, ev.pointer) for ev in esc.evidence}
+    assert ("aws/resources.json", "/ec2_instances/0/instance_profile") in files
+    assert any(f == "aws/authz.json" and p.endswith("/InstanceProfileList/0") for f, p in files)
+
+
+def test_ssm_needs_a_registered_agent(tmp_path):
+    item = {"arn": INSTANCE, "name": "web", "role": arn("role", "app")}
+    _, _, found = analysis(tmp_path, ["ssm:SendCommand"], {"ec2_instances": [item]})
+    esc = found[("ssm-002", arn("role", "app"))]
+    assert esc.verdict == "unknown" and "SSM agent" in esc.detail
+
+    _, _, found = analysis(
+        tmp_path, ["ssm:SendCommand"], {"ec2_instances": [{**item, "ssm_managed": True}]}
+    )
+    assert found[("ssm-002", arn("role", "app"))].verdict == "reachable"
+
+    _, _, found = analysis(
+        tmp_path, ["ssm:SendCommand"], {"ec2_instances": [{**item, "ssm_managed": False}]}
+    )
+    assert ("ssm-002", arn("role", "app")) not in found
+
+
+def test_missing_kind_is_not_checked_but_an_empty_one_is(tmp_path):
+    _, result, _ = analysis(tmp_path, ["glue:UpdateDevEndpoint"], {"lambda_functions": []})
+    assert result.unsupported["glue-002"] == "needs 'glue_dev_endpoints' in aws/resources.json"
+    assert "lambda-003" not in result.unsupported
+
+    _, result, found = analysis(tmp_path, ["glue:UpdateDevEndpoint"], {"glue_dev_endpoints": []})
+    assert "glue-002" not in result.unsupported and not found
+
+
+def test_each_kind_reaches_its_role(tmp_path):
+    cases = {
+        "glue-002": ("glue_dev_endpoints", f"arn:aws:glue:us-east-1:{ACCT}:devEndpoint/dev"),
+        "sagemaker-004": (
+            "sagemaker_notebooks",
+            f"arn:aws:sagemaker:us-east-1:{ACCT}:notebook-instance/nb",
+        ),
+        "cloudformation-002": (
+            "cloudformation_stacks",
+            f"arn:aws:cloudformation:us-east-1:{ACCT}:stack/app/1",
+        ),
+        "codebuild-002": ("codebuild_projects", f"arn:aws:codebuild:us-east-1:{ACCT}:project/b"),
+        "stepfunctions-002": (
+            "state_machines",
+            f"arn:aws:states:us-east-1:{ACCT}:stateMachine:sm",
+        ),
+        "ec2-005": ("ec2_launch_templates", f"arn:aws:ec2:us-east-1:{ACCT}:launch-template/lt-1"),
+    }
+    from foothold.iam.rules import catalog
+
+    required = {t.id: list(t.required) for t in catalog()}
+    for tid, (key, res) in cases.items():
+        inv = {key: [{"arn": res, "role": arn("role", "app")}]}
+        _, result, found = analysis(tmp_path, required[tid], inv)
+        assert tid not in result.unsupported, tid
+        assert found[(tid, arn("role", "app"))].verdict == "reachable", tid
+
+
+def test_resources_run_as_their_role_in_the_graph(tmp_path):
+    from foothold.model import Graph
+
+    write(
+        tmp_path,
+        [],
+        [role("app", ADMIN, profile="app-profile")],
+        {"ec2_instances": [{"arn": INSTANCE, "name": "web", "instance_profile": "app-profile"}]},
+    )
+    graph = Graph()
+    aws.scout(load_config(tmp_path), graph)
+    node = graph.node("Resource", INSTANCE)
+    assert node is not None and node.props["service"] == "ec2"
+    runs = [e for e in graph.edges.values() if e.type == "RUNS_AS"]
+    assert [e.dst for e in runs] == [("Principal", arn("role", "app"))]
+
+
+def test_unknown_instance_profile_is_a_note(tmp_path):
+    layer = write(
+        tmp_path,
+        [],
+        [role("app", ADMIN)],
+        {"ec2_instances": [{"arn": INSTANCE, "name": "web", "instance_profile": "gone"}]},
+    )
+    assert any("instance profile gone, not in authz.json" in n for n in layer.notes)

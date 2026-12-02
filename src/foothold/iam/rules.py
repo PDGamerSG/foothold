@@ -14,6 +14,7 @@ from functools import cache
 from importlib import resources
 
 from foothold.iam.account import Account, IamPrincipal
+from foothold.iam.inventory import CONDITIONS, Inventory, kind_for
 from foothold.iam.policy import ANY_RESOURCE, Decision, evaluate_with_boundary, is_full_admin
 from foothold.iam.trust import trust_allows
 from foothold.model import Evidence, Verdict, combine_verdicts
@@ -125,9 +126,9 @@ def admin_key(account_id: str) -> str:
 
 
 class Analyzer:
-    def __init__(self, account: Account, functions: list[dict] | None = None) -> None:
+    def __init__(self, account: Account, inventory: Inventory | None = None) -> None:
         self.account = account
-        self.functions = functions or []
+        self.inventory = inventory or Inventory()
         self._cache: dict[tuple, Decision] = {}
 
     # ---- primitive checks -------------------------------------------------
@@ -300,26 +301,35 @@ class Analyzer:
         return out
 
     def _existing_passrole(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
-        if t.prefix != "lambda":
-            raise _Unsupported(f"needs a '{t.prefix}' resource inventory")
+        kind = kind_for(t.id)
+        if kind is None:
+            raise _Unsupported(f"no resource inventory for '{t.prefix}'")
+        if not self.inventory.has(kind):
+            raise _Unsupported(f"needs '{kind.key}' in aws/resources.json")
+        condition = CONDITIONS.get(t.id)
         out = []
-        for fn in self.functions:
-            role_arn = fn.get("role")
-            if not role_arn or role_arn == p.arn or role_arn not in self.account.principals:
+        for item in self.inventory.of(kind):
+            if not item.role or item.role == p.arn or item.role not in self.account.principals:
+                continue
+            fact = item.facts.get(condition[0]) if condition else True
+            if fact is False:
                 continue
             verdicts: list[Verdict] = []
             ev: list[Evidence] = []
-            ok = True
             for action in t.required:
-                d = self.allowed(p, action, fn["arn"])
+                d = self.allowed(p, action, item.arn)
                 if d.verdict == "unreachable":
-                    ok = False
                     break
                 verdicts.append(d.verdict)
                 ev.extend(d.evidence())
-            if ok:
-                detail = f"{', '.join(t.required)} on {fn['arn']}, which runs as {role_arn}"
-                out.append(Escalation(p.arn, role_arn, t, combine_verdicts(*verdicts), ev, detail))
+            else:
+                detail = f"{', '.join(t.required)} on {kind.noun} {item.name}, which runs as "
+                detail += self.account.principals[item.role].name
+                if fact is None:
+                    verdicts.append("unknown")
+                    detail += f"; not known whether {condition[1]}"
+                verdict = combine_verdicts(*verdicts)
+                out.append(Escalation(p.arn, item.role, t, verdict, ev + item.evidence, detail))
         return out
 
     # ---- driver -------------------------------------------------------------
