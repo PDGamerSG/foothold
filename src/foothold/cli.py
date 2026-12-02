@@ -164,7 +164,10 @@ def cmd_diff(args: argparse.Namespace) -> int:
             return 2
     d = diff_findings(base, head, base_flows, head_flows)
     if args.json:
-        print(json.dumps(asdict(d), indent=2))
+        out = asdict(d)
+        out["regressions"] = [c.id for c in d.regressions]
+        out["broken_flows"] = [f.id for f in d.broken_flows]
+        print(json.dumps(out, indent=2))
     elif args.markdown:
         print(to_markdown(d), end="")
     else:

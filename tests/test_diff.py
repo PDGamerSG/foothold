@@ -67,3 +67,5 @@ def test_cli_diff_fails_on_broken_flow(acme, tmp_path, capsys):
     data = json.loads(capsys.readouterr().out)
     assert {c["id"] for c in data["closed"]} == {"F-5d572c", "F-66d765"}
     assert [f["id"] for f in data["flows"]] == ["deploy-api"]
+    assert data["broken_flows"] == ["deploy-api"]
+    assert data["regressions"] == []
