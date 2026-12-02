@@ -84,6 +84,20 @@ def test_launch_template_list_names_the_versions_command():
         collect([("lt.json", doc)], ACCT)
 
 
+def test_buckets_and_secrets_take_tags_from_get_resources():
+    out = collect(files("tags.json", "buckets.json", "secrets.json"), ACCT)
+    assert out.inventory["s3_buckets"] == [
+        {"arn": "arn:aws:s3:::acme-prod-customer-data", "tags": {"data-class": "restricted"}},
+        {"arn": "arn:aws:s3:::acme-web-previews"},
+    ]
+    prod, dev = out.inventory["secrets"]
+    assert prod["tags"] == {"env": "prod", "owner": "payments"}
+    assert "tags" not in dev
+    # get-resources names a bucket list-buckets did not: it is not added.
+    assert all("old-logs" not in b["arn"] for b in out.inventory["s3_buckets"])
+    assert out.read[1] == "buckets.json: s3api list-buckets, 2 buckets"
+
+
 def test_list_output_without_roles_names_the_describe_command():
     doc = {"NotebookInstances": [{"NotebookInstanceName": "nb", "NotebookInstanceArn": "a"}]}
     with pytest.raises(AwsCliError, match=r"notebooks.json: .*describe-notebook-instance"):
