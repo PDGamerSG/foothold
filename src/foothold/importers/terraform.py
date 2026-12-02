@@ -19,6 +19,50 @@ from typing import Any
 
 IAM_KINDS = {"aws_iam_user": "user", "aws_iam_role": "role", "aws_iam_group": "group"}
 
+# Resources that run as a role: type -> (resources.json key, name attribute, role
+# attribute, ARN when the plan does not know it yet). See foothold/iam/inventory.py.
+PENDING = "pending"
+SERVICE_RESOURCES = {
+    "aws_lambda_function": (
+        "lambda_functions",
+        "function_name",
+        "role",
+        "arn:aws:lambda:{region}:{account}:function:{name}",
+    ),
+    "aws_glue_dev_endpoint": (
+        "glue_dev_endpoints",
+        "name",
+        "role_arn",
+        "arn:aws:glue:{region}:{account}:devEndpoint/{name}",
+    ),
+    "aws_sagemaker_notebook_instance": (
+        "sagemaker_notebooks",
+        "name",
+        "role_arn",
+        "arn:aws:sagemaker:{region}:{account}:notebook-instance/{lower}",
+    ),
+    "aws_cloudformation_stack": (
+        "cloudformation_stacks",
+        "name",
+        "iam_role_arn",
+        "arn:aws:cloudformation:{region}:{account}:stack/{name}/" + PENDING,
+    ),
+    "aws_codebuild_project": (
+        "codebuild_projects",
+        "name",
+        "service_role",
+        "arn:aws:codebuild:{region}:{account}:project/{name}",
+    ),
+    "aws_sfn_state_machine": (
+        "state_machines",
+        "name",
+        "role_arn",
+        "arn:aws:states:{region}:{account}:stateMachine:{name}",
+    ),
+}
+# A CloudFormation stack without a service role runs with the caller's permissions.
+ROLE_OPTIONAL = {"aws_cloudformation_stack"}
+
 
 class TerraformError(ValueError):
     pass
@@ -38,7 +82,7 @@ class Resource:
 @dataclass
 class Result:
     authz: dict
-    functions: list[dict]
+    inventory: dict[str, list[dict]]  # resources.json kinds the plan has resources of
     deleted: list[str] = field(default_factory=list)  # ARNs removed by the plan
     notes: list[str] = field(default_factory=list)
 
@@ -332,22 +376,24 @@ def convert(doc: dict, account_id: str) -> Result:
             entry["PermissionsBoundary"] = {"PermissionsBoundaryArn": boundary}
         roles.append(entry)
 
-    functions = []
-    for res in plan.of_type("aws_lambda_function"):
-        name = plan.get(res, "function_name")
-        role = plan.get(res, "role")
+    profiles: dict[str, list[dict]] = {}
+    for res in plan.of_type("aws_iam_instance_profile"):
+        name, role = plan.get(res, "name"), plan.get(res, "role")
         if not name or not role:
-            notes.append(f"{res.address}: function name or role is not known until apply")
+            notes.append(f"{res.address}: name or role is not known until apply; left out")
             continue
-        region = res.values.get("region") or "us-east-1"
-        functions.append(
+        path = res.values.get("path") or "/"
+        profiles.setdefault(role, []).append(
             {
-                "name": name,
-                "arn": res.values.get("arn")
-                or f"arn:aws:lambda:{region}:{account_id}:function:{name}",
-                "role": role,
+                "InstanceProfileName": name,
+                "Arn": res.values.get("arn")
+                or f"arn:aws:iam::{account_id}:instance-profile{path}{name}",
+                "Path": path,
             }
         )
+    for role in roles:
+        if role["RoleName"] in profiles:
+            role["InstanceProfileList"] = profiles[role["RoleName"]]
 
     deleted = []
     for address in plan.deleted_addresses:
@@ -361,7 +407,62 @@ def convert(doc: dict, account_id: str) -> Result:
         "RoleDetailList": roles,
         "Policies": policies,
     }
-    return Result(authz, functions, deleted, notes)
+    return Result(authz, _inventory(plan, notes), deleted, notes)
+
+
+def _pending_id(res: Resource) -> str:
+    return PENDING + "-" + "".join(c if c.isalnum() else "-" for c in res.address).strip("-")
+
+
+def _inventory(plan: Plan, notes: list[str]) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    account = plan.account_id
+    for rtype, (key, name_attr, role_attr, arn_format) in SERVICE_RESOURCES.items():
+        for res in plan.of_type(rtype):
+            name, role = plan.get(res, name_attr), plan.get(res, role_attr)
+            if not role and rtype in ROLE_OPTIONAL and name:
+                continue
+            if not name or not role:
+                notes.append(f"{res.address}: name or role is not known until apply; left out")
+                continue
+            region = res.values.get("region") or "us-east-1"
+            arn = res.values.get("arn") or arn_format.format(
+                region=region, account=account, name=name, lower=name.lower()
+            )
+            out.setdefault(key, []).append(
+                {"name": name, "arn": arn, "role": role, "terraform_address": res.address}
+            )
+
+    def profile_of(res: Resource, value) -> str | None:
+        if isinstance(value, list):  # launch templates: a block with name or arn
+            value = (value[0] or {}) if value else {}
+        if isinstance(value, dict):
+            return value.get("name") or value.get("arn")
+        return value or plan.get(res, "iam_instance_profile")
+
+    for rtype, key, kind in (
+        ("aws_instance", "ec2_instances", "instance/i-"),
+        ("aws_launch_template", "ec2_launch_templates", "launch-template/lt-"),
+    ):
+        for res in plan.of_type(rtype):
+            profile = profile_of(res, res.values.get("iam_instance_profile"))
+            if not profile:
+                continue  # no instance profile: nothing to act as
+            region = res.values.get("region") or "us-east-1"
+            arn = res.values.get("arn")
+            if not arn:
+                arn = f"arn:aws:ec2:{region}:{account}:{kind}{_pending_id(res)}"
+                notes.append(f"{res.address}: ID is not known until apply; using {arn}")
+            name = (res.values.get("tags") or {}).get("Name") or res.values.get("name") or res.name
+            out.setdefault(key, []).append(
+                {
+                    "name": name,
+                    "arn": arn,
+                    "instance_profile": profile,
+                    "terraform_address": res.address,
+                }
+            )
+    return out
 
 
 _KEYS = {
@@ -383,6 +484,15 @@ def overlay(base: dict, planned: Result) -> dict:
     return out
 
 
-def overlay_functions(base: list[dict], planned: Result) -> list[dict]:
-    names = {f["arn"] for f in planned.functions} | set(planned.deleted)
-    return [f for f in base if f.get("arn") not in names] + planned.functions
+def overlay_inventory(base: dict, planned: Result) -> dict:
+    """The base resources.json with the plan applied, kind by kind. Keys the plan
+    does not touch, such as s3_buckets, are kept as they are."""
+    out = dict(base)
+    gone = set(planned.deleted)
+    for key in set(planned.inventory) | {k for k, v in base.items() if isinstance(v, list)}:
+        new = planned.inventory.get(key, [])
+        replaced = {item["arn"] for item in new} | gone
+        kept = [i for i in base.get(key) or [] if i.get("arn") not in replaced]
+        if key in planned.inventory or len(kept) != len(base.get(key) or []):
+            out[key] = kept + new
+    return out

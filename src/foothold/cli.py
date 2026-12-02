@@ -395,7 +395,7 @@ def cmd_import_terraform(args: argparse.Namespace) -> int:
         TerraformError,
         convert,
         overlay,
-        overlay_functions,
+        overlay_inventory,
     )
 
     try:
@@ -404,22 +404,21 @@ def cmd_import_terraform(args: argparse.Namespace) -> int:
     except (OSError, json.JSONDecodeError, TerraformError) as exc:
         console.print(f"[red]cannot read {args.plan}:[/red] {exc}")
         return 2
-    authz, functions = result.authz, result.functions
+    authz, inventory = result.authz, dict(result.inventory)
     if args.over:
         base = json.loads(Path(args.over).read_text())
         authz = overlay(base, result)
         res_path = Path(args.over).with_name("resources.json")
         if res_path.exists():
-            inventory = json.loads(res_path.read_text())
-            functions = overlay_functions(inventory.get("lambda_functions") or [], result)
+            inventory = overlay_inventory(json.loads(res_path.read_text()), result)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(authz, indent=2) + "\n")
-    if functions:
+    if inventory:
         inv_path = out.with_name("resources.json")
-        inventory = json.loads(inv_path.read_text()) if inv_path.exists() else {}
-        inventory["lambda_functions"] = functions
-        inv_path.write_text(json.dumps(inventory, indent=2) + "\n")
+        current = json.loads(inv_path.read_text()) if inv_path.exists() else {}
+        current.update(inventory)
+        inv_path.write_text(json.dumps(current, indent=2) + "\n")
     counts = ", ".join(
         f"{len(authz.get(k) or [])} {label}"
         for k, label in (

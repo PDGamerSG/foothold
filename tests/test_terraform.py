@@ -44,11 +44,12 @@ def test_inline_policies_groups_and_modules():
 
 def test_lambda_role_and_unknowns_are_reported():
     result = convert(PLAN, ACCT)
-    assert result.functions == [
+    assert result.inventory["lambda_functions"] == [
         {
             "name": "worker",
             "arn": f"arn:aws:lambda:us-east-1:{ACCT}:function:worker",
             "role": arn("role", "lambda-admin"),
+            "terraform_address": "aws_lambda_function.fn",
         }
     ]
     assert "pending" not in by(result.authz["Policies"], "PolicyName")
@@ -78,13 +79,51 @@ def test_converted_plan_scans_to_an_escalation(tmp_path):
     (tmp_path / "aws").mkdir()
     (tmp_path / "foothold.yml").write_text(f'org: tf\naws_account: "{ACCT}"\n')
     (tmp_path / "aws" / "authz.json").write_text(json.dumps(result.authz))
-    (tmp_path / "aws" / "resources.json").write_text(
-        json.dumps({"lambda_functions": result.functions})
-    )
+    (tmp_path / "aws" / "resources.json").write_text(json.dumps(result.inventory))
     layer = aws.load(load_config(tmp_path))
     edges = {(e.source, e.technique.id, e.target) for e in layer.analyzer.run().escalations}
     assert (arn("role", "deploy"), "lambda-001", arn("role", "lambda-admin")) in edges
     assert (arn("user", "dev"), "sts-001", arn("role", "deploy")) in edges
+
+
+def test_instances_and_service_resources_name_their_role():
+    result = convert(PLAN, ACCT)
+    roles = by(result.authz["RoleDetailList"], "RoleName")
+    assert roles["web"]["InstanceProfileList"] == [
+        {
+            "InstanceProfileName": "web-profile",
+            "Arn": f"arn:aws:iam::{ACCT}:instance-profile/web-profile",
+            "Path": "/",
+        }
+    ]
+    [web] = result.inventory["ec2_instances"]
+    assert web["name"] == "web" and web["instance_profile"] == "web-profile"
+    assert web["arn"] == f"arn:aws:ec2:us-east-1:{ACCT}:instance/i-pending-aws-instance-web"
+    assert any("aws_instance.web: ID is not known until apply" in n for n in result.notes)
+    [etl] = result.inventory["glue_dev_endpoints"]
+    assert etl["role"] == arn("role", "web")
+    assert etl["arn"] == f"arn:aws:glue:us-east-1:{ACCT}:devEndpoint/etl"
+    # A stack with no service role runs with the caller's permissions: nothing to act as.
+    assert "cloudformation_stacks" not in result.inventory
+
+
+def test_overlay_inventory_replaces_by_arn_and_keeps_other_kinds():
+    from foothold.importers.terraform import overlay_inventory
+
+    fn = f"arn:aws:lambda:us-east-1:{ACCT}:function:worker"
+    base = {
+        "lambda_functions": [
+            {"arn": fn, "role": arn("role", "old")},
+            {"arn": fn + "-2", "role": arn("role", "kept")},
+        ],
+        "ec2_instances": [{"arn": "arn:aws:ec2:us-east-1:1:instance/i-1", "role": "r"}],
+        "s3_buckets": [{"arn": "arn:aws:s3:::b"}],
+    }
+    merged = overlay_inventory(base, convert(PLAN, ACCT))
+    fns = {f["arn"]: f["role"] for f in merged["lambda_functions"]}
+    assert fns == {fn: arn("role", "lambda-admin"), fn + "-2": arn("role", "kept")}
+    assert len(merged["ec2_instances"]) == 2
+    assert merged["s3_buckets"] == base["s3_buckets"]
 
 
 def test_rejects_other_json():
