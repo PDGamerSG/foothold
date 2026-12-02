@@ -304,6 +304,7 @@ def oidc_verdict(
     evidence: list[Evidence] = []
     for sub in subs:
         claims = {
+            **aws.analyzer.time_context,
             f"{GITHUB_OIDC_HOST}:sub": sub,
             f"{GITHUB_OIDC_HOST}:aud": "sts.amazonaws.com",
         }

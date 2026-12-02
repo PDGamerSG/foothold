@@ -224,6 +224,9 @@ def _compare_condition(
         return "unknown"
     present = {k.lower(): v for k, v in ctx.items()}
     if key not in present:
+        if key != "aws:tokenissuetime":
+            return "unknown"  # AWS always sets the time; this caller did not model it
+        # aws:TokenIssueTime is absent for long-term credentials.
         if if_exists:
             return "true"
         return "true" if kind == "neq" else "false"

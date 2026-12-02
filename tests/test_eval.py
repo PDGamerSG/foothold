@@ -272,10 +272,11 @@ def test_iam_vulnerable_scores(tmp_path):
     outcomes = {s.id: s.outcome for s in report.scenarios}
     assert len(outcomes) == 40
     default = report.counts(module=False)
-    assert default[("escalates", "found")] == 26
+    assert default[("escalates", "found")] == 27
     assert default[("none", "false-alarm")] == 0
     assert outcomes["privesc2"] == "missed"
-    assert outcomes["fn3"] == "unknown" and outcomes["fp5"] == "unknown"
+    # aws:TokenIssueTime after 2020 holds for a fresh role session; before 2020 cannot.
+    assert outcomes["fn3"] == "found" and outcomes["fp5"] == "clean"
     assert outcomes["privesc-assumerole"] == "found"
     assert outcomes["privesc17"] == "found"
     optional = report.counts(module=True)
