@@ -103,24 +103,45 @@ tr:last-child td { border-bottom: 0; }
 .muted { color: var(--muted); }
 .empty { color: var(--muted); padding: 24px 0; }
 :focus-visible { outline: 2px solid var(--cloud); outline-offset: 2px; }
+.top a.tab { color: var(--muted); font-size: 14px; text-decoration: none; border-bottom: 2px solid transparent; padding-bottom: 2px; }
+.top a.tab:hover { color: var(--ink); }
+.top a.tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.filters { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.filters input, .filters select { font: inherit; font-size: 14px; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; width: 100%; }
+.filters input:focus, .filters select:focus { border-color: var(--muted); outline: none; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { flex: 1; font: inherit; font-size: 13px; padding: 5px 0; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--soft); color: var(--ink); font-weight: 600; }
+.count { color: var(--muted); font-size: 12px; }
+.matrix { overflow: auto; }
+.matrix table { width: auto; min-width: 100%; }
+.matrix th.jewel { text-transform: none; letter-spacing: 0; font-size: 13px; color: var(--ink); vertical-align: bottom; max-width: 180px; }
+.matrix td.cell { text-align: center; white-space: nowrap; }
+.matrix td.cell a { text-decoration: none; }
+.matrix td.cell a .v { display: inline-block; min-width: 72px; }
+.matrix td.cell a:hover .v { outline: 1px solid currentColor; }
+.matrix td.none { color: var(--line); text-align: center; }
+.matrix .who { font-weight: 600; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><span class="brand">Foothold</span><span class="meta" id="meta"></span></div>
+    <div class="top"><span class="brand">Foothold</span><a class="tab" id="tab-paths" href="#">Paths</a><a class="tab" id="tab-overview" href="#overview">Overview</a><span class="meta" id="meta"></span></div>
     <div class="stats" id="stats"></div>
   </div>
 </header>
 <main class="wrap">
-  <nav aria-label="Attack paths"><h2>Attack paths</h2><ul class="list" id="list"></ul></nav>
+  <nav aria-label="Attack paths"><h2>Attack paths</h2><div class="filters" id="filters"></div><ul class="list" id="list"></ul></nav>
   <div id="detail"></div>
 </main>
 <script id="data" type="application/json">/*__DATA__*/null</script>
 <script>
 "use strict";
 const DATA = JSON.parse(document.getElementById("data").textContent);
-const KIND = { Identity: "Developer identity", Credential: "Credential", Job: "GitHub Actions job", Principal: "AWS principal", Resource: "Crown jewel" };
+const KIND = { Identity: "Identity", Credential: "Credential", Job: "GitHub Actions job", Principal: "AWS principal", Resource: "Crown jewel" };
+const STATE = { q: "", verdict: "all", jewel: "all" };
 
 function el(tag, attrs, ...kids) {
   const n = document.createElement(tag);
@@ -150,8 +171,10 @@ function evidenceList(keys) {
 
 function header() {
   const s = DATA.scan;
+  const when = t => t.replace("T", " ").replace("+00:00", " UTC").replace("Z", " UTC");
+  const asOf = s.as_of && !s.scanned_at?.startsWith(s.as_of.slice(0, 16)) ? "policies as of " + when(s.as_of) : null;
   document.getElementById("meta").append(
-    [s.input && "input " + s.input, s.scanned_at && "scanned " + s.scanned_at.replace("T", " ").replace("+00:00", " UTC"), s.foothold_version && "foothold " + s.foothold_version]
+    [s.input && "input " + s.input, s.scanned_at && "scanned " + when(s.scanned_at), asOf, s.foothold_version && "foothold " + s.foothold_version]
       .filter(Boolean).join("  ·  "));
   const f = DATA.findings;
   const fixed = f.filter(x => x.fixes.some(y => y.best && y.status === "accepted")).length;
@@ -165,14 +188,71 @@ function header() {
     stat(holding + " of " + DATA.flows.length, "intended flows hold"));
 }
 
+function matches(f) {
+  if (STATE.verdict !== "all" && f.verdict !== STATE.verdict) return false;
+  if (STATE.jewel !== "all" && f.jewel.key !== STATE.jewel) return false;
+  const q = STATE.q.trim().toLowerCase();
+  if (!q) return true;
+  const hay = [f.id, f.foothold.name, f.jewel.name, ...f.hops.map(h => short(h.dst)), ...f.hops.map(h => h.technique || "")];
+  return hay.some(x => String(x).toLowerCase().includes(q));
+}
+
+function filters() {
+  const box = document.getElementById("filters");
+  if (DATA.findings.length < 2) return;
+  const search = el("input", { type: "search", placeholder: "Filter by name, ID or technique", "aria-label": "Filter attack paths",
+    oninput: e => { STATE.q = e.target.value; nav(current()); } });
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "Verdict" });
+  const counts = v => DATA.findings.filter(f => v === "all" || f.verdict === v).length;
+  for (const v of ["all", "reachable", "unknown"]) {
+    if (v !== "all" && !counts(v)) continue;
+    seg.append(el("button", { type: "button", "aria-pressed": String(STATE.verdict === v), onclick: e => {
+      STATE.verdict = v;
+      for (const b of seg.children) b.setAttribute("aria-pressed", String(b === e.currentTarget));
+      nav(current());
+    } }, v + " " + counts(v)));
+  }
+  const jewels = [...new Map(DATA.findings.map(f => [f.jewel.key, f.jewel.name])).entries()];
+  const pick = el("select", { "aria-label": "Crown jewel", onchange: e => { STATE.jewel = e.target.value; nav(current()); } },
+    el("option", { value: "all" }, "Every crown jewel"), jewels.map(([k, n]) => el("option", { value: k }, n)));
+  box.append(...[search, seg.children.length > 2 ? seg : null, jewels.length > 1 ? pick : null,
+    el("div", { class: "count", id: "count" })].filter(Boolean));
+}
+
+function current() {
+  return decodeURIComponent(location.hash.slice(1));
+}
+
 function nav(current) {
   const list = document.getElementById("list");
-  list.replaceChildren(...DATA.findings.map(f => el("li", {},
+  const shown = DATA.findings.filter(matches);
+  const count = document.getElementById("count");
+  if (count) count.textContent = shown.length === DATA.findings.length ? "" : "showing " + shown.length + " of " + DATA.findings.length;
+  list.replaceChildren(...shown.map(f => el("li", {},
     el("button", { class: "item", type: "button", "aria-current": f.id === current ? "true" : "false", onclick: () => { location.hash = f.id; } },
       el("div", { class: "head" }, el("span", { class: "who" }, f.foothold.name), el("span", { class: "id" }, f.id)),
       el("div", { class: "to" }, "reaches " + f.jewel.name),
       el("div", { class: "row" }, verdict(f.verdict), layerStrip(f.layers))))));
   if (!DATA.findings.length) list.append(el("li", { class: "empty" }, "No path from any foothold reaches a crown jewel."));
+  else if (!shown.length) list.append(el("li", { class: "empty" }, "No path matches the filter."));
+}
+
+function overview() {
+  const footholds = [...new Map(DATA.findings.map(f => [f.foothold.key, f.foothold.name])).entries()];
+  const jewels = [...new Map(DATA.findings.map(f => [f.jewel.key, f.jewel.name])).entries()];
+  if (!footholds.length) return el("section", { class: "card" }, el("h2", {}, "Overview"), el("p", { class: "empty" }, "No path from any foothold reaches a crown jewel."));
+  const cell = (fk, jk) => {
+    const f = DATA.findings.find(x => x.foothold.key === fk && x.jewel.key === jk);
+    if (!f) return el("td", { class: "none", title: "no path" }, "·");
+    return el("td", { class: "cell" }, el("a", { href: "#" + f.id, title: f.id + ": " + plural(f.hops.length, "hop") }, verdict(f.verdict)));
+  };
+  return el("section", { class: "card" },
+    el("h2", {}, "Who reaches what"),
+    el("p", { class: "muted", style: "margin:0 0 12px" }, "Each row is a foothold, each column a crown jewel. Open a cell for the route, its evidence and its fix."),
+    el("div", { class: "matrix" }, el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, "Foothold"), jewels.map(([, n]) => el("th", { class: "jewel" }, n)))),
+      el("tbody", {}, footholds.map(([fk, fn]) => el("tr", {},
+        el("td", { class: "who" }, fn), jewels.map(([jk]) => cell(fk, jk))))))));
 }
 
 function route(f) {
@@ -252,10 +332,18 @@ function flows() {
 }
 
 function show() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  const f = DATA.findings.find(x => x.id === id) || DATA.findings[0];
-  nav(f && f.id);
+  const id = current();
   const detail = document.getElementById("detail");
+  const onOverview = id === "overview";
+  document.getElementById("tab-overview").setAttribute("aria-current", onOverview ? "page" : "false");
+  document.getElementById("tab-paths").setAttribute("aria-current", onOverview ? "false" : "page");
+  if (onOverview) {
+    nav(null);
+    detail.replaceChildren(overview(), flows() || "");
+    return;
+  }
+  const f = DATA.findings.find(x => x.id === id) || DATA.findings.find(matches) || DATA.findings[0];
+  nav(f && f.id);
   if (!f) { detail.replaceChildren(flows() || ""); return; }
   const others = f.alternatives ? " · " + plural(f.alternatives, "other route") : "";
   detail.replaceChildren(
@@ -267,6 +355,7 @@ function show() {
 }
 
 header();
+filters();
 window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
 show();
 </script>
