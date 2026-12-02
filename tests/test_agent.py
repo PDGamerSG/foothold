@@ -1,4 +1,5 @@
 import asyncio
+import importlib.util
 import json
 import shutil
 from types import SimpleNamespace as NS
@@ -142,6 +143,7 @@ def test_refusal_keeps_rules_decision(setup):
 
 
 @pytest.mark.skipif(shutil.which("relate") is None, reason="relate CLI not installed")
+@pytest.mark.skipif(importlib.util.find_spec("mcp") is None, reason="agent extra not installed")
 def test_agent_reads_graph_through_read_only_mcp(setup):
     acme, store, plan = setup
     client = FakeClient(
