@@ -170,6 +170,7 @@ The agent has one job: choose between candidate fixes and explain the choice.
 ```
 foothold scan   <input-dir> [--out scan.rl]          build the graph
 foothold paths  <scan.rl> [--to <crown-jewel>]       list paths with verdicts
+foothold paths  <scan.rl> --sarif out.sarif          paths for GitHub code scanning
 foothold why    <scan.rl> <finding-id>               evidence for every hop
 foothold diff   <base.rl> <head.rl>                  paths opened or closed by a change
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best

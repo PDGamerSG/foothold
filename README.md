@@ -104,6 +104,7 @@ relate --database stores/acme.rl --read-only --mode table \
 |---|---|
 | `foothold scan <dir> [--out store.rl]` | Read the inputs, build the graph, find paths, write one Relate store |
 | `foothold paths <store> [--to text] [--json]` | List paths, one per foothold and crown jewel |
+| `foothold paths <store> --sarif out.sarif [--uri-base dir/]` | Write paths as SARIF 2.1.0 for GitHub code scanning |
 | `foothold why <store> <finding-id>` | Show every hop with its source evidence |
 | `foothold diff <base> <head> [--markdown] [--fail-on-new]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
@@ -111,6 +112,16 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
+
+## GitHub code scanning
+
+`foothold paths <store> --sarif foothold.sarif` writes one SARIF result per path. Each result points at the line the best tested fix changes (or the first hop with a source line), and carries the whole route as a code flow, one step per hop, so the Security tab can walk it. `--uri-base` prefixes file paths when the Foothold inputs live in a subfolder of the repository.
+
+```bash
+uv run foothold paths stores/acme.rl --sarif foothold.sarif --uri-base fixtures/acme/
+```
+
+The output validates against the OASIS SARIF 2.1.0 schema. Paths with an undecided hop use a separate warning rule (`FH002`), so they can be filtered apart from confirmed ones (`FH001`).
 
 ## Agents
 
