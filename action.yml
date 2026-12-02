@@ -1,0 +1,149 @@
+name: Foothold attack-path check
+description: >-
+  Compare attack paths before and after a pull request, across developer identities,
+  GitHub Actions and AWS IAM. Comments the change on the pull request, uploads SARIF to
+  code scanning, and fails when a path opens or an intended flow breaks.
+author: Foothold
+branding:
+  icon: shield
+  color: red
+
+inputs:
+  input:
+    description: Folder with foothold.yml, relative to the repository root.
+    default: .
+  base-ref:
+    description: Commit to compare against. Defaults to the pull request's base commit.
+    default: ""
+  fail-on-new:
+    description: Fail the step when a path opens or gets stronger, or an intended flow breaks.
+    default: "true"
+  comment:
+    description: Post or update one pull request comment with the change.
+    default: "true"
+  sarif:
+    description: Upload the head commit's paths to GitHub code scanning.
+    default: "false"
+  sarif-category:
+    description: Code scanning category for the upload.
+    default: foothold
+
+outputs:
+  opened:
+    description: Number of paths the change opens.
+    value: ${{ steps.diff.outputs.opened }}
+  broken-flows:
+    description: Number of intended flows the change breaks.
+    value: ${{ steps.diff.outputs.broken_flows }}
+  report:
+    description: Path to the Markdown report.
+    value: ${{ steps.diff.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+
+    - name: Install Foothold
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: uv tool install --quiet "$ACTION_PATH"
+
+    - name: Check out the base commit
+      id: base
+      shell: bash
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        set -euo pipefail
+        base="${BASE_REF:-$PR_BASE}"
+        if [ -z "$base" ]; then
+          echo "::error::No base commit: set base-ref, or run on pull_request."
+          exit 1
+        fi
+        git fetch --quiet --depth=1 origin "$base"
+        dir="$RUNNER_TEMP/foothold-base"
+        rm -rf "$dir"
+        git worktree add --quiet --detach "$dir" "$base"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+    - name: Compare attack paths
+      id: diff
+      shell: bash
+      env:
+        INPUT_DIR: ${{ inputs.input }}
+        BASE_DIR: ${{ steps.base.outputs.dir }}
+      run: |
+        set -uo pipefail
+        report="$RUNNER_TEMP/foothold-report.md"
+        json="$RUNNER_TEMP/foothold-diff.json"
+        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --json > "$json"
+        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --markdown > "$report"
+        cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        python3 - "$json" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        d = json.load(open(sys.argv[1]))
+        print(f"opened={len(d.get('opened', []))}")
+        print(f"broken_flows={len(d.get('broken_flows', []))}")
+        print(f"regressions={len(d.get('regressions', []))}")
+        PY
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+
+    - name: Comment on the pull request
+      if: inputs.comment == 'true' && github.event.pull_request.number
+      shell: bash
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        REPORT: ${{ steps.diff.outputs.report }}
+      run: |
+        set -euo pipefail
+        marker="<!-- foothold-check -->"
+        body="$(printf '%s\n%s\n' "$marker" "$(cat "$REPORT")")"
+        existing="$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+          --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)"
+        if [ -n "$existing" ]; then
+          gh api --method PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" > /dev/null
+        else
+          gh api --method POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+        fi
+
+    - name: Write SARIF
+      if: inputs.sarif == 'true'
+      id: sarif
+      shell: bash
+      env:
+        INPUT_DIR: ${{ inputs.input }}
+      run: |
+        set -euo pipefail
+        store="$RUNNER_TEMP/foothold-head.rl"
+        out="$RUNNER_TEMP/foothold.sarif"
+        foothold scan "$INPUT_DIR" --out "$store" > /dev/null
+        base="${INPUT_DIR%/}/"
+        [ "$base" = "./" ] && base=""
+        foothold paths "$store" --sarif "$out" --uri-base "$base"
+        echo "file=$out" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF
+      if: inputs.sarif == 'true'
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: ${{ steps.sarif.outputs.file }}
+        category: ${{ inputs.sarif-category }}
+
+    - name: Fail on new paths or broken flows
+      if: inputs.fail-on-new == 'true'
+      shell: bash
+      env:
+        REGRESSIONS: ${{ steps.diff.outputs.regressions }}
+        BROKEN: ${{ steps.diff.outputs.broken_flows }}
+      run: |
+        if [ "${REGRESSIONS:-0}" != "0" ] || [ "${BROKEN:-0}" != "0" ]; then
+          echo "::error::Foothold: $REGRESSIONS path(s) opened or got stronger, $BROKEN intended flow(s) broken."
+          exit 1
+        fi
+        echo "Foothold: no new paths and no broken intended flows."
