@@ -90,3 +90,23 @@ def test_converted_plan_scans_to_an_escalation(tmp_path):
 def test_rejects_other_json():
     with pytest.raises(TerraformError, match="terraform show -json"):
         convert({"resources": []}, ACCT)
+
+
+def test_import_command_overlays_an_input_folder(acme, tmp_path):
+    import shutil
+
+    from foothold.cli import main
+
+    after = tmp_path / "after"
+    shutil.copytree(acme, after)
+    plan = ROOT / "tests" / "data" / "terraform" / "plan.json"
+    authz = after / "aws" / "authz.json"
+    args = ["import", "terraform", str(plan), "--account", ACCT, "--over", str(authz)]
+    assert main([*args, "-o", str(authz)]) == 0
+    data = json.loads(authz.read_text())
+    roles = {r["RoleName"] for r in data["RoleDetailList"]}
+    assert {"deploy", "lambda-admin", "gha-preview"} <= roles
+    functions = json.loads((after / "aws" / "resources.json").read_text())["lambda_functions"]
+    assert {f["name"] for f in functions} >= {"worker", "prod-api"}
+    # The overlaid folder still scans, and the diff command can compare it.
+    assert main(["diff", str(acme), str(after)]) == 0
