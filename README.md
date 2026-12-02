@@ -212,6 +212,26 @@ an optional module are found and the other 2 are reported as unknown. Details, m
 | `aws/authz.json` | Output of `aws iam get-account-authorization-details` |
 | `aws/resources.json` | Resources that run as a role (see below), S3 buckets, secrets |
 
+### Self-hosted runners
+
+A job on a self-hosted runner runs on a machine that keeps its own credentials. Declare the runner on the machine's identity, and Foothold links every job whose `runs-on` labels it has to that machine:
+
+```yaml
+identities:
+  - id: build-box
+    kind: machine
+    name: Self-hosted build box
+    runner:
+      labels: [linux, build]      # self-hosted is implied
+      repos: [acme/api]           # optional; default: every repo in foothold.yml
+    credentials:
+      - id: box-keys
+        kind: aws-access-key
+        authenticates_as: arn:aws:iam::111122223333:user/ci-legacy
+```
+
+On a public repo, a `pull_request` job on that runner lets any GitHub user run code on the machine. A job on a self-hosted runner that no identity declares is listed in the scan notes.
+
 ### AWS resources
 
 Some escalations act through a resource that already exists: change a Lambda

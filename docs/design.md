@@ -118,6 +118,11 @@ A curated list of service principals per technique lives in the code, and `footh
 | Third-party action pinned to a tag or branch instead of a full SHA | The action's maintainer (or whoever compromises it) runs code in the job |
 | OIDC trust with a wildcard `sub` (for example `repo:acme/*` or `repo:acme/api:*`) | Any branch, PR or repo in the wildcard can assume the role |
 | `permissions: write-all` or missing `permissions` with a privileged trigger | Job token can push to the repo |
+| `runs-on` labels that a self-hosted runner declared in `identities.yml` has | `RUNS_ON` from the job to the runner machine, so code in the job reaches what the machine holds. On a public repo, a `pull_request` job on that runner also gives any GitHub user code execution on the machine |
+| Job-level `uses: ./.github/workflows/x.yml` (reusable workflow) | The called workflow's jobs run on the caller's trigger, with at most the caller's permissions, and with the caller's `with:` inputs substituted into checkout refs and `run:` scripts |
+| Job-level `uses:` of another repo's reusable workflow pinned to a tag | Same as an unpinned third-party action |
+| `workflow_run` after a `pull_request` workflow that checks out the triggering run's head or expands its branch, title or commit message in `run:` | Job is triggerable by any GitHub user and runs their code |
+| `workflow_run` after a `pull_request` workflow that downloads that run's artifacts | Same, as `unknown`: whether the job runs or expands the files is not checked |
 
 ## 8. Fix verification
 
