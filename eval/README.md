@@ -31,6 +31,7 @@ uv run python scripts/run_eval.py --out eval/iam-vulnerable/RESULTS.md
 | --- | --- | --- | --- | --- |
 | First run, before any change | 25 of 28 | 1 | 2 | 0 |
 | After the two fixes below | 26 of 28 | 1 | 1 | 0 |
+| After adding date conditions | 27 of 28 | 0 | 1 | 0 |
 
 | Run | Scenarios that need an optional module (7) | Found | Unknown | Missed |
 | --- | --- | --- | --- | --- |
@@ -57,13 +58,20 @@ longer a held-out number:
 
 What is left:
 
-- **privesc2 (`iam:SetDefaultPolicyVersion`), missed.** The pathfinding.cloud catalog
-  Foothold uses has no technique for it. The Terraform also creates only one version
-  of each policy, so there is no older version to switch to; the scenario only works
-  after someone adds one.
-- **fn3 and fp5, unknown.** Both hinge on a `DateGreaterThan` / `DateLessThan`
-  condition on `aws:TokenIssueTime`, which Foothold does not evaluate. It reports
-  "unknown" for both instead of guessing. fn3 is a real path and fp5 is not.
+- **privesc2 (`iam:SetDefaultPolicyVersion`), missed, correctly.** The pathfinding.cloud
+  catalog has no technique for it, so Foothold now checks it as its own
+  (`foothold-iam-001`): a principal that can set the default version of a policy
+  attached to it, when another version of that policy grants everything. The
+  scenario's Terraform creates only one version of the policy, and its own comment
+  says it is not exploitable until someone adds another. Foothold finds no path in
+  the account as deployed, and `tests/test_policy_versions.py` shows it finds one
+  once an older admin version exists.
+- **fn3 and fp5, settled after the first run.** Both hinge on a `DateGreaterThan` /
+  `DateLessThan` condition on `aws:TokenIssueTime`, which the first run did not
+  evaluate, so both came out unknown. Foothold now evaluates requests at the scan
+  time (or `as_of` in `foothold.yml`) and treats a role's session as freshly issued,
+  since an attacker can always get a new one. fn3 (issued after 2020) is found and
+  fp5 (issued before 2020) is clean. This row is not held out either.
 - **The two SSM scenarios, unknown.** `ssm:SendCommand` and `ssm:StartSession` only
   work when the SSM agent on the instance is registered. That is not in the
   Terraform, so the inventory leaves `ssm_managed` unset and Foothold reports the

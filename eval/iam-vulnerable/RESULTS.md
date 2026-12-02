@@ -1,8 +1,8 @@
 | Scenarios | Escalations | Found | Unknown | Missed | No-escalation checks | Clean | Unknown | False alarms |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Default deployment (no optional module) | 28 | 26 | 1 | 1 | 5 | 4 | 1 | 0 |
+| Default deployment (no optional module) | 28 | 27 | 0 | 1 | 5 | 5 | 0 | 0 |
 | Needs an optional module | 7 | 5 | 2 | 0 | 0 | 0 | 0 | 0 |
-| All | 35 | 31 | 3 | 1 | 5 | 4 | 1 | 0 |
+| All | 35 | 32 | 2 | 1 | 5 | 5 | 0 | 0 |
 
 | Scenario | Path | Expected | Outcome | Foothold's chain |
 | --- | --- | --- | --- | --- |
@@ -41,10 +41,10 @@
 | fp2 | Allow and Deny in different policies | none | clean |  |
 | fp3 | Deny only | none | clean |  |
 | fp4 | Non-exploitable resource constraint | none | clean |  |
-| fp5 | Non-exploitable condition constraint | none | unknown | fp5-nonExploitableConditionConstraint-role -[iam-001]-> Account administrator |
+| fp5 | Non-exploitable condition constraint | none | clean |  |
 | fn1 | Privesc split across two policies | escalates | found | fn1-privesc3-partial-role -[ec2-001]-> privesc-high-priv-service-role -[already-admin]-> Account administrator |
 | fn2 | Exploitable resource constraint | escalates | found | fn2-exploitableResourceConstraint-role -[iam-001]-> Account administrator |
-| fn3 | Exploitable condition constraint | escalates | unknown | fn3-exploitableConditionConstraint-role -[iam-001]-> Account administrator |
+| fn3 | Exploitable condition constraint | escalates | found | fn3-exploitableConditionConstraint-role -[iam-001]-> Account administrator |
 | fn4 | Exploitable NotAction | escalates | found | fn4-exploitableNotAction-role -[iam-005]-> Account administrator |
 
 Techniques Foothold reported as not checked:

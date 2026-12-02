@@ -90,6 +90,8 @@ Supported, following the AWS evaluation order:
 4. Inline and attached managed policies (default version), user groups.
 5. Role trust policies with `Principal` of type `AWS`, `Service` and `Federated`.
 6. Condition keys evaluated: `token.actions.githubusercontent.com:sub` and `:aud` with `StringEquals` and `StringLike`, and `iam:PassedToService` with `StringEquals`.
+7. Time keys: `aws:CurrentTime`, `aws:EpochTime` and `aws:TokenIssueTime` with the `Date...` and `Numeric...` operators. Requests are evaluated at the scan time, or at `as_of` in `foothold.yml` for a reproducible answer. A role's session counts as freshly issued. A user may call with long-term keys (no token time) or a `GetSessionToken` session; when the two give different answers the result is `unknown`.
+8. Non-default managed policy versions are kept for the `iam:SetDefaultPolicyVersion` check (section 6).
 
 Any other condition key makes the statement's effect `unknown`. A permission boundary on a principal makes its allowed set `unknown` unless the boundary is a plain managed policy with no conditions, in which case Foothold intersects it.
 
@@ -102,6 +104,7 @@ Rules are driven by the pathfinding.cloud catalog (Apache-2.0, Datadog Security 
 | `self-escalation` | Principal is allowed every required action on itself (or a group or policy attached to it) | Principal becomes admin |
 | `principal-access` | Principal is allowed every required action on the target principal's ARN; for `sts:AssumeRole` the target trust policy must also allow it, unless the principal can also call `iam:UpdateAssumeRolePolicy` on it | Target principal |
 | `new-passrole` | Principal is allowed `iam:PassRole` on the target role and every other required action, and the target role trusts the matching service principal | Target role |
+| `policy-version` | Principal is allowed `iam:SetDefaultPolicyVersion` on a managed policy attached to it, and a non-default version of that policy grants everything (local technique `foothold-iam-001`; the catalog has none) | Principal becomes admin |
 | `existing-passrole` | Principal is allowed the required actions on an existing resource in `resources.json` that already runs as a role. A technique that also needs a fact IAM cannot show (SSM agent registered, SSH reachable, ECS Exec enabled) is `unknown` unless the item states it | That role |
 
 A curated list of service principals per technique lives in the code, and `foothold/iam/inventory.py` maps each existing-passrole technique to its `resources.json` key. Techniques with no mapping, or whose key is missing from `resources.json`, are skipped and listed as unsupported in the scan report, never silently ignored.
