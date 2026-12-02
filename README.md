@@ -318,7 +318,10 @@ foothold import aws *.json --account 111122223333 -o aws/resources.json
 ```
 
 SageMaker notebooks and Step Functions state machines need the `describe-` command
-for each one, because the `list-` commands leave out the role. With
+for each one, because the `list-` commands leave out the role. ECS tasks need both
+`aws ecs describe-tasks` and `aws ecs describe-task-definition` for each definition
+they use: a task runs as the task role its definition names, unless the task overrides
+it, and `enableExecuteCommand` becomes `exec_enabled`. With
 `describe-instance-information`, `ssm_managed` is set on every imported instance;
 without it, SSM techniques on those instances stay `unknown`. Kinds in the input
 replace the same keys in the output file; other keys, such as `s3_buckets`, are kept.
