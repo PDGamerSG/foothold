@@ -1,0 +1,31 @@
+{
+  "LaunchTemplateVersions": [
+    {
+      "LaunchTemplateId": "lt-0aaa",
+      "LaunchTemplateName": "web-fleet",
+      "VersionNumber": 3,
+      "DefaultVersion": false,
+      "LaunchTemplateData": {
+        "IamInstanceProfile": {"Name": "admin-profile"}
+      }
+    },
+    {
+      "LaunchTemplateId": "lt-0aaa",
+      "LaunchTemplateName": "web-fleet",
+      "VersionNumber": 2,
+      "DefaultVersion": true,
+      "LaunchTemplateData": {
+        "IamInstanceProfile": {
+          "Arn": "arn:aws:iam::111122223333:instance-profile/web-profile"
+        }
+      }
+    },
+    {
+      "LaunchTemplateId": "lt-0bbb",
+      "LaunchTemplateName": "bastion",
+      "VersionNumber": 1,
+      "DefaultVersion": true,
+      "LaunchTemplateData": {"InstanceType": "t3.micro"}
+    }
+  ]
+}

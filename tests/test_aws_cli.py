@@ -66,6 +66,24 @@ def test_ecs_tasks_take_the_override_or_the_definition_role():
     assert "describe-task-definition" in note
 
 
+def test_launch_templates_use_the_default_version_profile():
+    out = collect(files("templates.json"), ACCT, region="eu-west-1")
+    # Version 3 is newer, but version 2 is the default. The bastion has no profile.
+    assert out.inventory["ec2_launch_templates"] == [
+        {
+            "name": "web-fleet",
+            "arn": f"arn:aws:ec2:eu-west-1:{ACCT}:launch-template/lt-0aaa",
+            "instance_profile": f"arn:aws:iam::{ACCT}:instance-profile/web-profile",
+        }
+    ]
+
+
+def test_launch_template_list_names_the_versions_command():
+    doc = {"LaunchTemplates": [{"LaunchTemplateId": "lt-1", "DefaultVersionNumber": 1}]}
+    with pytest.raises(AwsCliError, match=r"lt.json: .*describe-launch-template-versions"):
+        collect([("lt.json", doc)], ACCT)
+
+
 def test_list_output_without_roles_names_the_describe_command():
     doc = {"NotebookInstances": [{"NotebookInstanceName": "nb", "NotebookInstanceArn": "a"}]}
     with pytest.raises(AwsCliError, match=r"notebooks.json: .*describe-notebook-instance"):
