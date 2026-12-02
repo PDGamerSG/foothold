@@ -8,7 +8,9 @@ never a guess.
 Supported: Action / NotAction, Resource / NotResource with * and ? wildcards,
 case-insensitive action names, and the condition keys listed in SUPPORTED_KEYS with
 the StringEquals / StringLike families (including ...IfExists and ForAnyValue: /
-ForAllValues: prefixes on single-valued keys).
+ForAllValues: prefixes on single-valued keys). The time keys aws:CurrentTime,
+aws:EpochTime and aws:TokenIssueTime also take the Date... and Numeric... operators;
+their values come from the request context the caller builds (see rules.Analyzer).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import fnmatch
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
@@ -31,8 +34,20 @@ SUPPORTED_KEYS = frozenset(
         "token.actions.githubusercontent.com:sub",
         "token.actions.githubusercontent.com:aud",
         "iam:passedtoservice",
+        "aws:currenttime",
+        "aws:epochtime",
+        "aws:tokenissuetime",
     }
 )
+TIME_KEYS = frozenset({"aws:currenttime", "aws:epochtime", "aws:tokenissuetime"})
+_COMPARE_OPS = {
+    "equals": "eq",
+    "notequals": "neq",
+    "lessthan": "lt",
+    "lessthanequals": "le",
+    "greaterthan": "gt",
+    "greaterthanequals": "ge",
+}
 _STRING_OPS = {
     "stringequals": ("eq", False),
     "stringequalsignorecase": ("eq", True),
@@ -162,6 +177,8 @@ def _evaluate_condition(op: str, key: str, values: tuple[str, ...], ctx: dict[st
         if op_l.startswith(prefix):
             op_l = op_l[len(prefix) :]
     key_l = key.lower()
+    if key_l in TIME_KEYS and op_l.startswith(("date", "numeric")):
+        return _compare_condition(op_l, key_l, values, ctx, if_exists)
     if key_l not in SUPPORTED_KEYS or op_l not in _STRING_OPS:
         return "unknown"
     present = {k.lower(): v for k, v in ctx.items()}
@@ -177,6 +194,53 @@ def _evaluate_condition(op: str, key: str, values: tuple[str, ...], ctx: dict[st
     else:
         hit = any(wildcard_match(v, actual) for v in values)
     if kind in ("neq", "nlike"):
+        hit = not hit
+    return "true" if hit else "false"
+
+
+def _instant(value: str) -> float | None:
+    """Seconds since the epoch for an ISO 8601 date or an epoch number, else None."""
+    text = str(value).strip()
+    try:
+        return float(text)
+    except ValueError:
+        pass
+    try:
+        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        return None  # AWS reads these as UTC; a bare local time is ambiguous here
+    return moment.timestamp()
+
+
+def _compare_condition(
+    op: str, key: str, values: tuple[str, ...], ctx: dict[str, str], if_exists: bool
+) -> str:
+    """Date... and Numeric... operators on a time key."""
+    family = "date" if op.startswith("date") else "numeric"
+    kind = _COMPARE_OPS.get(op[len(family) :])
+    if kind is None:
+        return "unknown"
+    present = {k.lower(): v for k, v in ctx.items()}
+    if key not in present:
+        if if_exists:
+            return "true"
+        return "true" if kind == "neq" else "false"
+    actual = _instant(present[key])
+    wanted = [_instant(v) for v in values]
+    if actual is None or any(w is None for w in wanted):
+        return "unknown"
+    test = {
+        "eq": lambda a, w: a == w,
+        "neq": lambda a, w: a == w,
+        "lt": lambda a, w: a < w,
+        "le": lambda a, w: a <= w,
+        "gt": lambda a, w: a > w,
+        "ge": lambda a, w: a >= w,
+    }[kind]
+    hit = any(test(actual, w) for w in wanted)
+    if kind == "neq":
         hit = not hit
     return "true" if hit else "false"
 
