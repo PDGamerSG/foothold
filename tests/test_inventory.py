@@ -203,3 +203,40 @@ def test_token_issue_time_is_fresh_for_roles_and_open_for_users(tmp_path):
     # Long-term keys carry no token time; a GetSessionToken session does.
     assert analyzer.allowed(dev, "s3:GetObject", "arn:aws:s3:::b/k").verdict == "unknown"
 
+
+def test_as_of_sets_the_time_conditions_are_evaluated_at(tmp_path):
+    doc = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": "s3:GetObject",
+                "Resource": "*",
+                "Condition": {"DateLessThan": {"aws:CurrentTime": "2026-06-01T00:00:00Z"}},
+            }
+        ],
+    }
+    write(tmp_path, [], [role("app", doc)])
+    yml = tmp_path / "foothold.yml"
+    app = arn("role", "app")
+    for as_of, verdict in (
+        ("2026-05-31T23:59:59Z", "reachable"),
+        ("2026-06-01T00:00:01Z", "unreachable"),
+    ):
+        yml.write_text(f'org: inv\naws_account: "{ACCT}"\nas_of: "{as_of}"\n')
+        layer = aws.load(load_config(tmp_path))
+        p = layer.account.principals[app]
+        assert layer.analyzer.allowed(p, "s3:GetObject", "arn:aws:s3:::b/k").verdict == verdict
+
+
+def test_as_of_needs_a_time_zone(tmp_path):
+    import pytest
+
+    from foothold.config import ConfigError
+
+    write(tmp_path, [], [])
+    (tmp_path / "foothold.yml").write_text(
+        f'org: inv\naws_account: "{ACCT}"\nas_of: "2026-06-01T00:00:00"\n'
+    )
+    with pytest.raises(ConfigError, match="time zone"):
+        load_config(tmp_path)

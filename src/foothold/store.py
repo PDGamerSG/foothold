@@ -77,7 +77,8 @@ def write_graph(graph: Graph, path: str | Path, scan_props: dict[str, Any]) -> d
             )
 
         db.execute("CREATE (:Scan {key: 'scan'})")
-        db.execute("MATCH (s:Scan {key: 'scan'}) SET s += $p", {"p": scan_props})
+        props = {k: v for k, v in scan_props.items() if v is not None}
+        db.execute("MATCH (s:Scan {key: 'scan'}) SET s += $p", {"p": props})
 
         by_label: dict[str, list[dict]] = defaultdict(list)
         for node in graph.nodes.values():

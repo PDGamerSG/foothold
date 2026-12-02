@@ -38,7 +38,7 @@ def load(cfg: Config) -> AwsLayer | None:
         return None
     account = load_account(authz, cfg.root, cfg.aws_account)
     inventory = load_inventory(cfg.root / "aws" / "resources.json", cfg.root, account)
-    analyzer = Analyzer(account, inventory)
+    analyzer = Analyzer(account, inventory, now=cfg.as_of)
     return AwsLayer(account, analyzer, inventory, list(account.notes) + inventory.notes)
 
 

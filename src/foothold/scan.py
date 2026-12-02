@@ -85,6 +85,7 @@ def run_scan(root: str | Path, out: str | Path) -> ScanResult:
             "input_sha256": input_digest(b.root),
             "foothold_version": __version__,
             "scanned_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "as_of": b.aws.analyzer.stamp if b.aws else None,
         },
     )
     with open_store(out) as db:
