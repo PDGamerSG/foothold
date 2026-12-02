@@ -231,7 +231,41 @@ def _input_to_env(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
     return out
 
 
+def _hosted_runner(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
+    """Move a job off a self-hosted runner, onto a fresh GitHub-hosted machine."""
+    doc = _job_doc(b, job)
+    line = doc.line(pointer("jobs", job.job_id, "runs-on"))
+    if not line:
+        return []
+    text = _text_lines(b, doc.path)[line - 1]
+    m = re.match(r"^(\s*runs-on:)\s*(\S.*)$", text)
+    if m is None:
+        return []  # the labels continue on the next lines; leave it to a human
+    return [
+        Candidate(
+            id=f"hosted-runner:{_short_job(job)}",
+            template="hosted-runner",
+            title=f"Run {_short_job(job)} on a GitHub-hosted runner",
+            rationale=(
+                "A GitHub-hosted runner is a new machine for every job and holds nothing "
+                "else. Code that runs in the job, including a fork's pull request, no "
+                "longer lands on a machine with its own credentials."
+            ),
+            edits=[LineEdit(doc.path, line, (text,), (f"{m.group(1)} ubuntu-latest",))],
+            hop=edge.key,
+        )
+    ]
+
+
+def _runs_on(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    job = _job(b, edge.src[1])
+    return _hosted_runner(b, edge, job) if job else []
+
+
 def _code_in(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    if edge.discriminator.startswith("fork-pr:"):
+        job = _job(b, edge.discriminator.removeprefix("fork-pr:"))
+        return _hosted_runner(b, edge, job) if job else []
     job = _job(b, edge.dst[1])
     if job is None:
         return []
@@ -611,6 +645,7 @@ def _allowed(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidat
 
 GENERATORS: dict[str, Callable[[Build, Edge, ShaResolver | None], list[Candidate]]] = {
     "CAN_RUN_CODE_IN": _code_in,
+    "RUNS_ON": _runs_on,
     "ASSUMES_VIA_OIDC": _oidc,
     "CAN_ESCALATE_TO": _escalate,
     "ALLOWED": _allowed,

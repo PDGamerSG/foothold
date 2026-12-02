@@ -140,3 +140,16 @@ def test_unpinned_action_on_a_runner_reaches_the_machine(tmp_path):
     assert f.foothold["key"] == "maintainer:someone/release-tool"
     assert [h.type for h in f.hops][:2] == ["CAN_RUN_CODE_IN", "RUNS_ON"]
 
+
+def test_moving_the_job_to_a_hosted_runner_is_a_tested_fix(tmp_path):
+    from foothold.fixes.verify import plan_fix
+
+    root = write_input(tmp_path / "in", PR_ON_RUNNER, runner="labels: [linux]\n")
+    [f] = findings(root, tmp_path)
+    plan = plan_fix(root, f.id)
+    hosted = next(r for r in plan.results if r.candidate.template == "hosted-runner")
+    assert hosted.status == "accepted" and hosted.lines_changed == 2
+    assert "+    runs-on: ubuntu-latest" in hosted.diff
+    # Removing the machine's own access also closes the path from the machine itself,
+    # so it ranks first.
+    assert plan.best.candidate.template == "remove-action" and plan.best.also_closed
