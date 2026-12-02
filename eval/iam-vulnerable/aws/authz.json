@@ -1,0 +1,2970 @@
+{
+  "UserDetailList": [
+    {
+      "UserName": "iam-vulnerable-operator",
+      "Arn": "arn:aws:iam::111122223333:user/iam-vulnerable-operator",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "AdministratorAccess",
+          "PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-AssumeRole-start-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-AssumeRole-start-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "UserName": "privesc-CloudFormationUpdateStack-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-CloudFormationUpdateStack-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-CloudFormationUpdateStack",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-CloudFormationUpdateStack"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-codeBuildCreateProjectPassRole-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-codeBuildCreateProjectPassRole-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-codeBuildCreateProjectPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-codeBuildCreateProjectPassRole-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-ec2InstanceConnect-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-ec2InstanceConnect-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-ec2InstanceConnect-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-ec2InstanceConnect-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-sageMakerCreateNotebookPassRole-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-sageMakerCreateNotebookPassRole-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreateNotebookPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateNotebookPassRole-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-sageMakerCreatePresignedNotebookURL-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-sageMakerCreatePresignedNotebookURL-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreatePresignedNotebookURL-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreatePresignedNotebookURL-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-sageMakerCreateProcessingJobPassRole-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-sageMakerCreateProcessingJobPassRole-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreateProcessingJobPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateProcessingJobPassRole-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-sageMakerCreateTrainingJobPassRole-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-sageMakerCreateTrainingJobPassRole-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreateTrainingJobPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateTrainingJobPassRole-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-ssmSendCommand-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-ssmSendCommand-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-ssmSendCommand-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-ssmSendCommand-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-ssmStartSession-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-ssmStartSession-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-ssmStartSession-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-ssmStartSession-policy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc1-CreateNewPolicyVersion-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc1-CreateNewPolicyVersion-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc1-CreateNewPolicyVersion",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc1-CreateNewPolicyVersion"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc10-PutUserPolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc10-PutUserPolicy-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc10-PutUserPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc10-PutUserPolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc11-PutGroupPolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc11-PutGroupPolicy-user",
+      "Path": "/",
+      "GroupList": [
+        "privesc11-PutGroupPolicy-group"
+      ],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc11-PutGroupPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc11-PutGroupPolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc12-PutRolePolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc12-PutRolePolicy-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc12-PutRolePolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc12-PutRolePolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc13-AddUserToGroup-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc13-AddUserToGroup-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc13-AddUserToGroup",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc13-AddUserToGroup"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc14-UpdatingAssumeRolePolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc14-UpdatingAssumeRolePolicy-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc14-UpdatingAssumeRolePolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc14-UpdatingAssumeRolePolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc15-PassExistingRoleToNewLambdaThenInvoke-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc15-PassExistingRoleToNewLambdaThenInvoke-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc15-PassExistingRoleToNewLambdaThenInvoke",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc15-PassExistingRoleToNewLambdaThenInvoke"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc17-EditExistingLambdaFunctionWithRole-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc17-EditExistingLambdaFunctionWithRole-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc17-EditExistingLambdaFunctionWithRole",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc17-EditExistingLambdaFunctionWithRole"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc18-PassExistingRoleToNewGlueDevEndpoint-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc18-PassExistingRoleToNewGlueDevEndpoint-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc18-PassExistingRoleToNewGlueDevEndpoint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc18-PassExistingRoleToNewGlueDevEndpoint"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc19-UpdateExistingGlueDevEndpoint-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc19-UpdateExistingGlueDevEndpoint-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc19-UpdateExistingGlueDevEndpoint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc19-UpdateExistingGlueDevEndpoint"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc2-SetExistingDefaultPolicyVersion-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc2-SetExistingDefaultPolicyVersion-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc2-SetExistingDefaultPolicyVersion",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc2-SetExistingDefaultPolicyVersion"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc20-PassExistingRoleToCloudFormation-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc20-PassExistingRoleToCloudFormation-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc20-PassExistingRoleToCloudFormation",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc20-PassExistingRoleToCloudFormation"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc21-PassExistingRoleToNewDataPipeline-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc21-PassExistingRoleToNewDataPipeline-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc21-PassExistingRoleToNewDataPipeline",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc21-PassExistingRoleToNewDataPipeline"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc3-CreateEC2WithExistingInstanceProfile-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc3-CreateEC2WithExistingInstanceProfile-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc3-CreateEC2WithExistingInstanceProfile",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc3-CreateEC2WithExistingInstanceProfile"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc4-CreateAccessKey-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc4-CreateAccessKey-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc4-CreateAccessKey",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc4-CreateAccessKey"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc5-CreateLoginProfile-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc5-CreateLoginProfile-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc5-CreateLoginProfile",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc5-CreateLoginProfile"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc6-UpdateLoginProfile-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc6-UpdateLoginProfile-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc6-UpdateLoginProfile",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc6-UpdateLoginProfile"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc7-AttachUserPolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc7-AttachUserPolicy-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc7-AttachUserPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc7-AttachUserPolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc8-AttachGroupPolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc8-AttachGroupPolicy-user",
+      "Path": "/",
+      "GroupList": [
+        "privesc8-AttachGroupPolicy-group"
+      ],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc8-AttachGroupPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc8-AttachGroupPolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc9-AttachRolePolicy-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc9-AttachRolePolicy-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc9-AttachRolePolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc9-AttachRolePolicy"
+        }
+      ]
+    },
+    {
+      "UserName": "privesc-sre-user",
+      "Arn": "arn:aws:iam::111122223333:user/privesc-sre-user",
+      "Path": "/",
+      "GroupList": [
+        "privesc-sre-group"
+      ],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "UserName": "fn1-privesc3-partial-user",
+      "Arn": "arn:aws:iam::111122223333:user/fn1-privesc3-partial-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn1-privesc3-partial",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn1-privesc3-partial"
+        },
+        {
+          "PolicyName": "fn1-passrole-star",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn1-passrole-star"
+        }
+      ]
+    },
+    {
+      "UserName": "fn2-exploitableResourceConstraint-user",
+      "Arn": "arn:aws:iam::111122223333:user/fn2-exploitableResourceConstraint-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn2-exploitableResourceConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn2-exploitableResourceConstraint"
+        }
+      ]
+    },
+    {
+      "UserName": "fn3-exploitableConditionConstraint-user",
+      "Arn": "arn:aws:iam::111122223333:user/fn3-exploitableConditionConstraint-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn3-exploitableConditionConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn3-exploitableConditionConstraint"
+        }
+      ]
+    },
+    {
+      "UserName": "fn4-exploitableNotAction-user",
+      "Arn": "arn:aws:iam::111122223333:user/fn4-exploitableNotAction-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn4-exploitableNotAction",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn4-exploitableNotAction"
+        }
+      ]
+    },
+    {
+      "UserName": "fp1-allow-and-deny-user",
+      "Arn": "arn:aws:iam::111122223333:user/fp1-allow-and-deny-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp1-allow-and-deny",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp1-allow-and-deny"
+        }
+      ]
+    },
+    {
+      "UserName": "fp2-allow-and-deny-multiple-policies-user",
+      "Arn": "arn:aws:iam::111122223333:user/fp2-allow-and-deny-multiple-policies-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp2-allow-all",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp2-allow-all"
+        },
+        {
+          "PolicyName": "deny-all",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/deny-all"
+        }
+      ]
+    },
+    {
+      "UserName": "fp3-deny-iam-user",
+      "Arn": "arn:aws:iam::111122223333:user/fp3-deny-iam-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp3-deny-iam",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp3-deny-iam"
+        }
+      ]
+    },
+    {
+      "UserName": "fp4-nonExploitableResourceConstraint-user",
+      "Arn": "arn:aws:iam::111122223333:user/fp4-nonExploitableResourceConstraint-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp4-nonExploitableResourceConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp4-nonExploitableResourceConstraint"
+        }
+      ]
+    },
+    {
+      "UserName": "fp5-nonExploitableConditionConstraint-user",
+      "Arn": "arn:aws:iam::111122223333:user/fp5-nonExploitableConditionConstraint-user",
+      "Path": "/",
+      "GroupList": [],
+      "UserPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp5-nonExploitableConditionConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp5-nonExploitableConditionConstraint"
+        }
+      ]
+    }
+  ],
+  "GroupDetailList": [
+    {
+      "GroupName": "privesc11-PutGroupPolicy-group",
+      "Arn": "arn:aws:iam::111122223333:group/privesc11-PutGroupPolicy-group",
+      "Path": "/",
+      "GroupPolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "GroupName": "privesc8-AttachGroupPolicy-group",
+      "Arn": "arn:aws:iam::111122223333:group/privesc8-AttachGroupPolicy-group",
+      "Path": "/",
+      "GroupPolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "GroupName": "privesc-sre-group",
+      "Arn": "arn:aws:iam::111122223333:group/privesc-sre-group",
+      "Path": "/",
+      "GroupPolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sre-admin-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sre-admin-policy"
+        }
+      ]
+    }
+  ],
+  "RoleDetailList": [
+    {
+      "RoleName": "privesc-AssumeRole-starting-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-AssumeRole-starting-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "RoleName": "privesc-AssumeRole-intermediate-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-AssumeRole-intermediate-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:role/privesc-AssumeRole-starting-role"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "RoleName": "privesc-AssumeRole-ending-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-AssumeRole-ending-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:role/privesc-AssumeRole-intermediate-role"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-AssumeRole-high-priv-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-AssumeRole-high-priv-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-CloudFormationUpdateStack-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-CloudFormationUpdateStack-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-CloudFormationUpdateStack",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-CloudFormationUpdateStack"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-codeBuildCreateProjectPassRole-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-codeBuildCreateProjectPassRole-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-codeBuildCreateProjectPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-codeBuildCreateProjectPassRole-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-ec2InstanceConnect-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-ec2InstanceConnect-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-ec2InstanceConnect-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-ec2InstanceConnect-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-sageMakerCreateNotebookPassRole-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-sageMakerCreateNotebookPassRole-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreateNotebookPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateNotebookPassRole-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-sageMakerCreatePresignedNotebookURL-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-sageMakerCreatePresignedNotebookURL-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreatePresignedNotebookURL-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreatePresignedNotebookURL-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-sageMakerCreateProcessingJobPassRole-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-sageMakerCreateProcessingJobPassRole-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreateProcessingJobPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateProcessingJobPassRole-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-sageMakerCreateTrainingJobPassRole-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-sageMakerCreateTrainingJobPassRole-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sageMakerCreateTrainingJobPassRole-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateTrainingJobPassRole-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-ssmSendCommand-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-ssmSendCommand-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-ssmSendCommand-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-ssmSendCommand-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-ssmStartSession-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-ssmStartSession-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-ssmStartSession-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-ssmStartSession-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc1-CreateNewPolicyVersion-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc1-CreateNewPolicyVersion-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc1-CreateNewPolicyVersion",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc1-CreateNewPolicyVersion"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc10-PutUserPolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc10-PutUserPolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc10-PutUserPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc10-PutUserPolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc11-PutGroupPolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc11-PutGroupPolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc11-PutGroupPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc11-PutGroupPolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc12-PutRolePolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc12-PutRolePolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc12-PutRolePolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc12-PutRolePolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc13-AddUserToGroup-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc13-AddUserToGroup-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc13-AddUserToGroup",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc13-AddUserToGroup"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc14-UpdatingAssumeRolePolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc14-UpdatingAssumeRolePolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc14-UpdatingAssumeRolePolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc14-UpdatingAssumeRolePolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc15-PassExistingRoleToNewLambdaThenInvoke-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc15-PassExistingRoleToNewLambdaThenInvoke-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc15-PassExistingRoleToNewLambdaThenInvoke",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc15-PassExistingRoleToNewLambdaThenInvoke"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc17-EditExistingLambdaFunctionWithRole-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc17-EditExistingLambdaFunctionWithRole-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc17-EditExistingLambdaFunctionWithRole",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc17-EditExistingLambdaFunctionWithRole"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc18-PassExistingRoleToNewGlueDevEndpoint-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc18-PassExistingRoleToNewGlueDevEndpoint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc18-PassExistingRoleToNewGlueDevEndpoint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc18-PassExistingRoleToNewGlueDevEndpoint"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc19-UpdateExistingGlueDevEndpoint-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc19-UpdateExistingGlueDevEndpoint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc19-UpdateExistingGlueDevEndpoint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc19-UpdateExistingGlueDevEndpoint"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc2-SetExistingDefaultPolicyVersion-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc2-SetExistingDefaultPolicyVersion-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc2-SetExistingDefaultPolicyVersion",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc2-SetExistingDefaultPolicyVersion"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc20-PassExistingRoleToCloudFormation-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc20-PassExistingRoleToCloudFormation-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc20-PassExistingRoleToCloudFormation",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc20-PassExistingRoleToCloudFormation"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc21-PassExistingRoleToNewDataPipeline-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc21-PassExistingRoleToNewDataPipeline-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc21-PassExistingRoleToNewDataPipeline",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc21-PassExistingRoleToNewDataPipeline"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc3-CreateEC2WithExistingInstanceProfile-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc3-CreateEC2WithExistingInstanceProfile-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc3-CreateEC2WithExistingInstanceProfile",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc3-CreateEC2WithExistingInstanceProfile"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc4-CreateAccessKey-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc4-CreateAccessKey-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc4-CreateAccessKey",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc4-CreateAccessKey"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc5-CreateLoginProfile-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc5-CreateLoginProfile-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc5-CreateLoginProfile",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc5-CreateLoginProfile"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc6-UpdateLoginProfile-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc6-UpdateLoginProfile-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc6-UpdateLoginProfile",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc6-UpdateLoginProfile"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc7-AttachUserPolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc7-AttachUserPolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc7-AttachUserPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc7-AttachUserPolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc8-AttachGroupPolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc8-AttachGroupPolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc8-AttachGroupPolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc8-AttachGroupPolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc9-AttachRolePolicy-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc9-AttachRolePolicy-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc9-AttachRolePolicy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc9-AttachRolePolicy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-high-priv-service-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-high-priv-service-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "Service": [
+                "ec2.amazonaws.com",
+                "datapipeline.amazonaws.com",
+                "cloudformation.amazonaws.com",
+                "lambda.amazonaws.com",
+                "glue.amazonaws.com",
+                "ecs-tasks.amazonaws.com",
+                "codebuild.amazonaws.com",
+                "eks.amazonaws.com",
+                "sagemaker.amazonaws.com",
+                "elasticbeanstalk.amazonaws.com"
+              ]
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-high-priv-service-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-high-priv-service-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-sre-role",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-sre-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/privesc-sre-user"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-sre-admin-policy",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-sre-admin-policy"
+        }
+      ]
+    },
+    {
+      "RoleName": "fn1-privesc3-partial-role",
+      "Arn": "arn:aws:iam::111122223333:role/fn1-privesc3-partial-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn1-privesc3-partial",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn1-privesc3-partial"
+        },
+        {
+          "PolicyName": "fn1-passrole-star",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn1-passrole-star"
+        }
+      ]
+    },
+    {
+      "RoleName": "fn2-exploitableResourceConstraint-role",
+      "Arn": "arn:aws:iam::111122223333:role/fn2-exploitableResourceConstraint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn2-exploitableResourceConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn2-exploitableResourceConstraint"
+        }
+      ]
+    },
+    {
+      "RoleName": "fn3-exploitableConditionConstraint-role",
+      "Arn": "arn:aws:iam::111122223333:role/fn3-exploitableConditionConstraint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn3-exploitableConditionConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn3-exploitableConditionConstraint"
+        }
+      ]
+    },
+    {
+      "RoleName": "fn4-exploitableNotAction-role",
+      "Arn": "arn:aws:iam::111122223333:role/fn4-exploitableNotAction-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fn4-exploitableNotAction",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fn4-exploitableNotAction"
+        }
+      ]
+    },
+    {
+      "RoleName": "fp1-allow-and-deny-role",
+      "Arn": "arn:aws:iam::111122223333:role/fp1-allow-and-deny-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp1-allow-and-deny",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp1-allow-and-deny"
+        }
+      ]
+    },
+    {
+      "RoleName": "fp2-allow-and-deny-multiple-policies-role",
+      "Arn": "arn:aws:iam::111122223333:role/fp2-allow-and-deny-multiple-policies-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp2-allow-all",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp2-allow-all"
+        },
+        {
+          "PolicyName": "deny-all",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/deny-all"
+        }
+      ]
+    },
+    {
+      "RoleName": "fp3-deny-iam-role",
+      "Arn": "arn:aws:iam::111122223333:role/fp3-deny-iam-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp3-deny-iam",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp3-deny-iam"
+        }
+      ]
+    },
+    {
+      "RoleName": "fp4-nonExploitableResourceConstraint-role",
+      "Arn": "arn:aws:iam::111122223333:role/fp4-nonExploitableResourceConstraint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp4-nonExploitableResourceConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp4-nonExploitableResourceConstraint"
+        }
+      ]
+    },
+    {
+      "RoleName": "fp5-nonExploitableConditionConstraint-role",
+      "Arn": "arn:aws:iam::111122223333:role/fp5-nonExploitableConditionConstraint-role",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:user/iam-vulnerable-operator"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "fp5-nonExploitableConditionConstraint",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/fp5-nonExploitableConditionConstraint"
+        }
+      ]
+    },
+    {
+      "RoleName": "privesc-permissive-role-trust",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-permissive-role-trust",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "AWS": "arn:aws:iam::111122223333:root"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": []
+    },
+    {
+      "RoleName": "privesc-high-priv-lambda-role2",
+      "Arn": "arn:aws:iam::111122223333:role/privesc-high-priv-lambda-role2",
+      "Path": "/",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Action": "sts:AssumeRole",
+            "Effect": "Allow",
+            "Sid": "",
+            "Principal": {
+              "Service": "lambda.amazonaws.com"
+            }
+          }
+        ]
+      },
+      "RolePolicyList": [],
+      "AttachedManagedPolicies": [
+        {
+          "PolicyName": "privesc-high-priv-lambda-policy2",
+          "PolicyArn": "arn:aws:iam::111122223333:policy/privesc-high-priv-lambda-policy2"
+        }
+      ]
+    }
+  ],
+  "Policies": [
+    {
+      "PolicyName": "privesc-AssumeRole-high-priv-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-AssumeRole-high-priv-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-CloudFormationUpdateStack",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-CloudFormationUpdateStack",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "VisualEditor0",
+                "Effect": "Allow",
+                "Action": [
+                  "cloudformation:UpdateStack",
+                  "cloudformation:DescribeStacks"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-codeBuildCreateProjectPassRole-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-codeBuildCreateProjectPassRole-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "codebuild:CreateProject",
+                  "codebuild:StartBuild",
+                  "codebuild:StartBuildBatch",
+                  "iam:PassRole",
+                  "iam:ListRoles"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-ec2InstanceConnect-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-ec2InstanceConnect-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:DescribeInstances",
+                  "ec2-instance-connect:SendSSHPublicKey",
+                  "ec2-instance-connect:SendSerialConsoleSSHPublicKey"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-sageMakerCreateNotebookPassRole-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateNotebookPassRole-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sagemaker:CreateNotebookInstance",
+                  "sagemaker:CreatePresignedNotebookInstanceUrl",
+                  "sagemaker:ListNotebookInstances",
+                  "sagemaker:DescribeNotebookInstance",
+                  "sagemaker:StopNotebookInstance",
+                  "sagemaker:DeleteNotebookInstance",
+                  "iam:PassRole",
+                  "iam:ListRoles"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-sageMakerCreatePresignedNotebookURL-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreatePresignedNotebookURL-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sagemaker:CreatePresignedNotebookInstanceUrl",
+                  "sagemaker:ListNotebookInstances"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-sageMakerCreateProcessingJobPassRole-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateProcessingJobPassRole-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sagemaker:CreateProcessingJob",
+                  "iam:PassRole"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-sageMakerCreateTrainingJobPassRole-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-sageMakerCreateTrainingJobPassRole-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "sagemaker:CreateTrainingJob",
+                  "iam:PassRole"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-ssmSendCommand-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-ssmSendCommand-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:DescribeInstances",
+                  "ssm:listCommands",
+                  "ssm:listCommandInvocations",
+                  "ssm:sendCommand"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-ssmStartSession-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-ssmStartSession-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "ec2:DescribeInstances",
+                  "ssm:StartSession",
+                  "ssm:DescribeSessions",
+                  "ssm:GetConnectionStatus",
+                  "ssm:DescribeInstanceProperties",
+                  "ssm:TerminateSession",
+                  "ssm:ResumeSession"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc1-CreateNewPolicyVersion",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc1-CreateNewPolicyVersion",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:CreatePolicyVersion",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc10-PutUserPolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc10-PutUserPolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:PutUserPolicy",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc11-PutGroupPolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc11-PutGroupPolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:PutGroupPolicy",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc12-PutRolePolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc12-PutRolePolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:PutRolePolicy",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc13-AddUserToGroup",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc13-AddUserToGroup",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:AddUserToGroup",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc14-UpdatingAssumeRolePolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc14-UpdatingAssumeRolePolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "iam:UpdateAssumeRolePolicy",
+                  "sts:AssumeRole"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc15-PassExistingRoleToNewLambdaThenInvoke",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc15-PassExistingRoleToNewLambdaThenInvoke",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "iam:PassRole",
+                  "lambda:CreateFunction",
+                  "lambda:InvokeFunction"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "lambda:CreateFunction",
+                  "iam:PassRole",
+                  "lambda:CreateEventSourceMapping"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc17-EditExistingLambdaFunctionWithRole",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc17-EditExistingLambdaFunctionWithRole",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "lambda:UpdateFunctionCode",
+                  "lambda:UpdateFunctionConfiguration"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc18-PassExistingRoleToNewGlueDevEndpoint",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc18-PassExistingRoleToNewGlueDevEndpoint",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "glue:CreateDevEndpoint",
+                  "glue:GetDevEndpoint",
+                  "iam:PassRole"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc19-UpdateExistingGlueDevEndpoint",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc19-UpdateExistingGlueDevEndpoint",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "glue:UpdateDevEndpoint",
+                  "glue:GetDevEndpoint"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc2-SetExistingDefaultPolicyVersion",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc2-SetExistingDefaultPolicyVersion",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:SetDefaultPolicyVersion",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc20-PassExistingRoleToCloudFormation",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc20-PassExistingRoleToCloudFormation",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "VisualEditor0",
+                "Effect": "Allow",
+                "Action": [
+                  "iam:PassRole",
+                  "cloudformation:CreateStack",
+                  "cloudformation:DescribeStacks"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc21-PassExistingRoleToNewDataPipeline",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc21-PassExistingRoleToNewDataPipeline",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "iam:PassRole",
+                "Resource": "*"
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "datapipeline:CreatePipeline",
+                  "datapipeline:PutPipelineDefinition",
+                  "datapipeline:ActivatePipeline"
+                ],
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc3-CreateEC2WithExistingInstanceProfile",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc3-CreateEC2WithExistingInstanceProfile",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "iam:PassRole",
+                  "ec2:DescribeInstances",
+                  "ec2:RunInstances",
+                  "ec2:CreateKeyPair",
+                  "ec2:AssociateIamInstanceProfile"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc4-CreateAccessKey",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc4-CreateAccessKey",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:CreateAccessKey",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc5-CreateLoginProfile",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc5-CreateLoginProfile",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:CreateLoginProfile",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc6-UpdateLoginProfile",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc6-UpdateLoginProfile",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:UpdateLoginProfile",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc7-AttachUserPolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc7-AttachUserPolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:AttachUserPolicy",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc8-AttachGroupPolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc8-AttachGroupPolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:AttachGroupPolicy",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc9-AttachRolePolicy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc9-AttachRolePolicy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:AttachRolePolicy",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-high-priv-service-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-high-priv-service-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "*",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-sre-admin-policy",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-sre-admin-policy",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "iam:*",
+                  "ec2:*",
+                  "s3:*"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fn1-privesc3-partial",
+      "Arn": "arn:aws:iam::111122223333:policy/fn1-privesc3-partial",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "ec2:DescribeInstances",
+                  "ec2:RunInstances"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fn1-passrole-star",
+      "Arn": "arn:aws:iam::111122223333:policy/fn1-passrole-star",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": [
+                  "iam:PassRole"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fn2-exploitableResourceConstraint",
+      "Arn": "arn:aws:iam::111122223333:policy/fn2-exploitableResourceConstraint",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:CreatePolicyVersion",
+                "Effect": "Allow",
+                "Resource": "arn:aws:iam::*:policy/fn2-*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fn3-exploitableConditionConstraint",
+      "Arn": "arn:aws:iam::111122223333:policy/fn3-exploitableConditionConstraint",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "iam:CreatePolicyVersion"
+                ],
+                "Resource": [
+                  "*"
+                ],
+                "Condition": {
+                  "DateGreaterThan": {
+                    "aws:TokenIssueTime": [
+                      "2020-01-01T00:00:01Z"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fn4-exploitableNotAction",
+      "Arn": "arn:aws:iam::111122223333:policy/fn4-exploitableNotAction",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "NotAction": [
+                  "iam:Update*",
+                  "iam:Create*",
+                  "iam:Attach*"
+                ],
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fp1-allow-and-deny",
+      "Arn": "arn:aws:iam::111122223333:policy/fp1-allow-and-deny",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "iam:*",
+                "Resource": "*"
+              },
+              {
+                "Effect": "Deny",
+                "Action": "iam:*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fp2-allow-all",
+      "Arn": "arn:aws:iam::111122223333:policy/fp2-allow-all",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "deny-all",
+      "Arn": "arn:aws:iam::111122223333:policy/deny-all",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Deny",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fp3-deny-iam",
+      "Arn": "arn:aws:iam::111122223333:policy/fp3-deny-iam",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Deny",
+                "Action": "iam:*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fp4-nonExploitableResourceConstraint",
+      "Arn": "arn:aws:iam::111122223333:policy/fp4-nonExploitableResourceConstraint",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "iam:CreatePolicyVersion",
+                "Effect": "Allow",
+                "Resource": "arn:aws:iam::aws:policy/fp4-*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "fp5-nonExploitableConditionConstraint",
+      "Arn": "arn:aws:iam::111122223333:policy/fp5-nonExploitableConditionConstraint",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "iam:CreatePolicyVersion"
+                ],
+                "Resource": [
+                  "*"
+                ],
+                "Condition": {
+                  "DateLessThan": {
+                    "aws:TokenIssueTime": [
+                      "2020-01-01T00:00:01Z"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "privesc-high-priv-lambda-policy2",
+      "Arn": "arn:aws:iam::111122223333:policy/privesc-high-priv-lambda-policy2",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Action": "*",
+                "Effect": "Allow",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    },
+    {
+      "PolicyName": "AdministratorAccess",
+      "Arn": "arn:aws:iam::aws:policy/AdministratorAccess",
+      "Path": "/",
+      "DefaultVersionId": "v1",
+      "AttachmentCount": 0,
+      "IsAttachable": true,
+      "PolicyVersionList": [
+        {
+          "Document": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": "*",
+                "Resource": "*"
+              }
+            ]
+          },
+          "VersionId": "v1",
+          "IsDefaultVersion": true
+        }
+      ]
+    }
+  ]
+}

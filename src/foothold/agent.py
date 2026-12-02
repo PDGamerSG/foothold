@@ -72,7 +72,7 @@ class Decision:
 def known_ids(store: Path, plan: FixPlan, extra: list[str] = ()) -> set[str]:
     """Every ID a claim may cite."""
     ids: set[str] = set()
-    with open_store(store) as db:
+    with open_store(store, readonly=True) as db:
         for label in ("Evidence", "Finding", "IntendedFlow", "Technique"):
             ids.update(r["id"] for r in query(db, f"MATCH (n:{label}) RETURN n.key AS id"))
         ids.update(
@@ -390,7 +390,7 @@ async def decide_with_claude(
         client = anthropic.AsyncAnthropic()
 
     rules = decide_by_rules(plan)
-    with open_store(store) as db:
+    with open_store(store, readonly=True) as db:
         flows = query(
             db,
             "MATCH (f:IntendedFlow) RETURN f.key AS id, f.description AS description, "

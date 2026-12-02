@@ -184,6 +184,8 @@ Ground truth is never written by the same process that writes the rules.
 2. **Joined against separate:** the same held-out cross-layer cases run through each layer's check on its own and through the joined graph. Metric: cross-layer paths found only by the joined graph.
 3. **Fixes:** for every finding in the fixtures, whether a tested fix exists that closes it with zero intended flows broken.
 
+Results and method: `eval/README.md`.
+
 ## 12. Milestones
 
 | Day | Milestone |

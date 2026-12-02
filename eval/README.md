@@ -1,0 +1,89 @@
+# Evaluation
+
+Three questions, from `docs/design.md` section 11. The labels are never written by the
+code that writes the rules.
+
+## 1. Cloud layer: BishopFox IAM Vulnerable
+
+[IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable) (MIT, commit `0f29866`) is
+a Terraform playground with 31 labelled privilege-escalation scenarios and 9 tool tests
+(5 cases that look risky but are not, 4 that are risky but easy to miss). Foothold was
+not developed against it.
+
+- `scripts/convert_iam_vulnerable.py` turns the Terraform into the
+  `get-account-authorization-details` shape Foothold reads, without an AWS account. It
+  reads the two default modules and the optional Lambda module. The output is in
+  `iam-vulnerable/aws/`.
+- `iam-vulnerable/labels.yml` is written by hand from BishopFox's README table and
+  tool-test files. A scenario counts as found when Foothold reports a chain to the
+  account administrator from the scenario's role or its user.
+- `scripts/run_eval.py` scans the input into a Relate store and scores it. The chain
+  for each scenario comes from one Cypher query over `CAN_ESCALATE_TO` edges.
+
+```bash
+uv run python scripts/run_eval.py --out eval/iam-vulnerable/RESULTS.md
+```
+
+### Results
+
+| Run | Escalations found (default deployment) | Unknown | Missed | False alarms (of 5) |
+| --- | --- | --- | --- | --- |
+| First run, before any change | 25 of 28 | 1 | 2 | 0 |
+| After the two fixes below | 26 of 28 | 1 | 1 | 0 |
+
+Scenarios that need an optional module: 1 of 7 found (the Lambda one, the only module
+Foothold has an inventory reader for). Full table: [RESULTS.md](iam-vulnerable/RESULTS.md).
+
+The first run found two bugs in Foothold. Both were fixed, so the second row is no
+longer a held-out number:
+
+1. **A role could "escalate itself" with user-only actions.** `iam:AttachUserPolicy`,
+   `iam:PutUserPolicy` and `iam:AddUserToGroup` on `*` counted as a self-escalation
+   for a role, which is wrong (a role cannot join a group or hold a user policy). The
+   scenario totals did not change, because each scenario's user is a real path, but
+   the chains shown for 4 scenarios were wrong, and the same bug would raise false
+   alarms on real accounts. Self-escalation now checks the principal type.
+2. **Same-account trust was too strict.** When a role's trust policy names the
+   caller's own ARN, AWS needs no identity-policy Allow for `sts:AssumeRole`. Foothold
+   required one, so it missed the `STS-AssumeRole` chain
+   (starting role, intermediate role, ending role). It now accepts the trust policy on
+   its own, except when the trust policy names the whole account, when a permissions
+   boundary applies, or when the caller's policies deny the action.
+
+What is left:
+
+- **privesc2 (`iam:SetDefaultPolicyVersion`), missed.** The pathfinding.cloud catalog
+  Foothold uses has no technique for it. The Terraform also creates only one version
+  of each policy, so there is no older version to switch to; the scenario only works
+  after someone adds one.
+- **fn3 and fp5, unknown.** Both hinge on a `DateGreaterThan` / `DateLessThan`
+  condition on `aws:TokenIssueTime`, which Foothold does not evaluate. It reports
+  "unknown" for both instead of guessing. fn3 is a real path and fp5 is not.
+- **Six scenarios need EC2, Glue, SageMaker or CloudFormation resources.** Foothold
+  reads no inventory for those services and lists each such technique as "not
+  checked" in the scan notes, so these are misses it tells you about.
+
+Known over-approximation, not visible in this data set: `iam:AddUserToGroup` counts as
+an escalation when the user can join any group, without checking that some group
+grants more.
+
+## 2. Joined graph against separate layers
+
+There is no held-out set of cross-layer cases, so this is measured on the Acme
+fixture, which was written during development. All 10 Acme paths cross three or four
+layers (identity, CI, cloud, data); 6 of them pass through a GitHub Actions job. A
+check that sees one layer at a time cannot report any of them as a path from a
+foothold to a crown jewel, because no single layer holds both ends. Each layer's own
+check would still flag pieces (an unpinned action, a broad `iam:PassRole`), without
+the chain that makes them matter.
+
+## 3. Fixes
+
+For every Acme finding, `foothold fix --all` tested candidate edits by rescanning the
+edited inputs. All 10 findings have a best fix with status `accepted`: it closes the
+path and keeps all 7 intended flows working. Two of them need a combined fix of two
+edits.
+
+```bash
+uv run foothold fix --all fixtures/acme --store stores/acme.rl
+```

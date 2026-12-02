@@ -107,6 +107,14 @@ uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
 
 Decisions are stored on the finding (`decision_json`, `decided_by`) and the chosen fix is marked `chosen: true`.
 
+## Evaluation
+
+On BishopFox's [IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable), held out
+from development: 25 of 28 default-deployment escalation scenarios found on the first
+run, 0 false alarms on the 5 tool tests built to cause them. The first run also showed
+two Foothold bugs; after fixing them, 26 of 28. Details, misses and how to rerun it:
+[eval/README.md](eval/README.md).
+
 ## Inputs
 
 | File | Contents |

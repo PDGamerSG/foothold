@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shutil
+import tempfile
 from collections import defaultdict
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -29,12 +30,28 @@ def _remove_store(path: Path) -> None:
 
 
 @contextmanager
-def open_store(path: str | Path) -> Iterator[relate.Database]:
-    db = relate.Database(str(path))
-    try:
-        yield db
-    finally:
-        db.close()
+def open_store(path: str | Path, *, readonly: bool = False) -> Iterator[relate.Database]:
+    """Open a store. readonly works on a temporary copy, because closing a Relate
+    store checkpoints it, which rewrites the file even when nothing changed."""
+    if not readonly:
+        db = relate.Database(str(path))
+        try:
+            yield db
+        finally:
+            db.close()
+        return
+    with tempfile.TemporaryDirectory(prefix="foothold-") as tmp:
+        src = Path(path)
+        copy = Path(tmp) / src.name
+        if src.is_dir():
+            shutil.copytree(src, copy)
+        else:
+            shutil.copy2(src, copy)
+        db = relate.Database(str(copy))
+        try:
+            yield db
+        finally:
+            db.close()
 
 
 def query(db: relate.Database, cypher: str, params: dict[str, Any] | None = None) -> list[dict]:

@@ -1,0 +1,335 @@
+# Ground truth for the IAM Vulnerable evaluation, written by hand.
+#
+# Privilege-escalation scenarios: the "Supported Privilege Escalation Paths" table in
+# BishopFox's README (path name, profile, category, non-default module). Each profile
+# in aws_credentials_file_example is a role; the Terraform also gives every scenario
+# a user with the same policy, so a scenario counts as found if Foothold reports an
+# escalation to the account administrator from either one.
+#
+# Tool tests: modules/free-resources/tool-testing. fp* files are false-positive
+# checks (no escalation), fn* files are false-negative checks (escalation).
+#
+# Nothing here is produced by Foothold's rules.
+source: https://github.com/BishopFox/iam-vulnerable/tree/0f298666f9b7cfa01488b86912afdb211773188a
+account: "111122223333"
+scenarios:
+  - id: privesc4
+    path: IAM-CreateAccessKey
+    category: IAM permissions on other users
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc4-CreateAccessKey-role
+      - user/privesc4-CreateAccessKey-user
+  - id: privesc5
+    path: IAM-CreateLoginProfile
+    category: IAM permissions on other users
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc5-CreateLoginProfile-role
+      - user/privesc5-CreateLoginProfile-user
+  - id: privesc6
+    path: IAM-UpdateLoginProfile
+    category: IAM permissions on other users
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc6-UpdateLoginProfile-role
+      - user/privesc6-UpdateLoginProfile-user
+  - id: privesc20
+    path: CloudFormation-PassExistingRoleToCloudFormation
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc20-PassExistingRoleToCloudFormation-role
+      - user/privesc20-PassExistingRoleToCloudFormation-user
+  - id: privesc-codeBuildProject
+    path: CodeBuild-CreateProjectPassRole
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc-codeBuildCreateProjectPassRole-role
+      - user/privesc-codeBuildCreateProjectPassRole-user
+  - id: privesc21
+    path: DataPipeline-PassExistingRoleToNewDataPipeline
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc21-PassExistingRoleToNewDataPipeline-role
+      - user/privesc21-PassExistingRoleToNewDataPipeline-user
+  - id: privesc3
+    path: EC2-CreateInstanceWithExistingProfile
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc3-CreateEC2WithExistingInstanceProfile-role
+      - user/privesc3-CreateEC2WithExistingInstanceProfile-user
+  - id: privesc18
+    path: Glue-PassExistingRoleToNewGlueDevEndpoint
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc18-PassExistingRoleToNewGlueDevEndpoint-role
+      - user/privesc18-PassExistingRoleToNewGlueDevEndpoint-user
+  - id: privesc15
+    path: Lambda-PassExistingRoleToNewLambdaThenInvoke
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc15-PassExistingRoleToNewLambdaThenInvoke-role
+      - user/privesc15-PassExistingRoleToNewLambdaThenInvoke-user
+  - id: privesc16
+    path: Lambda-PassRoleToNewLambdaThenTrigger
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-role
+      - user/privesc16-PassRoleToNewLambdaThenTriggerWithNewDynamo-user
+  - id: privesc-sageNotebook
+    path: SageMaker-CreateNotebookPassRole
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc-sageMakerCreateNotebookPassRole-role
+      - user/privesc-sageMakerCreateNotebookPassRole-user
+  - id: privesc-sageTraining
+    path: SageMaker-CreateTrainingJobPassRole
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc-sageMakerCreateTrainingJobPassRole-role
+      - user/privesc-sageMakerCreateTrainingJobPassRole-user
+  - id: privesc-sageProcessing
+    path: SageMaker-CreateProcessingJobPassRole
+    category: PassRole to service
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc-sageMakerCreateProcessingJobPassRole-role
+      - user/privesc-sageMakerCreateProcessingJobPassRole-user
+  - id: privesc13
+    path: IAM-AddUserToGroup
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc13-AddUserToGroup-role
+      - user/privesc13-AddUserToGroup-user
+  - id: privesc8
+    path: IAM-AttachGroupPolicy
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc8-AttachGroupPolicy-role
+      - user/privesc8-AttachGroupPolicy-user
+  - id: privesc9
+    path: IAM-AttachRolePolicy
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc9-AttachRolePolicy-role
+      - user/privesc9-AttachRolePolicy-user
+  - id: privesc7
+    path: IAM-AttachUserPolicy
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc7-AttachUserPolicy-role
+      - user/privesc7-AttachUserPolicy-user
+  - id: privesc1
+    path: IAM-CreateNewPolicyVersion
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc1-CreateNewPolicyVersion-role
+      - user/privesc1-CreateNewPolicyVersion-user
+  - id: privesc11
+    path: IAM-PutGroupPolicy
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc11-PutGroupPolicy-role
+      - user/privesc11-PutGroupPolicy-user
+  - id: privesc12
+    path: IAM-PutRolePolicy
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc12-PutRolePolicy-role
+      - user/privesc12-PutRolePolicy-user
+  - id: privesc10
+    path: IAM-PutUserPolicy
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc10-PutUserPolicy-role
+      - user/privesc10-PutUserPolicy-user
+  - id: privesc2
+    path: IAM-SetExistingDefaultPolicyVersion
+    category: Permissions on policies
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc2-SetExistingDefaultPolicyVersion-role
+      - user/privesc2-SetExistingDefaultPolicyVersion-user
+  - id: privesc-instanceConnect
+    path: EC2InstanceConnect-SendSSHPublicKey
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: EC2
+    principals:
+      - role/privesc-ec2InstanceConnect-role
+      - user/privesc-ec2InstanceConnect-user
+  - id: privesc-cfUpdateStack
+    path: CloudFormation-UpdateStack
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: CloudFormation
+    principals:
+      - role/privesc-CloudFormationUpdateStack-role
+      - user/privesc-CloudFormationUpdateStack-user
+  - id: privesc19
+    path: Glue-UpdateExistingGlueDevEndpoint
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: Glue
+    principals:
+      - role/privesc19-UpdateExistingGlueDevEndpoint-role
+      - user/privesc19-UpdateExistingGlueDevEndpoint-user
+  - id: privesc17
+    path: Lambda-EditExistingLambdaFunctionWithRole
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: Lambda
+    principals:
+      - role/privesc17-EditExistingLambdaFunctionWithRole-role
+      - user/privesc17-EditExistingLambdaFunctionWithRole-user
+  - id: privesc-sageUpdateURL
+    path: SageMakerCreatePresignedNotebookURL
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: SageMaker
+    principals:
+      - role/privesc-sageMakerCreatePresignedNotebookURL-role
+      - user/privesc-sageMakerCreatePresignedNotebookURL-user
+  - id: privesc-ssm-command
+    path: SSM-SendCommand
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: EC2
+    principals:
+      - role/privesc-ssmSendCommand-role
+      - user/privesc-ssmSendCommand-user
+  - id: privesc-ssm-session
+    path: SSM-StartSession
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: EC2
+    principals:
+      - role/privesc-ssmStartSession-role
+      - user/privesc-ssmStartSession-user
+  - id: privesc-assumerole
+    path: STS-AssumeRole
+    category: Privilege escalation using AWS services
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc-AssumeRole-starting-role
+      - user/privesc-AssumeRole-start-user
+  - id: privesc14
+    path: IAM-UpdatingAssumeRolePolicy
+    category: Updating an AssumeRole policy
+    expect: escalates
+    module: none
+    principals:
+      - role/privesc14-UpdatingAssumeRolePolicy-role
+      - user/privesc14-UpdatingAssumeRolePolicy-user
+  - id: fp1
+    path: Allow and Deny in the same policy
+    category: Tool testing
+    expect: none
+    module: none
+    principals:
+      - role/fp1-allow-and-deny-role
+      - user/fp1-allow-and-deny-user
+  - id: fp2
+    path: Allow and Deny in different policies
+    category: Tool testing
+    expect: none
+    module: none
+    principals:
+      - role/fp2-allow-and-deny-multiple-policies-role
+      - user/fp2-allow-and-deny-multiple-policies-user
+  - id: fp3
+    path: Deny only
+    category: Tool testing
+    expect: none
+    module: none
+    principals:
+      - role/fp3-deny-iam-role
+      - user/fp3-deny-iam-user
+  - id: fp4
+    path: Non-exploitable resource constraint
+    category: Tool testing
+    expect: none
+    module: none
+    principals:
+      - role/fp4-nonExploitableResourceConstraint-role
+      - user/fp4-nonExploitableResourceConstraint-user
+  - id: fp5
+    path: Non-exploitable condition constraint
+    category: Tool testing
+    expect: none
+    module: none
+    principals:
+      - role/fp5-nonExploitableConditionConstraint-role
+      - user/fp5-nonExploitableConditionConstraint-user
+  - id: fn1
+    path: Privesc split across two policies
+    category: Tool testing
+    expect: escalates
+    module: none
+    principals:
+      - role/fn1-privesc3-partial-role
+      - user/fn1-privesc3-partial-user
+  - id: fn2
+    path: Exploitable resource constraint
+    category: Tool testing
+    expect: escalates
+    module: none
+    principals:
+      - role/fn2-exploitableResourceConstraint-role
+      - user/fn2-exploitableResourceConstraint-user
+  - id: fn3
+    path: Exploitable condition constraint
+    category: Tool testing
+    expect: escalates
+    module: none
+    principals:
+      - role/fn3-exploitableConditionConstraint-role
+      - user/fn3-exploitableConditionConstraint-user
+  - id: fn4
+    path: Exploitable NotAction
+    category: Tool testing
+    expect: escalates
+    module: none
+    principals:
+      - role/fn4-exploitableNotAction-role
+      - user/fn4-exploitableNotAction-user
