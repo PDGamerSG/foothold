@@ -26,6 +26,14 @@ INJECTABLE = re.compile(
     r"head_ref)\b)[^}]*\}\}"
 )
 HEAD_CHECKOUT = re.compile(r"github\.(head_ref|event\.pull_request\.head\.(sha|ref))")
+# workflow_run: what the triggering run hands over. A fork controls these when the
+# triggering workflow runs on pull_request.
+WR_HEAD = re.compile(r"github\.event\.workflow_run\.head_(sha|branch)")
+WR_INJECT = re.compile(
+    r"\$\{\{\s*github\.event\.workflow_run\.(head_branch|display_title|"
+    r"head_commit\.(message|author\.(name|email)))[^}]*\}\}"
+)
+ARTIFACT_ACTIONS = {"actions/download-artifact", "dawidd6/action-download-artifact"}
 
 ANYONE = "github:anyone"
 
@@ -46,6 +54,10 @@ class JobInfo:
     # A job-level `uses:` of a reusable workflow in the same repo: (path, pointer, with).
     calls: tuple[str, str, dict] | None = None
     called_by: str | None = None  # key of the caller job, for jobs of a reusable workflow
+    # workflow_run hand-overs, settled once the triggering workflows are known:
+    # (kind, reason, pointer), kind is checkout, inject or artifact.
+    run_inputs: list[tuple[str, str, str]] = field(default_factory=list)
+    maybe_untrusted: list[tuple[str, str]] = field(default_factory=list)  # (reason, pointer)
 
 
 def _triggers(raw) -> dict:
@@ -223,6 +235,8 @@ def _parse_workflow(
                 if name == OIDC_ACTION and with_.get("role-to-assume"):
                     info.roles.append((str(with_["role-to-assume"]), sptr + "/with/role-to-assume"))
             run = _expand(str(step.get("run") or ""), inputs)
+            if "workflow_run" in triggers:
+                _workflow_run_inputs(info, uses, with_, run, sptr)
             # Under plain `pull_request`, fork code already runs with a read-only token
             # and no OIDC token, so an injected expression adds nothing for an outsider.
             if untrusted_trigger:
@@ -255,8 +269,64 @@ def load_jobs(cfg: Config) -> GithubLayer:
             wf_rel = path.relative_to(cfg.root / repo.path).as_posix()
             layer.docs[f"{repo.full_name}:{wf_rel}"] = doc
             jobs.extend(_parse_workflow(repo, doc, wf_rel))
-        layer.jobs.extend(_with_calls(repo, jobs, layer))
+        jobs = _with_calls(repo, jobs, layer)
+        _settle_workflow_run(repo, jobs, layer)
+        layer.jobs.extend(jobs)
     return layer
+
+
+def _workflow_run_inputs(info: JobInfo, uses: str, with_: dict, run: str, sptr: str) -> None:
+    name = uses.split("@", 1)[0]
+    if name == "actions/checkout" and WR_HEAD.search(str(with_.get("ref") or "")):
+        info.run_inputs.append(("checkout", "checks out the triggering run's head commit", sptr))
+    m = WR_INJECT.search(run)
+    if m:
+        info.run_inputs.append(
+            (
+                "inject",
+                f"`{m.group(0)}` from the triggering run expanded inside run:",
+                sptr + "/run",
+            )
+        )
+    from_run = "workflow_run" in " ".join(str(v) for v in with_.values())
+    if (name in ARTIFACT_ACTIONS and (from_run or name.startswith("dawidd6/"))) or (
+        "gh run download" in run and "workflow_run" in run
+    ):
+        info.run_inputs.append(("artifact", "downloads artifacts from the triggering run", sptr))
+
+
+def _settle_workflow_run(repo: RepoConfig, jobs: list[JobInfo], layer: GithubLayer) -> None:
+    """Decide whether a fork controls what each workflow_run job takes from the run
+    that triggered it: yes when a triggering workflow runs on pull_request."""
+    by_name: dict[str, dict] = {}
+    for key, doc in layer.docs.items():
+        if not key.startswith(repo.full_name + ":"):
+            continue
+        triggers = _triggers((doc.data or {}).get("on"))
+        wf_rel = key.split(":", 1)[1]
+        by_name[str((doc.data or {}).get("name") or wf_rel)] = triggers
+        by_name[wf_rel] = triggers
+    for job in jobs:
+        if not job.run_inputs:
+            continue
+        listed = (job.triggers.get("workflow_run") or {}).get("workflows") or []
+        sources = [by_name.get(str(n)) for n in listed]
+        if sources and all(t is not None for t in sources):
+            if not any("pull_request" in t for t in sources):
+                continue  # only trusted runs trigger it
+            for kind, reason, ptr in job.run_inputs:
+                if kind == "artifact":
+                    # Whether the job then runs or expands the files is not checked.
+                    job.maybe_untrusted.append(
+                        (f"{reason}, which a fork pull request controls", ptr)
+                    )
+                else:
+                    job.untrusted_reasons.append((f"workflow_run {reason}", ptr))
+        else:
+            for _, reason, ptr in job.run_inputs:
+                job.maybe_untrusted.append(
+                    (f"{reason}; the triggering workflow is not in this input", ptr)
+                )
 
 
 MAX_CALL_DEPTH = 4
@@ -333,6 +403,20 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
                 evidence=[_ev(doc, p, r) for r, p in job.untrusted_reasons],
                 discriminator="untrusted-trigger",
                 via="; ".join(r for r, _ in job.untrusted_reasons),
+            )
+
+        if job.maybe_untrusted and job.repo.visibility == "public":
+            anyone = graph.add_node(
+                "Identity", ANYONE, name="Any GitHub user", kind="external", foothold=True
+            )
+            graph.add_edge(
+                "CAN_RUN_CODE_IN",
+                anyone,
+                job_ref,
+                verdict="unknown",
+                evidence=[_ev(doc, p, r) for r, p in job.maybe_untrusted],
+                discriminator="untrusted-artifact",
+                via="; ".join(r for r, _ in job.maybe_untrusted),
             )
 
         # Third-party action maintainers, through tags they can move.

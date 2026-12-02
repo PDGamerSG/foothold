@@ -223,3 +223,72 @@ def test_remote_reusable_workflow_on_a_tag_is_unpinned(tmp_path):
     assert job.unpinned == [
         ("other-org/workflows/.github/workflows/lint.yml@v1", "/jobs/lint/uses")
     ]
+
+
+PR_BUILD = """
+    name: PR build
+    on: pull_request
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - run: make > out.txt
+          - uses: actions/upload-artifact@v4
+            with:
+              name: out
+              path: out.txt
+    """
+COMMENT = """
+    on:
+      workflow_run:
+        workflows: ["PR build"]
+        types: [completed]
+    permissions:
+      pull-requests: write
+    jobs:
+      comment:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/download-artifact@v4
+            with:
+              name: out
+              run-id: ${{ github.event.workflow_run.id }}
+              github-token: ${{ github.token }}
+          - run: echo "${{ github.event.workflow_run.head_branch }}" > branch.txt
+    """
+
+
+def test_workflow_run_after_a_pull_request_takes_fork_input(tmp_path):
+    root = write_input(tmp_path / "in", {"build.yml": PR_BUILD, "comment.yml": COMMENT})
+    b = build(root)
+    job = next(j for j in b.github.jobs if j.job_id == "comment")
+    # The branch name is the fork's to choose: reachable.
+    assert [r for r, _ in job.untrusted_reasons] == [
+        "workflow_run `${{ github.event.workflow_run.head_branch }}` from the triggering run "
+        "expanded inside run:"
+    ]
+    # The artifact is the fork's too, but whether the job runs it is not checked: unknown.
+    assert [r for r, _ in job.maybe_untrusted] == [
+        "downloads artifacts from the triggering run, which a fork pull request controls"
+    ]
+    verdicts = {
+        e.discriminator: e.verdict
+        for e in b.graph.edges.values()
+        if e.type == "CAN_RUN_CODE_IN" and e.dst == ("Job", job.key)
+    }
+    assert verdicts == {"untrusted-trigger": "reachable", "untrusted-artifact": "unknown"}
+
+
+def test_workflow_run_after_trusted_runs_only_is_not_flagged(tmp_path):
+    push_build = PR_BUILD.replace("on: pull_request", "on: push")
+    root = write_input(tmp_path / "in", {"build.yml": push_build, "comment.yml": COMMENT})
+    job = next(j for j in build(root).github.jobs if j.job_id == "comment")
+    assert not job.untrusted_reasons and not job.maybe_untrusted
+
+
+def test_workflow_run_from_an_unknown_workflow_is_unknown(tmp_path):
+    root = write_input(tmp_path / "in", {"comment.yml": COMMENT})
+    job = next(j for j in build(root).github.jobs if j.job_id == "comment")
+    assert not job.untrusted_reasons
+    assert len(job.maybe_untrusted) == 2
+    assert all("not in this input" in r for r, _ in job.maybe_untrusted)
