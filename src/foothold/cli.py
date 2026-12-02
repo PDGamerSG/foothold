@@ -436,6 +436,35 @@ def cmd_import_terraform(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_import_aws(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold.importers.aws_cli import AwsCliError, collect, merge
+
+    docs = []
+    try:
+        for name in args.files:
+            docs.append((Path(name).name, json.loads(Path(name).read_text())))
+        collected = collect(docs, args.account, args.region)
+    except (OSError, json.JSONDecodeError, AwsCliError) as exc:
+        console.print(f"[red]cannot import:[/red] {exc}")
+        return 2
+    out = Path(args.out)
+    base = json.loads(out.read_text()) if out.exists() else {}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(merge(base, collected), indent=2) + "\n")
+    for line in collected.read:
+        console.print(f"  {line}")
+    kinds = ", ".join(f"{len(v)} {k}" for k, v in sorted(collected.inventory.items()))
+    console.print(f"Wrote {out}: {kinds or 'nothing collected'}")
+    if collected.ssm_online is None and collected.inventory.get("ec2_instances"):
+        console.print(
+            "[yellow]note:[/yellow] no `aws ssm describe-instance-information` output; "
+            "SSM techniques on these instances stay unknown"
+        )
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="foothold",
@@ -524,6 +553,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     tf.add_argument("-o", "--out", required=True, help="authz.json to write")
     tf.set_defaults(func=cmd_import_terraform)
+    awscli = imp_sub.add_parser(
+        "aws", help="resources that run as a role, from saved AWS CLI output, to resources.json"
+    )
+    awscli.add_argument("files", nargs="+", help="JSON printed by read-only AWS CLI commands")
+    awscli.add_argument("--account", required=True, help="AWS account ID the output is from")
+    awscli.add_argument(
+        "--region", default="us-east-1", help="region for ARNs the output leaves out"
+    )
+    awscli.add_argument(
+        "-o", "--out", required=True, help="resources.json to write; other keys are kept"
+    )
+    awscli.set_defaults(func=cmd_import_aws)
 
     view = sub.add_parser("view", help="write a scan as one self-contained HTML page")
     view.add_argument("store", help="Relate store written by `foothold scan`")

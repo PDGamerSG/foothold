@@ -73,3 +73,36 @@ def test_merge_replaces_collected_kinds_and_keeps_the_rest():
     assert [f["name"] for f in merged["lambda_functions"]] == ["worker"]
     assert merged["s3_buckets"] == base["s3_buckets"]
     assert base["lambda_functions"] == [{"arn": "old", "role": "r"}]
+
+
+def test_import_command_updates_resources_and_scans(acme, tmp_path):
+    import shutil
+
+    from foothold.cli import main
+    from foothold.config import load_config
+    from foothold.scouts import aws
+
+    after = tmp_path / "after"
+    shutil.copytree(acme, after)
+    res = after / "aws" / "resources.json"
+    before = json.loads(res.read_text())
+    args = ["import", "aws", str(DATA / "functions.json"), "--account", ACCT, "-o", str(res)]
+    assert main(args) == 0
+    data = json.loads(res.read_text())
+    assert [f["name"] for f in data["lambda_functions"]] == ["worker"]
+    assert {k: v for k, v in data.items() if k != "lambda_functions"} == {
+        k: v for k, v in before.items() if k != "lambda_functions"
+    }
+    # The worker's role is not in acme's authz.json; the scan still loads.
+    layer = aws.load(load_config(after))
+    assert [i.name for i in layer.inventory.all() if i.kind.key == "lambda_functions"] == ["worker"]
+
+
+def test_import_command_reports_unreadable_input(tmp_path):
+    from foothold.cli import main
+
+    bad = tmp_path / "users.json"
+    bad.write_text('{"Users": []}')
+    out = tmp_path / "resources.json"
+    assert main(["import", "aws", str(bad), "--account", ACCT, "-o", str(out)]) == 2
+    assert not out.exists()
