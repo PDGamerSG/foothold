@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from foothold.fixes.edits import Edit, JsonEdit, LineEdit
 from foothold.iam.policy import Statement, wildcard_match
-from foothold.iam.rules import Technique, catalog
+from foothold.iam.rules import Technique, techniques
 from foothold.model import Edge
 from foothold.paths import Finding
 from foothold.scouts.github import INJECTABLE, JobInfo, oidc_subjects
@@ -557,7 +557,7 @@ def _escalate(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candida
     technique = edge.props.get("technique")
     if technique == "already-admin":
         return _detach_admin(b, edge)
-    t = next((t for t in catalog() if t.id == technique), None)
+    t = next((t for t in techniques() if t.id == technique), None)
     if t is None:
         return []
     out = _remove_action(b, edge, edge.src[1], list(t.required), edge.evidence)

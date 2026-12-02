@@ -15,11 +15,22 @@ from foothold.sourcemap import SourceDoc, pointer
 
 
 @dataclass
+class PolicyVersion:
+    version_id: str
+    statements: list[Statement]
+    pointer: str
+
+
+@dataclass
 class ManagedPolicy:
     arn: str
     name: str
-    statements: list[Statement]
+    statements: list[Statement]  # the default version
     pointer: str
+    default_version: str = "v1"
+    # Versions that exist but are not the default. Whoever can call
+    # iam:SetDefaultPolicyVersion on the policy can switch to one of them.
+    other_versions: list[PolicyVersion] = field(default_factory=list)
 
 
 @dataclass
@@ -118,16 +129,33 @@ def load_account(path: Path, root: Path, account_id: str) -> Account:
             account.notes.append(f"policy {pol.get('Arn')} has no default version; skipped")
             continue
         j, version = default
+        name = pol.get("PolicyName", pol["Arn"])
+        others = [
+            PolicyVersion(
+                str(v.get("VersionId")),
+                _statements(
+                    doc,
+                    v.get("Document"),
+                    f"{base}/PolicyVersionList/{k}/Document",
+                    f"managed policy {name} version {v.get('VersionId')} (not default)",
+                ),
+                f"{base}/PolicyVersionList/{k}",
+            )
+            for k, v in enumerate(versions)
+            if k != j and v.get("Document")
+        ]
         account.policies[pol["Arn"]] = ManagedPolicy(
             arn=pol["Arn"],
-            name=pol.get("PolicyName", pol["Arn"]),
+            name=name,
             statements=_statements(
                 doc,
                 version.get("Document"),
                 f"{base}/PolicyVersionList/{j}/Document",
-                f"managed policy {pol.get('PolicyName')}",
+                f"managed policy {name}",
             ),
             pointer=base,
+            default_version=str(version.get("VersionId") or pol.get("DefaultVersionId")),
+            other_versions=others,
         )
 
     def inline(principal: IamPrincipal, items, base: str, label: str) -> None:
