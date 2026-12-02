@@ -1,0 +1,75 @@
+import json
+
+import pytest
+from conftest import ROOT
+
+from foothold.importers.aws_cli import AwsCliError, collect, merge
+
+ACCT = "111122223333"
+DATA = ROOT / "tests" / "data" / "aws_cli"
+
+
+def files(*names):
+    return [(n, json.loads((DATA / n).read_text())) for n in names]
+
+
+def test_each_file_is_recognised_by_its_keys():
+    out = collect(files("machine.json", "functions.json", "stacks.json"), ACCT)
+    assert out.inventory["lambda_functions"] == [
+        {
+            "name": "worker",
+            "arn": f"arn:aws:lambda:us-east-1:{ACCT}:function:worker",
+            "role": f"arn:aws:iam::{ACCT}:role/lambda-admin",
+        }
+    ]
+    assert [m["role"] for m in out.inventory["state_machines"]] == [
+        f"arn:aws:iam::{ACCT}:role/sfn-runner"
+    ]
+    # A stack without a service role acts with the caller's rights, so it is left out.
+    assert [s["name"] for s in out.inventory["cloudformation_stacks"]] == ["app"]
+    assert out.read == [
+        "machine.json: stepfunctions describe-state-machine, 1 with a role",
+        "functions.json: lambda list-functions, 1 with a role",
+        "stacks.json: cloudformation describe-stacks, 1 with a role",
+    ]
+
+
+def test_instances_take_their_profile_region_and_name():
+    out = collect(files("instances.json"), ACCT)
+    web, other = out.inventory["ec2_instances"]
+    assert web == {
+        "name": "web",
+        "arn": f"arn:aws:ec2:eu-west-1:{ACCT}:instance/i-0abc",
+        "instance_profile": f"arn:aws:iam::{ACCT}:instance-profile/web-profile",
+    }
+    assert other["name"] == "i-0def"
+    # Without SSM output, nothing is said about the agent: the verdict stays unknown.
+    assert "ssm_managed" not in web
+
+
+def test_ssm_output_marks_which_instances_have_an_online_agent():
+    out = collect(files("instances.json", "ssm.json"), ACCT)
+    managed = {i["name"]: i["ssm_managed"] for i in out.inventory["ec2_instances"]}
+    assert managed == {"web": True, "i-0def": False}
+
+
+def test_list_output_without_roles_names_the_describe_command():
+    doc = {"NotebookInstances": [{"NotebookInstanceName": "nb", "NotebookInstanceArn": "a"}]}
+    with pytest.raises(AwsCliError, match="describe-notebook-instance"):
+        collect([("notebooks.json", doc)], ACCT)
+
+
+def test_other_json_is_rejected_with_its_keys():
+    with pytest.raises(AwsCliError, match=r"users.json: .*keys: Users"):
+        collect([("users.json", {"Users": []})], ACCT)
+
+
+def test_merge_replaces_collected_kinds_and_keeps_the_rest():
+    base = {
+        "lambda_functions": [{"arn": "old", "role": "r"}],
+        "s3_buckets": [{"arn": "arn:aws:s3:::data"}],
+    }
+    merged = merge(base, collect(files("functions.json"), ACCT))
+    assert [f["name"] for f in merged["lambda_functions"]] == ["worker"]
+    assert merged["s3_buckets"] == base["s3_buckets"]
+    assert base["lambda_functions"] == [{"arn": "old", "role": "r"}]

@@ -1,0 +1,11 @@
+{
+  "Functions": [
+    {
+      "FunctionName": "worker",
+      "FunctionArn": "arn:aws:lambda:us-east-1:111122223333:function:worker",
+      "Runtime": "python3.12",
+      "Role": "arn:aws:iam::111122223333:role/lambda-admin",
+      "Handler": "app.handler"
+    }
+  ]
+}
