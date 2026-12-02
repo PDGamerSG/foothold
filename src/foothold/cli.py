@@ -344,6 +344,21 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0  # not reached
 
 
+def cmd_view(args: argparse.Namespace) -> int:
+    from foothold.view import render
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        html = render(db)
+    out = Path(args.out or Path(args.store).with_suffix(".html").name)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html)
+    console.print(f"Wrote {out} ({len(html) // 1024} KB); open it in any browser.")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="foothold",
@@ -408,6 +423,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="effort for --agent",
     )
     fix.set_defaults(func=cmd_fix)
+
+    view = sub.add_parser("view", help="write a scan as one self-contained HTML page")
+    view.add_argument("store", help="Relate store written by `foothold scan`")
+    view.add_argument("-o", "--out", help="HTML file to write (default: <store name>.html)")
+    view.set_defaults(func=cmd_view)
 
     serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")
     serve.add_argument("store", help="Relate store written by `foothold scan`")

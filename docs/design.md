@@ -174,6 +174,7 @@ foothold why    <scan.rl> <finding-id>               evidence for every hop
 foothold diff   <base.rl> <head.rl>                  paths opened or closed by a change
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
+foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 ```
 
 ## 11. Evaluation

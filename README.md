@@ -27,13 +27,28 @@ Then it tests fixes. Each candidate is a real edit to a copy of the input files,
 
 ```
 $ foothold fix fixtures/acme F-5b7793
-Result                 Candidate                                                       Effect
-accepted  best         Let gha-preview pass only lambda-preview-exec to lambda...      closes the path; also closes F-04cdb9, F-b45797, F-f92f3c
-accepted               Run acme/web:preview.yml#build on pull_request instead of ...   closes the path; also closes F-b45797
-breaks-intended        Remove iam:PassRole from role gha-preview                       closes the path; breaks preview-exec-role
-breaks-intended        Remove lambda:CreateFunction from role gha-preview              closes the path; breaks preview-functions
-no-effect              Check out the base branch, not the pull request head, in ...    does not close the path
+Result           Candidate                                                         Effect
+accepted  best   Let gha-preview pass only lambda-preview-exec to lambda...        closes the path; also closes F-04cdb9, F-b45797, F-f92f3c
+accepted         Run acme/web:preview.yml#build on pull_request instead of ...     closes the path; also closes F-b45797
+breaks-intended  Stop acme/web:preview.yml#build from requesting an OIDC token     closes the path; breaks preview-exec-role, preview-functions, ...
+breaks-intended  Remove iam:PassRole from role gha-preview                         closes the path; breaks preview-exec-role
+no-effect        Check out the base branch, not the pull request head, in ...      does not close the path
 ... (10 candidates in all)
+```
+
+In a pull request, `foothold diff` compares the inputs before and after a change. Here a change widens `iam:PassRole` on `gha-preview` back to `*`:
+
+```
+$ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
+### Foothold: attack path changes
+
+**4 opened**, **0 closed**, 2 changed, 4 unchanged.
+
+| | ID | Foothold | Crown jewel | Verdict | Route |
+|---|---|---|---|---|---|
+| **opened** | `F-5b7793` | Any GitHub user | acme-prod-customer-data | reachable | Any GitHub user → build → gha-preview → prod-api-exec → acme-prod-customer-data |
+| changed | `F-1a552d` | Priya (backend engineer laptop) | acme-prod-customer-data | reachable (routes 1 -> 3) | Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → acme-prod-customer-data |
+...
 ```
 
 Status: under active development for the Relate by Neo4j Hackathon 2026. Design: [docs/design.md](docs/design.md).
@@ -49,9 +64,16 @@ uv run foothold scan fixtures/acme --out scans/acme.rl
 uv run foothold why scans/acme.rl F-5b7793
 uv run foothold fix fixtures/acme F-5b7793 --patch best.patch
 uv run foothold fix fixtures/acme --all
+uv run foothold view stores/acme.rl -o acme.html   # open acme.html in a browser
 ```
 
 `fixtures/acme` is a fictional company: two repos, four workflows, an IAM export and a resource inventory. Every name and account number in it is made up.
+
+## See it
+
+`foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, and the intended flows a fix must keep.
+
+![Foothold viewer showing a path from a third-party action maintainer to the production database password](docs/img/viewer.png)
 
 ## Inspect the graph with Relate
 
@@ -87,6 +109,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
+| `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
 ## Agents
@@ -131,4 +154,4 @@ Every hop and path is `reachable`, `unknown` or `unreachable`. When Foothold can
 
 ## License
 
-Apache-2.0. Escalation technique metadata comes from [pathfinding.cloud](https://github.com/DataDog/pathfinding.cloud) (Apache-2.0, Datadog Security Labs); see [NOTICE](NOTICE).
+Apache-2.0. Escalation technique metadata comes from [pathfinding.cloud](https://github.com/DataDog/pathfinding.cloud) (Apache-2.0, Datadog Security Labs). The evaluation data in `eval/iam-vulnerable` is converted from BishopFox's [IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable) (MIT). See [NOTICE](NOTICE).

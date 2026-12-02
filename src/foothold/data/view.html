@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  --bg: #f6f5f2;
+  --panel: #ffffff;
+  --ink: #1d1c1a;
+  --muted: #6b6862;
+  --line: #e3e0da;
+  --soft: #efede8;
+  --identity: #6b4fd8;
+  --ci: #a3620a;
+  --cloud: #1f63c6;
+  --data: #b8322a;
+  --bad: #b8322a;
+  --warn: #9a6a00;
+  --good: #23784a;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a29f98;
+    --line: #34332f; --soft: #2a2927;
+    --identity: #a08bf5; --ci: #e0a24a; --cloud: #6ea4f2; --data: #f07a6f;
+    --bad: #f07a6f; --warn: #e0b44a; --good: #5cc28a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+code, pre, .mono { font-family: var(--mono); font-size: 13px; }
+header { border-bottom: 1px solid var(--line); background: var(--panel); }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+.top { display: flex; align-items: baseline; gap: 16px; padding: 18px 0 14px; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.meta { color: var(--muted); font-size: 13px; }
+.stats { display: flex; gap: 32px; padding: 4px 0 18px; flex-wrap: wrap; }
+.stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat span { color: var(--muted); font-size: 13px; }
+main.wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; padding-top: 24px; padding-bottom: 64px; }
+@media (max-width: 900px) { main.wrap { grid-template-columns: 1fr; } nav { position: static !important; max-height: none !important; } }
+nav { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+.list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.item { display: block; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--panel); color: inherit; border-radius: 8px; padding: 10px 12px; cursor: pointer; font: inherit; transition: border-color 120ms ease, background-color 120ms ease; }
+.item:hover { border-color: var(--muted); }
+.item[aria-current="true"] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+.item .head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.item .who { font-weight: 600; font-size: 14px; }
+.item .id { font-family: var(--mono); font-size: 11px; color: var(--muted); flex: none; }
+.dots { display: inline-flex; gap: 3px; }
+.item .to { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.item .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.l-identity { --c: var(--identity); } .l-ci { --c: var(--ci); } .l-cloud { --c: var(--cloud); } .l-data { --c: var(--data); }
+.dot { background: var(--c, var(--muted)); }
+.v { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.v-reachable { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.v-unknown { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.v-unreachable, .s-accepted { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.s-partial, .s-no-effect { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.s-breaks-intended, .s-opens-paths, .s-error { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin-bottom: 20px; }
+h1 { font-size: 22px; line-height: 1.3; margin: 0 0 8px; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+h3 { font-size: 16px; margin: 0 0 4px; }
+.sub { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+ol.route { list-style: none; margin: 16px 0 0; padding: 0; }
+.node { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; }
+.node .pin { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--c); background: var(--panel); margin: 4px 0 0 3px; }
+.node .name { font-weight: 600; overflow-wrap: anywhere; }
+.node .kind { color: var(--muted); font-size: 12px; }
+.hop { display: grid; grid-template-columns: 20px 1fr; gap: 12px; }
+.hop .rail { width: 2px; background: var(--line); margin-left: 9px; }
+.hop .body { padding: 8px 0 14px; }
+.hop .verb { font-size: 14px; }
+.hop .verb b { font-weight: 600; }
+.hop .detail { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.ev { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ev li { background: var(--soft); border-radius: 6px; padding: 6px 10px; font-size: 13px; display: grid; grid-template-columns: max-content 1fr; gap: 10px; }
+.ev .loc { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.ev .txt { overflow-wrap: anywhere; }
+pre.diff { background: var(--soft); border-radius: 8px; padding: 12px 0; overflow: auto; margin: 12px 0 0; line-height: 1.45; }
+pre.diff span { display: block; padding: 0 14px; white-space: pre; }
+pre.diff .add { background: color-mix(in srgb, var(--good) 16%, transparent); }
+pre.diff .del { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+pre.diff .hunk { color: var(--muted); }
+.actions { display: flex; gap: 8px; margin-top: 10px; }
+button.copy { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: inherit; cursor: pointer; }
+button.copy:hover { border-color: var(--muted); }
+button.copy:active { transform: scale(0.97); }
+.claims { margin: 8px 0 0; padding-left: 20px; }
+.claims li { margin: 4px 0; }
+.cite { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--line); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; overflow-wrap: anywhere; }
+tr:last-child td { border-bottom: 0; }
+.muted { color: var(--muted); }
+.empty { color: var(--muted); padding: 24px 0; }
+:focus-visible { outline: 2px solid var(--cloud); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="brand">Foothold</span><span class="meta" id="meta"></span></div>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+<main class="wrap">
+  <nav aria-label="Attack paths"><h2>Attack paths</h2><ul class="list" id="list"></ul></nav>
+  <div id="detail"></div>
+</main>
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const KIND = { Identity: "Developer identity", Credential: "Credential", Job: "GitHub Actions job", Principal: "AWS principal", Resource: "Crown jewel" };
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return n;
+}
+const verdict = v => el("span", { class: "v v-" + v }, v);
+const status = s => el("span", { class: "v s-" + s }, s.replace(/-/g, " "));
+const layerChip = l => el("span", { class: "chip l-" + l }, el("span", { class: "dot" }), l);
+const layerStrip = ls => el("span", { class: "chip", title: "layers crossed" },
+  el("span", { class: "dots" }, ls.map(l => el("span", { class: "dot l-" + l }))), ls.join(" · "));
+const flowVerdict = v => el("span", { class: "v " + (v === "reachable" ? "v-unreachable" : v === "unknown" ? "v-unknown" : "v-reachable") },
+  v === "reachable" ? "holds" : v === "unknown" ? "unknown" : "broken");
+const short = n => n.label === "Job" ? n.key.replace(".github/workflows/", "") : n.name;
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+function evidenceList(keys) {
+  const items = (keys || []).map(k => DATA.evidence[k]).filter(Boolean);
+  if (!items.length) return null;
+  return el("ul", { class: "ev" }, items.map(e =>
+    el("li", {}, el("span", { class: "loc" }, e.file + (e.line ? ":" + e.line : "")), el("span", { class: "txt" }, e.excerpt))));
+}
+
+function header() {
+  const s = DATA.scan;
+  document.getElementById("meta").append(
+    [s.input && "input " + s.input, s.scanned_at && "scanned " + s.scanned_at.replace("T", " ").replace("+00:00", " UTC"), s.foothold_version && "foothold " + s.foothold_version]
+      .filter(Boolean).join("  ·  "));
+  const f = DATA.findings;
+  const fixed = f.filter(x => x.fixes.some(y => y.best && y.status === "accepted")).length;
+  const holding = DATA.flows.filter(x => x.verdict === "reachable").length;
+  const cross = f.filter(x => x.layers.length >= 3).length;
+  const stat = (b, s) => el("div", { class: "stat" }, el("b", {}, b), el("span", {}, s));
+  document.getElementById("stats").append(
+    stat(f.length, "attack paths to crown jewels"),
+    stat(cross, "cross three or more layers"),
+    stat(fixed + " of " + f.length, "have a tested fix"),
+    stat(holding + " of " + DATA.flows.length, "intended flows hold"));
+}
+
+function nav(current) {
+  const list = document.getElementById("list");
+  list.replaceChildren(...DATA.findings.map(f => el("li", {},
+    el("button", { class: "item", type: "button", "aria-current": f.id === current ? "true" : "false", onclick: () => { location.hash = f.id; } },
+      el("div", { class: "head" }, el("span", { class: "who" }, f.foothold.name), el("span", { class: "id" }, f.id)),
+      el("div", { class: "to" }, "reaches " + f.jewel.name),
+      el("div", { class: "row" }, verdict(f.verdict), layerStrip(f.layers))))));
+  if (!DATA.findings.length) list.append(el("li", { class: "empty" }, "No path from any foothold reaches a crown jewel."));
+}
+
+function route(f) {
+  const ol = el("ol", { class: "route" });
+  const node = n => el("li", { class: "node l-" + n.layer }, el("span", { class: "pin" }),
+    el("div", {}, el("div", { class: "name" }, short(n)), el("div", { class: "kind" }, (KIND[n.label] || n.label) + " · " + n.layer)));
+  ol.append(node(f.hops[0].src));
+  for (const h of f.hops) {
+    const what = h.type === "CAN_ESCALATE_TO" && h.technique
+      ? [el("b", {}, h.verb), " ", short(h.dst), " ", el("span", { class: "cite" }, h.technique)]
+      : h.type === "ALLOWED" ? [el("b", {}, "is allowed"), " ", el("code", {}, h.detail)] : [el("b", {}, h.verb), " ", short(h.dst)];
+    ol.append(el("li", { class: "hop" }, el("span", { class: "rail" }),
+      el("div", { class: "body" },
+        el("div", { class: "verb" }, what, h.verdict !== "reachable" ? [" ", verdict(h.verdict)] : null),
+        h.technique_name ? el("div", { class: "detail" }, h.technique_name) : null,
+        h.detail && h.type !== "ALLOWED" ? el("div", { class: "detail" }, h.detail) : null,
+        evidenceList(h.evidence))));
+    ol.append(node(h.dst));
+  }
+  return ol;
+}
+
+function diffBlock(text) {
+  return el("pre", { class: "diff" }, text.replace(/\n$/, "").split("\n").map(line =>
+    el("span", { class: line.startsWith("@@") ? "hunk" : line.startsWith("+") && !line.startsWith("+++") ? "add" : line.startsWith("-") && !line.startsWith("---") ? "del" : "" }, line || " ")));
+}
+
+function fixCard(f) {
+  const best = f.fixes.find(x => x.best);
+  if (!best) return el("section", { class: "card" }, el("h2", {}, "Fix"), el("p", { class: "muted" }, "No fix tested yet. Run foothold fix " + f.id + "."));
+  const copy = el("button", { class: "copy", type: "button", onclick: async () => {
+    try { await navigator.clipboard.writeText(best.diff); copy.textContent = "Copied"; } catch { copy.textContent = "Copy failed"; }
+    setTimeout(() => { copy.textContent = "Copy patch"; }, 1400);
+  } }, "Copy patch");
+  const d = f.decision;
+  return el("section", { class: "card" },
+    el("h2", {}, "Best tested fix"),
+    el("div", { class: "sub" }, status(best.status), el("span", {}, plural(best.lines_changed, "changed line")), el("span", {}, "routes " + best.routes_before + " → " + best.routes_after),
+      d && d.decided_by ? el("span", { class: "chip" }, "chosen by " + d.decided_by) : null),
+    el("h3", { style: "margin-top:10px" }, best.title),
+    el("p", { style: "margin:4px 0 0" }, best.rationale),
+    el("p", { class: "muted", style: "margin:6px 0 0" }, best.summary),
+    best.needs && best.needs.length ? el("p", { style: "margin:6px 0 0" }, "Before applying: ", best.needs.join("; ")) : null,
+    diffBlock(best.diff), el("div", { class: "actions" }, copy),
+    d ? whyBlock(d) : null);
+}
+
+function whyBlock(d) {
+  const cite = c => {
+    const e = DATA.evidence[c];
+    return el("span", { class: "cite", title: e ? e.file + (e.line ? ":" + e.line : "") + "  " + e.excerpt : c }, e ? e.file + (e.line ? ":" + e.line : "") : c);
+  };
+  return el("div", { style: "margin-top:18px" },
+    el("h2", {}, "Why this fix"),
+    el("ul", { class: "claims" }, d.claims.map(c => el("li", {}, c.text, c.cites.map(cite)))),
+    d.rejected && d.rejected.length ? [el("h2", { style: "margin-top:14px" }, "Rejected"),
+      el("ul", { class: "claims" }, d.rejected.map(r => el("li", {}, el("code", {}, r.candidate), ": " + r.reason)))] : null);
+}
+
+function candidates(f) {
+  if (f.fixes.length < 2) return null;
+  return el("section", { class: "card" }, el("h2", {}, "Every candidate tested"),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Candidate"), el("th", {}, "Result"), el("th", {}, "Lines"))),
+      el("tbody", {}, f.fixes.map(x => el("tr", {},
+        el("td", {}, x.title, el("div", { class: "muted mono", style: "font-size:12px" }, x.candidate)),
+        el("td", {}, status(x.status), " ", el("span", { class: "muted" }, x.summary)),
+        el("td", { class: "mono" }, x.lines_changed))))));
+}
+
+function flows() {
+  if (!DATA.flows.length) return null;
+  return el("section", { class: "card" }, el("h2", {}, "Intended flows (every fix must keep these)"),
+    el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Flow"), el("th", {}, "Status"), el("th", {}, "How"))),
+      el("tbody", {}, DATA.flows.map(x => el("tr", {},
+        el("td", {}, el("div", { class: "mono" }, x.id), el("div", { class: "muted", style: "font-size:13px" }, x.description)),
+        el("td", {}, flowVerdict(x.verdict)), el("td", { class: "muted" }, x.via))))));
+}
+
+function show() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const f = DATA.findings.find(x => x.id === id) || DATA.findings[0];
+  nav(f && f.id);
+  const detail = document.getElementById("detail");
+  if (!f) { detail.replaceChildren(flows() || ""); return; }
+  const others = f.alternatives ? " · " + plural(f.alternatives, "other route") : "";
+  detail.replaceChildren(
+    el("section", { class: "card" },
+      el("h1", {}, f.foothold.name, " reaches ", f.jewel.name),
+      el("div", { class: "sub" }, verdict(f.verdict), el("span", {}, plural(f.hops.length, "hop") + others), f.layers.map(layerChip), el("span", { class: "chip" }, f.id)),
+      route(f)),
+    fixCard(f), candidates(f), flows());
+}
+
+header();
+window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
+show();
+</script>
+</body>
+</html>
