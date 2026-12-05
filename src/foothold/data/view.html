@@ -89,10 +89,10 @@ pre.diff span { display: block; padding: 0 14px; white-space: pre; }
 pre.diff .add { background: color-mix(in srgb, var(--good) 16%, transparent); }
 pre.diff .del { background: color-mix(in srgb, var(--bad) 14%, transparent); }
 pre.diff .hunk { color: var(--muted); }
-.actions { display: flex; gap: 8px; margin-top: 10px; }
-button.copy { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: inherit; cursor: pointer; }
-button.copy:hover { border-color: var(--muted); }
-button.copy:active { transform: scale(0.97); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.actions button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: inherit; cursor: pointer; }
+.actions button:hover { border-color: var(--muted); }
+.actions button:active { transform: scale(0.97); }
 .claims { margin: 8px 0 0; padding-left: 20px; }
 .claims li { margin: 4px 0; }
 .cite { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
@@ -283,10 +283,6 @@ function diffBlock(text) {
 function fixCard(f) {
   const best = f.fixes.find(x => x.best);
   if (!best) return el("section", { class: "card" }, el("h2", {}, "Fix"), el("p", { class: "muted" }, "No fix tested yet. Run foothold fix " + f.id + "."));
-  const copy = el("button", { class: "copy", type: "button", onclick: async () => {
-    try { await navigator.clipboard.writeText(best.diff); copy.textContent = "Copied"; } catch { copy.textContent = "Copy failed"; }
-    setTimeout(() => { copy.textContent = "Copy patch"; }, 1400);
-  } }, "Copy patch");
   const d = f.decision;
   return el("section", { class: "card" },
     el("h2", {}, "Best tested fix"),
@@ -296,8 +292,25 @@ function fixCard(f) {
     el("p", { style: "margin:4px 0 0" }, best.rationale),
     el("p", { class: "muted", style: "margin:6px 0 0" }, best.summary),
     best.needs && best.needs.length ? el("p", { style: "margin:6px 0 0" }, "Before applying: ", best.needs.join("; ")) : null,
-    diffBlock(best.diff), el("div", { class: "actions" }, copy),
+    best.diff ? diffBlock(best.diff) : null,
+    best.status === "accepted" && best.diff ? patchActions(f.id, best.diff) : null,
     d ? whyBlock(d) : null);
+}
+
+function patchActions(id, patch) {
+  const copy = el("button", { type: "button", onclick: async () => {
+    try { await navigator.clipboard.writeText(patch); copy.textContent = "Copied"; } catch { copy.textContent = "Copy failed"; }
+    setTimeout(() => { copy.textContent = "Copy patch"; }, 1400);
+  } }, "Copy patch");
+  const download = el("button", { type: "button", onclick: () => {
+    const url = URL.createObjectURL(new Blob([patch], { type: "text/plain;charset=utf-8" }));
+    const link = el("a", { href: url, download: "foothold-" + id + ".patch", hidden: true });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } }, "Download patch");
+  return el("div", { class: "actions" }, copy, download);
 }
 
 function whyBlock(d) {
