@@ -73,6 +73,8 @@ uv run foothold view stores/acme.rl -o acme.html   # open acme.html in a browser
 
 `foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, and the intended flows a fix must keep.
 
+Select **Download patch** on an accepted fix to save it as a `.patch` file, including from a viewer opened offline. From the folder you scanned, run `git apply --check` with the downloaded file to check that it still applies.
+
 **Live demo:** [foothold-demo.onrender.com](https://foothold-demo.onrender.com/) is that page for the committed Acme scan (`stores/acme.rl`). `render.yaml` builds it on Render as a static site with `scripts/build_site.sh`, which you can run locally to get the same page.
 
 ![Foothold viewer showing a path from a third-party action maintainer to the production database password](docs/img/viewer.png)
