@@ -135,7 +135,7 @@ def _rejection(r: FixResult, best: FixResult | None, finding: str) -> Rejection:
     if r.status == "breaks-intended":
         return Rejection(cid, "breaks intended flow " + ", ".join(r.broken_flows), r.broken_flows)
     if r.status == "opens-paths":
-        return Rejection(cid, "opens new paths " + ", ".join(r.opened), [cid])
+        return Rejection(cid, r.summary(), [cid, *r.strengthened])
     if r.status == "no-effect":
         return Rejection(cid, "the path still reaches the crown jewel after this edit", [finding])
     if r.status == "partial":
