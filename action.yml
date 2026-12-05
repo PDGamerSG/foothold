@@ -21,6 +21,9 @@ inputs:
   comment:
     description: Post or update one pull request comment with the change.
     default: "true"
+  report-artifact:
+    description: Name of an optional artifact containing the Markdown and JSON reports.
+    default: ""
   sarif:
     description: Upload the head commit's paths to GitHub code scanning.
     default: "false"
@@ -38,6 +41,9 @@ outputs:
   report:
     description: Path to the Markdown report.
     value: ${{ steps.diff.outputs.report }}
+  json-report:
+    description: Path to the JSON report.
+    value: ${{ steps.diff.outputs.json_report }}
 
 runs:
   using: composite
@@ -76,20 +82,21 @@ runs:
         INPUT_DIR: ${{ inputs.input }}
         BASE_DIR: ${{ steps.base.outputs.dir }}
       run: |
-        set -uo pipefail
-        report="$RUNNER_TEMP/foothold-report.md"
-        json="$RUNNER_TEMP/foothold-diff.json"
-        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --json > "$json"
-        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --markdown > "$report"
+        set -euo pipefail
+        dir="$(mktemp -d "$RUNNER_TEMP/foothold-reports.XXXXXX")"
+        report="$dir/foothold-report.md"
+        json="$dir/foothold-diff.json"
+        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --json --markdown-out "$report" > "$json"
         cat "$report" >> "$GITHUB_STEP_SUMMARY"
         python3 - "$json" >> "$GITHUB_OUTPUT" <<'PY'
         import json, sys
         d = json.load(open(sys.argv[1]))
-        print(f"opened={len(d.get('opened', []))}")
-        print(f"broken_flows={len(d.get('broken_flows', []))}")
-        print(f"regressions={len(d.get('regressions', []))}")
+        print(f"opened={len(d['opened'])}")
+        print(f"broken_flows={len(d['broken_flows'])}")
+        print(f"regressions={len(d['regressions'])}")
         PY
         echo "report=$report" >> "$GITHUB_OUTPUT"
+        echo "json_report=$json" >> "$GITHUB_OUTPUT"
 
     - name: Comment on the pull request
       if: inputs.comment == 'true' && github.event.pull_request.number
@@ -111,6 +118,16 @@ runs:
         else
           gh api --method POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
         fi
+
+    - name: Upload review reports
+      if: inputs.report-artifact != ''
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      with:
+        name: ${{ inputs.report-artifact }}
+        path: |
+          ${{ steps.diff.outputs.report }}
+          ${{ steps.diff.outputs.json_report }}
+        if-no-files-found: error
 
     - name: Write SARIF
       if: inputs.sarif == 'true'

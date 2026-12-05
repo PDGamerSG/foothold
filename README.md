@@ -123,7 +123,7 @@ relate --database stores/acme.rl --read-only --mode table \
 
 ## Pull request check (GitHub Action)
 
-The repository is also a composite action. On each pull request it compares the Foothold inputs at the base commit and at the head, writes the change to the job summary, keeps one pull request comment up to date, and fails when a path opens or gets stronger, or an intended flow breaks.
+The repository is also a composite action. On each pull request it compares the Foothold inputs at the base commit and at the head, writes the change to the job summary, keeps one pull request comment up to date, and fails when a path opens or gets stronger, or an intended flow breaks. Run `foothold diff before/ after/ --json --markdown-out review.md` to produce both report formats from one comparison locally.
 
 ```yaml
 name: foothold
@@ -151,9 +151,10 @@ jobs:
 | `base-ref` | pull request base | Commit to compare against |
 | `fail-on-new` | `true` | Fail on new or stronger paths and broken intended flows |
 | `comment` | `true` | Post or update one pull request comment |
+| `report-artifact` | empty | Upload the Markdown and JSON reports as a workflow artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
 
-Outputs: `opened`, `broken-flows`, `report` (path to the Markdown). Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](.github/workflows/foothold.yml).
+Outputs: `opened`, `broken-flows`, `report` (path to the Markdown), and `json-report` (path to the JSON). An optional report artifact is uploaded before the regression gate runs, so it remains available when the gate fails. Reports can contain infrastructure names and identifiers. Use workflow artifact access and retention settings appropriate for your inputs. Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](.github/workflows/foothold.yml).
 
 ## Terraform
 

@@ -163,6 +163,12 @@ def cmd_diff(args: argparse.Namespace) -> int:
             console.print(f"[red]config error:[/red] {exc}")
             return 2
     d = diff_findings(base, head, base_flows, head_flows)
+    if args.markdown_out:
+        try:
+            Path(args.markdown_out).write_text(to_markdown(d), encoding="utf-8")
+        except OSError as exc:
+            print(f"Could not write Markdown report: {exc}", file=sys.stderr)
+            return 2
     if args.json:
         out = asdict(d)
         out["regressions"] = [c.id for c in d.regressions]
@@ -508,6 +514,7 @@ def build_parser() -> argparse.ArgumentParser:
     fmt = diff.add_mutually_exclusive_group()
     fmt.add_argument("--json", action="store_true", help="print JSON")
     fmt.add_argument("--markdown", action="store_true", help="print a pull request comment")
+    diff.add_argument("--markdown-out", metavar="FILE", help="also write the Markdown report")
     diff.add_argument(
         "--fail-on-new",
         action="store_true",
