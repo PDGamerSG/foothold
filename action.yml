@@ -18,6 +18,9 @@ inputs:
   fail-on-new:
     description: Fail the step when a path opens or gets stronger, or an intended flow breaks.
     default: "true"
+  fail-on-scope-loss:
+    description: Fail when a previously scanned source or crown-jewel action is lost.
+    default: "false"
   comment:
     description: Post or update one pull request comment with the change.
     default: "true"
@@ -94,6 +97,8 @@ runs:
         print(f"opened={len(d['opened'])}")
         print(f"broken_flows={len(d['broken_flows'])}")
         print(f"regressions={len(d['regressions'])}")
+        scope_regression = not d["scope_comparable"] or bool(d["scope_lost"])
+        print(f"scope_regression={str(scope_regression).lower()}")
         PY
         echo "report=$report" >> "$GITHUB_OUTPUT"
         echo "json_report=$json" >> "$GITHUB_OUTPUT"
@@ -152,15 +157,23 @@ runs:
         sarif_file: ${{ steps.sarif.outputs.file }}
         category: ${{ inputs.sarif-category }}
 
-    - name: Fail on new paths or broken flows
-      if: inputs.fail-on-new == 'true'
+    - name: Enforce review gates
+      if: inputs.fail-on-new == 'true' || inputs.fail-on-scope-loss == 'true'
       shell: bash
       env:
+        FAIL_ON_NEW: ${{ inputs.fail-on-new }}
+        FAIL_ON_SCOPE_LOSS: ${{ inputs.fail-on-scope-loss }}
         REGRESSIONS: ${{ steps.diff.outputs.regressions }}
         BROKEN: ${{ steps.diff.outputs.broken_flows }}
+        SCOPE_REGRESSION: ${{ steps.diff.outputs.scope_regression }}
       run: |
-        if [ "${REGRESSIONS:-0}" != "0" ] || [ "${BROKEN:-0}" != "0" ]; then
+        failed=0
+        if [[ "$FAIL_ON_NEW" == true && ( "$REGRESSIONS" != 0 || "$BROKEN" != 0 ) ]]; then
           echo "::error::Foothold: $REGRESSIONS path(s) opened or got stronger, $BROKEN intended flow(s) broken."
-          exit 1
+          failed=1
         fi
-        echo "Foothold: no new paths and no broken intended flows."
+        if [[ "$FAIL_ON_SCOPE_LOSS" == true && "$SCOPE_REGRESSION" != false ]]; then
+          echo "::error::Foothold: scan scope was lost or could not be compared. See the review report."
+          failed=1
+        fi
+        exit "$failed"
