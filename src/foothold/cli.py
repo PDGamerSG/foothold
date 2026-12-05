@@ -126,22 +126,23 @@ def cmd_why(args: argparse.Namespace) -> int:
     return 0
 
 
-def _load_side(path: str, tmp: Path, name: str) -> tuple[list, dict[str, str]]:
-    """Findings and flow verdicts from a store, or from an input folder scanned now."""
+def _load_side(path: str, tmp: Path, name: str) -> tuple[list, dict[str, str], list[str] | None]:
+    """Findings, flow verdicts and scope from a store or a freshly scanned input folder."""
     from foothold.flows import load_flows
     from foothold.paths import load_findings
     from foothold.scan import run_scan
-    from foothold.store import open_store
+    from foothold.store import open_store, query
 
     p = Path(path)
     if p.is_dir() and (p / "foothold.yml").exists():
         result = run_scan(p, tmp / f"{name}.rl")
-        return result.findings, {f.id: f.verdict for f in result.flows}
+        return result.findings, {f.id: f.verdict for f in result.flows}, result.scope
     if not p.exists():
         raise FileNotFoundError(path)
     with open_store(p, readonly=True) as db:
         flows = {k: v["verdict"] for k, v in load_flows(db).items()}
-        return load_findings(db), flows
+        rows = query(db, "MATCH (s:Scan {key: 'scan'}) RETURN s.scope AS scope")
+        return load_findings(db), flows, rows[0]["scope"] if rows else None
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
@@ -154,8 +155,8 @@ def cmd_diff(args: argparse.Namespace) -> int:
 
     with tempfile.TemporaryDirectory(prefix="foothold-diff-") as tmp:
         try:
-            base, base_flows = _load_side(args.base, Path(tmp), "base")
-            head, head_flows = _load_side(args.head, Path(tmp), "head")
+            base, base_flows, base_scope = _load_side(args.base, Path(tmp), "base")
+            head, head_flows, head_scope = _load_side(args.head, Path(tmp), "head")
         except FileNotFoundError as exc:
             console.print(f"[red]not found:[/red] {exc}")
             return 2
@@ -163,6 +164,9 @@ def cmd_diff(args: argparse.Namespace) -> int:
             console.print(f"[red]config error:[/red] {exc}")
             return 2
     d = diff_findings(base, head, base_flows, head_flows)
+    d.scope_comparable = base_scope is not None and head_scope is not None
+    if base_scope is not None and head_scope is not None:
+        d.scope_lost = sorted(set(base_scope).difference(head_scope))
     if args.markdown_out:
         try:
             Path(args.markdown_out).write_text(to_markdown(d), encoding="utf-8")
@@ -179,6 +183,8 @@ def cmd_diff(args: argparse.Namespace) -> int:
     else:
         print_diff(console, d)
     if args.fail_on_new and (d.regressions or d.broken_flows):
+        return 1
+    if args.fail_on_scope_loss and (not d.scope_comparable or d.scope_lost):
         return 1
     return 0
 
@@ -515,6 +521,10 @@ def build_parser() -> argparse.ArgumentParser:
     fmt.add_argument("--json", action="store_true", help="print JSON")
     fmt.add_argument("--markdown", action="store_true", help="print a pull request comment")
     diff.add_argument("--markdown-out", metavar="FILE", help="also write the Markdown report")
+    diff.add_argument(
+        "--fail-on-scope-loss", action="store_true",
+        help="exit 1 if scan scope is lost or cannot be compared",
+    )
     diff.add_argument(
         "--fail-on-new",
         action="store_true",

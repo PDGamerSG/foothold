@@ -143,6 +143,7 @@ jobs:
         with:
           input: infra/foothold      # folder with foothold.yml
           sarif: true                # also upload paths to code scanning
+          fail-on-scope-loss: true
 ```
 
 | Input | Default | Meaning |
@@ -150,11 +151,14 @@ jobs:
 | `input` | `.` | Folder with `foothold.yml`, relative to the repository root |
 | `base-ref` | pull request base | Commit to compare against |
 | `fail-on-new` | `true` | Fail on new or stronger paths and broken intended flows |
+| `fail-on-scope-loss` | `false` | Fail when the head loses part of the scan scope |
 | `comment` | `true` | Post or update one pull request comment |
 | `report-artifact` | empty | Upload the Markdown and JSON reports as a workflow artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
 
 Outputs: `opened`, `broken-flows`, `report` (path to the Markdown), and `json-report` (path to the JSON). An optional report artifact is uploaded before the regression gate runs, so it remains available when the gate fails. Reports can contain infrastructure names and identifiers. Use workflow artifact access and retention settings appropriate for your inputs. Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](.github/workflows/foothold.yml).
+
+The report identifies lost scope even when paths disappear. Scope records the loaded identity and AWS sources, AWS inventory kinds, repositories with workflow files, and declared crown-jewel actions. Enable `fail-on-scope-loss` in the action or pass `--fail-on-scope-loss` to `foothold diff` to require review of a narrower scan. Re-scan both inputs when comparing older stores without this metadata. Intentional scope changes can be reviewed using the Markdown or JSON report.
 
 ## Terraform
 
