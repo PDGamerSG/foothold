@@ -63,9 +63,17 @@ def test_cli_diff_fails_on_broken_flow(acme, tmp_path, capsys):
     # Stores work too, and the JSON form lists the closed paths.
     run_scan(acme, tmp_path / "a.rl")
     run_scan(head, tmp_path / "b.rl")
-    assert main(["diff", str(tmp_path / "a.rl"), str(tmp_path / "b.rl"), "--json"]) == 0
+    report = tmp_path / "review.md"
+    args = ["diff", str(tmp_path / "a.rl"), str(tmp_path / "b.rl")]
+    assert main([*args, "--json", "--markdown-out", str(report), "--fail-on-new"]) == 1
     data = json.loads(capsys.readouterr().out)
     assert {c["id"] for c in data["closed"]} == {"F-5d572c", "F-66d765"}
     assert [f["id"] for f in data["flows"]] == ["deploy-api"]
     assert data["broken_flows"] == ["deploy-api"]
     assert data["regressions"] == []
+    assert "`deploy-api`: reachable → unreachable (**broken**)" in report.read_text()
+
+    assert main([*args, "--json", "--markdown-out", str(tmp_path)]) == 2
+    failed = capsys.readouterr()
+    assert not failed.out
+    assert "Could not write Markdown report" in failed.err
