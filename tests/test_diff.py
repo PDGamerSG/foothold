@@ -1,6 +1,8 @@
 import json
 import shutil
 
+from conftest import ROOT
+
 from foothold.cli import main
 from foothold.diff import diff_findings, to_markdown
 from foothold.scan import run_scan
@@ -77,3 +79,30 @@ def test_cli_diff_fails_on_broken_flow(acme, tmp_path, capsys):
     failed = capsys.readouterr()
     assert not failed.out
     assert "Could not write Markdown report" in failed.err
+
+
+def test_missing_identities_are_reported_and_can_block_merge(acme, tmp_path, capsys):
+    head = tmp_path / "head"
+    shutil.copytree(acme, head)
+    (head / "identities.yml").unlink()
+    base_store, head_store = tmp_path / "base.rl", tmp_path / "head.rl"
+    run_scan(acme, base_store)
+    run_scan(head, head_store)
+
+    args = ["diff", str(base_store), str(head_store)]
+    assert main([*args, "--fail-on-new", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["scope_comparable"] is True
+    assert data["scope_lost"] == ["Declared identities (identities.yml)"]
+    assert data["closed"] and not data["regressions"] and not data["broken_flows"]
+
+    assert main([*args, "--fail-on-scope-loss", "--markdown"]) == 1
+    report = capsys.readouterr().out
+    assert "Scan scope lost" in report and "Declared identities (identities.yml)" in report
+
+
+def test_legacy_store_cannot_pass_required_scope_check(acme, capsys):
+    args = ["diff", str(ROOT / "stores" / "acme.rl"), str(acme), "--markdown"]
+    assert main(args) == 0
+    assert "Scan scope cannot be compared" in capsys.readouterr().out
+    assert main([*args, "--fail-on-scope-loss"]) == 1

@@ -4,10 +4,12 @@ intended flows it breaks."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from html import escape
 
 from foothold.paths import Finding
 
 _RANK = {"reachable": 0, "unknown": 1, "unreachable": 2}
+SCOPE_UNAVAILABLE = "Scan scope cannot be compared. Re-scan both inputs to record their scope."
 
 
 @dataclass
@@ -52,6 +54,8 @@ class ScanDiff:
     changed: list[FindingChange] = field(default_factory=list)
     unchanged: int = 0
     flows: list[FlowChange] = field(default_factory=list)
+    scope_comparable: bool | None = None
+    scope_lost: list[str] = field(default_factory=list)
 
     @property
     def regressions(self) -> list[FindingChange]:
@@ -109,6 +113,14 @@ def _route(f: Finding) -> str:
 def to_markdown(d: ScanDiff) -> str:
     """A pull-request comment body."""
     lines = ["### Foothold: attack path changes", ""]
+    if d.scope_comparable is False:
+        lines += [SCOPE_UNAVAILABLE, ""]
+    if d.scope_lost:
+        lines += ["**Scan scope lost**", ""]
+        lines.extend(
+            f"- <code>{escape(' '.join(entry.splitlines()))}</code>" for entry in d.scope_lost
+        )
+        lines.append("")
     if d.empty:
         lines.append("No attack path or intended flow changed.")
         return "\n".join(lines) + "\n"
