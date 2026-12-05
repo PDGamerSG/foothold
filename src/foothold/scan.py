@@ -35,6 +35,7 @@ class ScanResult:
     counts: dict[str, int] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
     flows: list[FlowResult] = field(default_factory=list)
+    scope: list[str] = field(default_factory=list)
 
     @property
     def graph(self) -> Graph:
@@ -72,11 +73,29 @@ def build(root: str | Path) -> Build:
     return Build(root, cfg, graph, notes, aws_layer, gh_layer)
 
 
+def _scan_scope(b: Build) -> list[str]:
+    entries = {f"GitHub Actions workflows for {key.split(':', 1)[0]}" for key in b.github.docs}
+    entries.update(
+        f"Crown jewel {jewel.arn} ({action.lower()})"
+        for jewel in b.cfg.crown_jewels
+        for action in jewel.actions
+    )
+    if (b.root / "identities.yml").is_file():
+        entries.add("Declared identities (identities.yml)")
+    if b.aws is not None:
+        entries.add(f"IAM authorization for account {b.aws.account.account_id} (aws/authz.json)")
+        if (b.root / "aws" / "resources.json").is_file():
+            entries.add("AWS resource inventory (aws/resources.json)")
+        entries.update(f"AWS inventory kind {kind}" for kind in b.aws.inventory.items)
+    return sorted(entries)
+
+
 def run_scan(root: str | Path, out: str | Path) -> ScanResult:
     b = build(root)
     flows = check_flows(b)
     for flow in flows:
         b.graph.add_node("IntendedFlow", flow.id, verdict=flow.verdict, via=flow.via)
+    scope = _scan_scope(b)
     counts = write_graph(
         b.graph,
         out,
@@ -86,9 +105,10 @@ def run_scan(root: str | Path, out: str | Path) -> ScanResult:
             "foothold_version": __version__,
             "scanned_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "as_of": b.aws.analyzer.stamp if b.aws else None,
+            "scope": scope,
         },
     )
     with open_store(out) as db:
         findings = find_paths(db)
         write_findings(db, findings)
-    return ScanResult(Path(out), b, counts, findings, flows)
+    return ScanResult(Path(out), b, counts, findings, flows, scope)

@@ -25,3 +25,4 @@ jobs:
         with:
           input: fixtures/acme
           report-artifact: foothold-acme-${{ github.run_attempt }}
+          fail-on-scope-loss: true

@@ -95,9 +95,15 @@ def print_why(console: Console, finding: Finding, evidence: dict[str, dict]) -> 
 
 
 def print_diff(console: Console, d) -> None:
-    from foothold.diff import ScanDiff
+    from foothold.diff import SCOPE_UNAVAILABLE, ScanDiff
 
     assert isinstance(d, ScanDiff)
+    if d.scope_comparable is False:
+        console.print(SCOPE_UNAVAILABLE, style="yellow")
+    if d.scope_lost:
+        console.print("Scan scope lost", style="bold yellow")
+        for entry in d.scope_lost:
+            console.print(Text(f"  - {entry}"))
     if d.empty:
         console.print("[green]No attack path or intended flow changed.[/green]")
         return
