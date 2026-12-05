@@ -34,6 +34,7 @@ def _props(plan: FixPlan, r: FixResult, rank: int) -> dict:
         "routes_after": r.routes_after,
         "also_closed": r.also_closed,
         "opened": r.opened,
+        "strengthened": r.strengthened,
         "broken_flows": r.broken_flows,
         "hop": c.hop,
         "error": r.error,
