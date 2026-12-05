@@ -11,6 +11,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from foothold.diff import diff_findings
 from foothold.fixes.edits import EditError, apply_edits, changed_lines, unified_diff
 from foothold.fixes.templates import Candidate, ShaResolver, candidates_for
 from foothold.flows import FlowResult
@@ -57,6 +58,7 @@ class FixResult:
     lines_changed: int = 0
     next_route: str = ""
     error: str = ""
+    strengthened: list[str] = field(default_factory=list)
 
     @property
     def closes(self) -> bool:
@@ -80,6 +82,8 @@ class FixResult:
             parts.append("breaks " + ", ".join(self.broken_flows))
         if self.opened:
             parts.append("opens " + ", ".join(self.opened))
+        if self.strengthened:
+            parts.append("strengthens " + ", ".join(self.strengthened))
         if self.also_closed:
             parts.append("also closes " + ", ".join(self.also_closed))
         return "; ".join(parts)
@@ -90,7 +94,7 @@ def _status(r: FixResult) -> str:
         return "error"
     if r.broken_flows:
         return "breaks-intended"
-    if r.opened:
+    if r.opened or r.strengthened:
         return "opens-paths"
     if r.closes:
         return "accepted"
@@ -134,15 +138,13 @@ def try_candidate(
     remaining = after.finding(target)
     if remaining is not None:
         result.next_route = remaining.signature
-    before_ids = {f.id: f for f in original.findings}
-    after_ids = {f.id: f for f in after.findings}
-    result.also_closed = sorted(fid for fid in before_ids if fid != target and fid not in after_ids)
-    result.opened = sorted(fid for fid in after_ids if fid not in before_ids)
-    was = original.flow_verdicts()
-    now = after.flow_verdicts()
-    result.broken_flows = sorted(
-        fid for fid, v in was.items() if v == "reachable" and now.get(fid) != "reachable"
+    changes = diff_findings(
+        original.findings, after.findings, original.flow_verdicts(), after.flow_verdicts()
     )
+    result.also_closed = [change.id for change in changes.closed if change.id != target]
+    result.opened = [change.id for change in changes.opened]
+    result.strengthened = [change.id for change in changes.regressions if change.kind == "changed"]
+    result.broken_flows = [change.id for change in changes.broken_flows]
     result.status = _status(result)
     return result
 
@@ -175,6 +177,7 @@ class FixPlan:
                 "broken_flows": r.broken_flows,
                 "also_closed": r.also_closed,
                 "opened": r.opened,
+                "strengthened": r.strengthened,
                 "needs": c.needs,
                 "lines_changed": r.lines_changed,
                 "diff": r.diff,

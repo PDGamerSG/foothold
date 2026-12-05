@@ -1,12 +1,15 @@
 import json
 import shutil
 import subprocess
+from dataclasses import replace
 
 import pytest
 
+from foothold.agent import decide_by_rules
 from foothold.cli import main
+from foothold.fixes import verify
 from foothold.fixes.record import load_fixes, record_plan
-from foothold.fixes.templates import PLACEHOLDER_SHA
+from foothold.fixes.templates import PLACEHOLDER_SHA, Candidate
 from foothold.fixes.verify import plan_fix, plan_fixes
 from foothold.scan import run_scan
 from foothold.store import open_store
@@ -27,6 +30,25 @@ def test_every_acme_path_has_a_tested_fix(plans):
     for plan in plans.values():
         assert plan.best is not None, plan.finding.id
         assert plan.best.closes and plan.best.keeps_intended and not plan.best.opened
+
+
+def test_verifier_rejects_strengthening_an_existing_finding(acme, tmp_path, monkeypatch):
+    original = verify.analyze(acme, tmp_path / "original.rl")
+    target, other = original.findings[:2]
+    before = replace(original, findings=[target, replace(other, verdict="unknown")])
+    after = replace(original, findings=[other])
+    monkeypatch.setattr(verify, "analyze", lambda *_: after)
+    candidate = Candidate("narrow", "example", "Narrow sample access", "", [])
+
+    result = verify.try_candidate(before, target.id, candidate, tmp_path, before)
+
+    assert result.closes and result.keeps_intended and result.opened == []
+    assert result.status == "opens-paths"
+    assert result.strengthened == [other.id]
+    assert f"strengthens {other.id}" in result.summary()
+    decision = decide_by_rules(verify.FixPlan(target, results=[result]))
+    assert decision.recommended is None
+    assert other.id in decision.rejected[0].cites
 
 
 def test_outsider_fix_keeps_previews_working(plans):

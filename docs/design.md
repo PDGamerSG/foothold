@@ -136,10 +136,10 @@ For each candidate fix:
 2. Re-run every scout on the copy and build a fresh Relate store.
 3. Find paths again with the same Relate query. Is the target finding gone (no route left from that foothold to that crown jewel)?
 4. Check every intended flow from `foothold.yml`. Is each one that held before still `reachable`?
-5. Compare all findings: which other paths did the edit close, and did it open any?
+5. Compare all findings with the same rules used by the pull request gate. Check whether the edit closed other paths, opened new ones or strengthened an existing verdict.
 6. Record the result in the scan store as `(:Fix)-[:TESTED {closes, keeps_intended, broken_flows, status}]->(:Finding)`.
 
-A result is `accepted` (closes the path, keeps every intended flow, opens nothing), `breaks-intended`, `opens-paths`, `partial` (removes some routes), `no-effect` or `error`. Accepted results rank by: fewest manual inputs, most other paths closed, smallest edit. The report calls the top one the **best tested fix**, not the minimal fix.
+A result is `accepted` when it closes the path, keeps every intended flow and introduces no reachability regressions. The other results are `breaks-intended`, `opens-paths` (opens a new path or strengthens an existing one), `partial` (removes some routes), `no-effect` and `error`. The best tested fix is the accepted result with the fewest manual inputs, then the most other paths closed, then the smallest edit.
 
 When several routes reach the same crown jewel, no single edit may close the finding. Foothold then applies the `partial` edit that removes the most routes, generates candidates for the route that is left, and repeats (three steps at most). The steps are verified again together, from the original inputs, as one combined fix.
 
