@@ -6,6 +6,7 @@ a small script. Every string from the inputs is inserted as text, never as marku
 
 from __future__ import annotations
 
+import hashlib
 import json
 from importlib import resources
 
@@ -34,6 +35,44 @@ def _node(node: dict) -> dict:
         "label": node.get("label", ""),
         "layer": LAYER_OF.get(node.get("label", ""), "cloud"),
     }
+
+
+def _remediations(db: relate.Database, findings: set[str]) -> list[dict]:
+    """Group recorded verification results by the exact patch they tested."""
+    rows = query(
+        db,
+        "MATCH (x:Fix)-[t:TESTED]->(f:Finding) "
+        "WHERE x.status = 'accepted' AND t.status = 'accepted' AND t.closes AND t.keeps_intended "
+        "AND x.diff <> '' "
+        "RETURN f.key AS finding, x.candidate AS candidate, x.title AS title, x.diff AS patch, "
+        "x.lines_changed AS lines_changed, x.needs AS needs, x.also_closed AS also_closed "
+        "ORDER BY f.key, x.rank, x.candidate",
+    )
+    by_patch: dict[str, list[dict]] = {}
+    for row in rows:
+        if row["finding"] in findings:
+            by_patch.setdefault(row["patch"], []).append(row)
+
+    queue = []
+    for patch, proofs in by_patch.items():
+        first = proofs[0]
+        closed = {proof["finding"] for proof in proofs}
+        needs = set()
+        for proof in proofs:
+            closed.update(proof["also_closed"] or [])
+            needs.update(proof["needs"] or [])
+        queue.append({
+            "id": "patch-" + hashlib.sha256(patch.encode()).hexdigest()[:12],
+            "title": first["title"],
+            "source_finding": first["finding"],
+            "candidate": first["candidate"],
+            "lines_changed": first["lines_changed"],
+            "closed": sorted(closed & findings),
+            "needs": sorted(needs),
+        })
+    return sorted(
+        queue, key=lambda x: (bool(x["needs"]), -len(x["closed"]), x["lines_changed"], x["id"])
+    )
 
 
 def collect(db: relate.Database) -> dict:
@@ -114,6 +153,7 @@ def collect(db: relate.Database) -> dict:
     return {
         "scan": scan[0]["s"] if scan else {},
         "findings": out_findings,
+        "remediations": _remediations(db, {f.id for f in findings}),
         "flows": [{**v, "evidence": by_id.get(k)} for k, v in sorted(flows.items())],
         "evidence": evidence,
     }

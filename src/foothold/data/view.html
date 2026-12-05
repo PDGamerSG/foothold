@@ -123,6 +123,11 @@ tr:last-child td { border-bottom: 0; }
 .matrix td.cell a:hover .v { outline: 1px solid currentColor; }
 .matrix td.none { color: var(--line); text-align: center; }
 .matrix .who { font-weight: 600; }
+.remediations { list-style: none; margin: 0; padding: 0; }
+.remediations > li { border-top: 1px solid var(--line); padding: 14px 0; }
+.remediations > li:last-child { padding-bottom: 0; }
+.remediations h3 { overflow-wrap: anywhere; }
+.remediations a.chip { color: inherit; }
 </style>
 </head>
 <body>
@@ -255,6 +260,24 @@ function overview() {
         el("td", { class: "who" }, fn), jewels.map(([jk]) => cell(fk, jk))))))));
 }
 
+function remediationQueue() {
+  if (!DATA.remediations.length) return null;
+  return el("section", { class: "card", "aria-labelledby": "remediation-title" },
+    el("h2", { id: "remediation-title" }, "Remediation queue"),
+    el("p", { class: "muted" }, "Each patch was verified separately against this scan."),
+    el("ol", { class: "remediations" }, DATA.remediations.map(item => {
+      const finding = DATA.findings.find(f => f.id === item.source_finding);
+      const fix = finding.fixes.find(f => f.candidate === item.candidate);
+      return el("li", {},
+        el("h3", {}, item.title),
+        el("div", { class: "sub" }, "Closes " + plural(item.closed.length, "finding"),
+          plural(item.lines_changed, "changed line"),
+          item.closed.map(id => el("a", { class: "chip", href: "#" + id }, id))),
+        item.needs.length ? el("p", { class: "muted" }, "Before applying: ", item.needs.join("; ")) : null,
+        patchActions(item.id, fix.diff));
+    })));
+}
+
 function route(f) {
   const ol = el("ol", { class: "route" });
   const node = n => el("li", { class: "node l-" + n.layer }, el("span", { class: "pin" }),
@@ -352,7 +375,7 @@ function show() {
   document.getElementById("tab-paths").setAttribute("aria-current", onOverview ? "false" : "page");
   if (onOverview) {
     nav(null);
-    detail.replaceChildren(overview(), flows() || "");
+    detail.replaceChildren(overview(), remediationQueue() || "", flows() || "");
     return;
   }
   const f = DATA.findings.find(x => x.id === id) || DATA.findings.find(matches) || DATA.findings[0];
