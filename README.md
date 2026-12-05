@@ -123,6 +123,8 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
+| `foothold fleet publish <store> --project ALIAS --revision REV [--dry-run]` | Publish aggregate scan counts to Neo4j or preview the payload offline |
+| `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
 ## Pull request check (GitHub Action)
@@ -189,6 +191,31 @@ uv run foothold paths stores/acme.rl --sarif foothold.sarif --uri-base fixtures/
 ```
 
 The output validates against the OASIS SARIF 2.1.0 schema. Paths with an undecided hop use a separate warning rule (`FH002`), so they can be filtered apart from confirmed ones (`FH001`).
+
+## Fleet summaries with Neo4j Aura
+
+A central Neo4j database can track scan results from multiple projects and revisions. Each snapshot contains a project alias and revision you provide, plus counts of findings, accepted fixes and intended flow verdicts. The original scan, evidence, resource names and patches stay in the local Relate store. Use `--dry-run` to see the exact payload before sharing it.
+
+```bash
+uv run foothold fleet publish stores/acme.rl --project acme-demo --revision demo-v1 --dry-run
+```
+
+For remote commands, install the optional driver with `uv sync --extra fleet`. Set `NEO4J_URI` to your Aura `neo4j+s://` URI, and supply `NEO4J_USERNAME` and `NEO4J_PASSWORD` as environment variables. `NEO4J_DATABASE` defaults to `neo4j`.
+
+Run `fleet init` once with a database account that can create constraints. Subsequent publishes need write access to the fleet graph, and listing needs read access.
+
+```bash
+uv run --extra fleet foothold fleet init
+uv run --extra fleet foothold fleet publish stores/acme.rl --project acme-demo --revision demo-v1
+uv run --extra fleet foothold fleet list --project acme-demo
+```
+
+Publishing the same project and revision again updates its counts in place. To see the project and scan nodes in Aura Query, run:
+
+```cypher
+MATCH (p:FootholdProject)-[:HAS_FOOTHOLD_SNAPSHOT]->(s:FootholdSnapshot)
+RETURN p, s LIMIT 50
+```
 
 ## Agents
 

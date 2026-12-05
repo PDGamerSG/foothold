@@ -15,6 +15,7 @@ dependencies = [
 agent = [
     "anthropic[mcp]>=2.15",
 ]
+fleet = ["neo4j>=5.28"]
 
 [project.scripts]
 foothold = "foothold.cli:main"

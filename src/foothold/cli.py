@@ -400,6 +400,33 @@ def cmd_view(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fleet(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold import fleet
+
+    try:
+        if args.fleet_command == "init":
+            fleet.initialize()
+            console.print("Foothold fleet constraints are ready.")
+            return 0
+        if args.fleet_command == "list":
+            output = fleet.list_snapshots(args.project)
+        else:
+            ctx = _open_existing(args.store)
+            if ctx is None:
+                return 2
+            with ctx as db:
+                output = fleet.summarize(db, args.project, args.revision)
+            if not args.dry_run:
+                fleet.publish(output)
+    except fleet.FleetError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    print(json.dumps(output, indent=2))
+    return 0
+
+
 def cmd_import_terraform(args: argparse.Namespace) -> int:
     import json
 
@@ -589,6 +616,18 @@ def build_parser() -> argparse.ArgumentParser:
     view.add_argument("store", help="Relate store written by `foothold scan`")
     view.add_argument("-o", "--out", help="HTML file to write (default: <store name>.html)")
     view.set_defaults(func=cmd_view)
+
+    fleet = sub.add_parser("fleet", help="share aggregate scan summaries with Neo4j")
+    fleet_sub = fleet.add_subparsers(dest="fleet_command", required=True)
+    fleet_sub.add_parser("init", help="install fleet constraints in the target database")
+    publish = fleet_sub.add_parser("publish", help="publish counts for one scan revision")
+    publish.add_argument("store", help="Relate store written by foothold scan")
+    publish.add_argument("--project", required=True, help="project alias to publish")
+    publish.add_argument("--revision", required=True, help="commit SHA or revision identifier")
+    publish.add_argument("--dry-run", action="store_true", help="print the payload offline")
+    listing = fleet_sub.add_parser("list", help="show up to 50 published scan summaries")
+    listing.add_argument("--project", help="only show summaries for this project alias")
+    fleet.set_defaults(func=cmd_fleet)
 
     serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")
     serve.add_argument("store", help="Relate store written by `foothold scan`")
