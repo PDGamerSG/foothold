@@ -81,6 +81,8 @@ Select **Download patch** on an accepted fix to save it as a `.patch` file, incl
 
 The Overview tab shows which foothold reaches which crown jewel, and the path list filters by name, ID, technique, verdict and crown jewel.
 
+When a scan has tested fixes, Overview also shows a remediation queue. It groups identical patches, ranks those with no manual inputs by how many distinct findings they closed, and links to the findings and patch. Each entry comes from verification on the original inputs. Recheck any combination of patches as one change before applying it.
+
 ![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](docs/img/viewer-overview.png)
 
 ## Inspect the graph with Relate

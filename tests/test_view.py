@@ -34,6 +34,27 @@ def test_render_embeds_every_finding():
     assert "<title>Foothold: acme</title>" in html
 
 
+def test_remediation_queue_groups_exact_patches_and_ranks_their_verified_impact():
+    with open_store(STORE, readonly=True) as db:
+        data = _data(view.render(db))
+    queue = data["remediations"]
+    assert len(queue) == 5
+    first = queue[0]
+    assert first["closed"] == [
+        "F-04cdb9", "F-1a552d", "F-5b7793", "F-b45797", "F-cd9f86", "F-f92f3c",
+    ]
+    assert not first["needs"]
+    assert queue[-1]["needs"]
+
+    patches = set()
+    for item in queue:
+        source = next(f for f in data["findings"] if f["id"] == item["source_finding"])
+        fix = next(x for x in source["fixes"] if x["candidate"] == item["candidate"])
+        assert source["id"] in item["closed"] and fix["status"] == "accepted"
+        patches.add(fix["diff"])
+    assert len(patches) == len(queue)
+
+
 def test_input_text_cannot_close_the_script(monkeypatch):
     hostile = "</script><script>alert(1)</script>"
     monkeypatch.setattr(
