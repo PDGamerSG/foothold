@@ -51,7 +51,9 @@ $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 ...
 ```
 
-Built for the Relate by Neo4j Hackathon 2026. Design: [docs/design.md](docs/design.md).
+`uv run scripts/demo_diff.sh` reproduces this example: it applies the best tested fix to a copy of the fixture as `before/`, and compares it with the fixture as committed.
+
+Built for the Relate by Neo4j Hackathon 2026. Live demo: [foothold-demo.onrender.com](https://foothold-demo.onrender.com/). Design: [docs/design.md](docs/design.md).
 
 ## Quick start
 
