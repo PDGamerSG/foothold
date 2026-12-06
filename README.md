@@ -129,6 +129,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
+| `foothold gate <dir> [--print-config]` | Check a coding agent's edit before it is made, as a Claude Code `PreToolUse` hook |
 
 ## Pull request check (GitHub Action)
 
@@ -233,6 +234,21 @@ uv run foothold serve stores/acme.rl --print-config   # MCP client config (stdio
 uv run foothold serve stores/acme.rl                  # serve over stdio
 uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
 ```
+
+**A coding agent can be stopped before an edit opens a path.** `foothold gate` reads a Claude Code `PreToolUse` event on stdin. When an `Edit`, `MultiEdit` or `Write` touches a Foothold input (`foothold.yml`, `identities.yml`, `aws/authz.json`, `aws/resources.json` or a workflow in a declared repo), it applies the edit to a copy of the inputs, scans both and compares them as `foothold diff` does. If the edit opens or strengthens a path, or breaks an intended flow, the edit is denied and the agent is told which paths and flows. Edits to other files, edits the tool would refuse anyway and safe edits get no decision, so the normal permission rules apply. When the edited inputs cannot be scanned (for example invalid JSON), the gate asks the user.
+
+```bash
+uv run foothold gate infra/foothold --print-config   # hook settings for .claude/settings.json
+```
+
+```
+Foothold: this edit to aws/authz.json opens or strengthens 4 attack paths.
+- opened F-04cdb9 reachable: Sam (frontend contractor laptop) → sam-github → build → gha-preview → prod-api-exec → db-password
+- opened F-5b7793 reachable: Any GitHub user → build → gha-preview → prod-api-exec → acme-prod-customer-data
+...
+```
+
+The repository paths in `foothold.yml` may point outside the input folder, for example `path: ../..` for the repository the agent works in, so edits to the real `.github/workflows` are checked too. The gate only reads files and never changes them.
 
 **Choosing a fix.** Without `--agent`, Foothold picks the verifier's best tested fix and explains it from the verifier's results. With `--agent` (needs `uv sync --extra agent` and `ANTHROPIC_API_KEY`), Claude gets the route and every tested result. It reads the graph through the read-only MCP server above, may test up to three edits of its own through the same verifier, and returns a structured decision. The verifier keeps the last word:
 
