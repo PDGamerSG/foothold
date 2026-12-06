@@ -1,0 +1,39 @@
+"""The committed demo store must match what the current code builds from the fixture.
+
+When this fails, run `uv run scripts/refresh_store.sh` and commit stores/acme.rl.
+"""
+
+from dataclasses import asdict
+from pathlib import Path
+
+from foothold.paths import load_findings
+from foothold.scan import run_scan
+from foothold.store import open_store, query
+
+STORE = Path(__file__).resolve().parents[1] / "stores" / "acme.rl"
+
+
+def _findings(path):
+    with open_store(path, readonly=True) as db:
+        return [asdict(f) for f in load_findings(db)]
+
+
+def test_committed_store_matches_a_fresh_scan(acme, tmp_path):
+    fresh = tmp_path / "acme.rl"
+    run_scan(acme, fresh)
+    assert _findings(STORE) == _findings(fresh), (
+        "stores/acme.rl is stale: run `uv run scripts/refresh_store.sh`"
+    )
+
+
+def test_committed_store_has_an_accepted_fix_for_every_path():
+    with open_store(STORE, readonly=True) as db:
+        keys = query(db, "MATCH (f:Finding) RETURN f.key AS k ORDER BY k")
+        best = query(
+            db,
+            "MATCH (x:Fix {best: true})-[t:TESTED]->(f:Finding) "
+            "RETURN f.key AS k, t.status AS s, t.keeps_intended AS keeps ORDER BY k",
+        )
+    assert [b["k"] for b in best] == [k["k"] for k in keys]
+    assert {b["s"] for b in best} == {"accepted"}
+    assert all(b["keeps"] for b in best)
