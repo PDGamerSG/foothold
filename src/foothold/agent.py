@@ -7,6 +7,8 @@ Two deciders produce the same Decision:
 - `decide_with_claude` asks Claude. Claude reads the scan through Relate's MCP server,
   served from the store with `--read-only` (so it has no write tool), may test up to
   three edits of its own through the same verifier, and returns a structured decision.
+- `decide_with_sarvam` does the same with a Sarvam model through Sarvam's
+  chat-completions API (tool calls, then one answer under a JSON schema).
 
 Either way, the verifier has the last word: a recommendation must be a fix the
 verifier accepted, and every claim must cite IDs that exist in the store (evidence,
@@ -370,6 +372,96 @@ def _block_text(content) -> str:
     return "\n".join(parts)
 
 
+class _Tools:
+    """The tools a model may call: Relate's read-only MCP server (when the relate CLI
+    and the mcp package are available) and Foothold's two proposal testers."""
+
+    def __init__(self, plan: FixPlan, root: Path, work: Path) -> None:
+        self.plan = plan
+        self.root = root
+        self.work = work
+        self.session: Any = None
+        self.specs: list[dict[str, Any]] = list(LOCAL_TOOLS)
+        self.baseline: Analysis | None = None
+        self.proposals: list[FixResult] = []
+
+    async def open(self, stack: Any, store: Path, relate_command: str | None) -> None:
+        if not relate_command or not shutil.which(relate_command):
+            return
+        try:
+            from mcp import ClientSession
+            from mcp.client.stdio import StdioServerParameters, stdio_client
+        except ImportError:
+            return
+        params = StdioServerParameters(
+            command=relate_command,
+            args=["serve", "--database", str(store), "--read-only", "--mcp", "stdio"],
+        )
+        read, write = await stack.enter_async_context(stdio_client(params))
+        self.session = await stack.enter_async_context(ClientSession(read, write))
+        await self.session.initialize()
+        listed = await self.session.list_tools()
+        self.specs = [
+            {"name": t.name, "description": t.description or "", "input_schema": _schema_of(t)}
+            for t in listed.tools
+        ] + self.specs
+
+    async def call(self, name: str, args: dict) -> tuple[str, bool]:
+        if name in ("test_json_edit", "test_line_edit"):
+            if len(self.proposals) >= MAX_PROPOSALS:
+                return f"Limit reached: {MAX_PROPOSALS} proposals.", True
+            if self.baseline is None:
+                self.baseline = analyze(self.root.resolve(), self.work / "baseline.rl")
+            return _propose(name, args, self.plan, self.baseline, self.work, self.proposals)
+        if self.session is not None:
+            result = await self.session.call_tool(name, args)
+            text = _block_text(result)[:20000]
+            return text, bool(getattr(result, "is_error", getattr(result, "isError", False)))
+        return f"Unknown tool {name}", True
+
+
+def _flows(store: Path) -> list[dict]:
+    with open_store(store, readonly=True) as db:
+        return query(
+            db,
+            "MATCH (f:IntendedFlow) RETURN f.key AS id, f.description AS description, "
+            "f.verdict AS verdict ORDER BY id",
+        )
+
+
+def _accept(
+    raw: dict,
+    plan: FixPlan,
+    rules: Decision,
+    proposals: list[FixResult],
+    store: Path,
+    decided_by: str,
+    who: str,
+) -> Decision:
+    """Turn a model's answer into a Decision the verifier stands behind."""
+    decision = Decision(
+        plan.finding.id,
+        raw.get("recommended"),
+        raw.get("summary", ""),
+        [Claim(c["text"], list(c["cites"])) for c in raw.get("claims", [])],
+        [Rejection(r["candidate"], r["reason"], list(r["cites"])) for r in raw.get("rejected", [])],
+        decided_by=decided_by,
+        proposals=proposals,
+    )
+    accepted = {r.candidate.id for r in plan.results if r.status == "accepted"}
+    if plan.best is not None:
+        accepted.add(plan.best.candidate.id)
+    accepted.update(p.candidate.id for p in proposals if p.status == "accepted")
+    if decision.recommended not in accepted:
+        decision.notes.append(
+            f"{who} recommended {decision.recommended!r}, which the verifier did not "
+            f"accept; using the verifier's best tested fix instead"
+        )
+        decision.recommended = rules.recommended
+    valid = known_ids(store, plan, [p.candidate.id for p in proposals])
+    return _clean(decision, valid)
+
+
 async def decide_with_claude(
     plan: FixPlan,
     root: Path,
@@ -390,36 +482,12 @@ async def decide_with_claude(
         client = anthropic.AsyncAnthropic()
 
     rules = decide_by_rules(plan)
-    with open_store(store, readonly=True) as db:
-        flows = query(
-            db,
-            "MATCH (f:IntendedFlow) RETURN f.key AS id, f.description AS description, "
-            "f.verdict AS verdict ORDER BY id",
-        )
+    flows = _flows(store)
 
     async with AsyncExitStack() as stack:
-        mcp_session = None
-        tools: list[dict[str, Any]] = list(LOCAL_TOOLS)
-        if relate_command and shutil.which(relate_command):
-            from mcp import ClientSession
-            from mcp.client.stdio import StdioServerParameters, stdio_client
-
-            params = StdioServerParameters(
-                command=relate_command,
-                args=["serve", "--database", str(store), "--read-only", "--mcp", "stdio"],
-            )
-            read, write = await stack.enter_async_context(stdio_client(params))
-            mcp_session = await stack.enter_async_context(ClientSession(read, write))
-            await mcp_session.initialize()
-            listed = await mcp_session.list_tools()
-            tools = [
-                {"name": t.name, "description": t.description or "", "input_schema": _schema_of(t)}
-                for t in listed.tools
-            ] + tools
-
         work = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="foothold-agent-")))
-        baseline: Analysis | None = None
-        proposals: list[FixResult] = []
+        tools = _Tools(plan, root, work)
+        await tools.open(stack, store, relate_command)
         messages: list[dict[str, Any]] = [{"role": "user", "content": _brief(plan, flows)}]
         final = None
 
@@ -428,7 +496,7 @@ async def decide_with_claude(
                 model=model,
                 max_tokens=16000,
                 system=SYSTEM,
-                tools=tools,
+                tools=tools.specs,
                 messages=messages,
                 output_config={
                     "effort": effort,
@@ -450,21 +518,7 @@ async def decide_with_claude(
             for block in response.content:
                 if block.type != "tool_use":
                     continue
-                if block.name in ("test_json_edit", "test_line_edit"):
-                    if len(proposals) >= MAX_PROPOSALS:
-                        text, is_error = f"Limit reached: {MAX_PROPOSALS} proposals.", True
-                    else:
-                        if baseline is None:
-                            baseline = analyze(root.resolve(), work / "baseline.rl")
-                        text, is_error = _propose(
-                            block.name, block.input, plan, baseline, work, proposals
-                        )
-                elif mcp_session is not None:
-                    result = await mcp_session.call_tool(block.name, block.input)
-                    text = _block_text(result)[:20000]
-                    is_error = bool(getattr(result, "is_error", getattr(result, "isError", False)))
-                else:
-                    text, is_error = f"Unknown tool {block.name}", True
+                text, is_error = await tools.call(block.name, block.input)
                 results.append(
                     {
                         "type": "tool_result",
@@ -484,28 +538,166 @@ async def decide_with_claude(
     except json.JSONDecodeError:
         rules.notes.append("Claude's answer was not valid JSON; kept the rules decision")
         return rules
+    by = getattr(final, "model", model) or model
+    return _accept(raw, plan, rules, tools.proposals, store, by, "Claude")
 
-    decision = Decision(
-        plan.finding.id,
-        raw.get("recommended"),
-        raw.get("summary", ""),
-        [Claim(c["text"], list(c["cites"])) for c in raw.get("claims", [])],
-        [Rejection(r["candidate"], r["reason"], list(r["cites"])) for r in raw.get("rejected", [])],
-        decided_by=getattr(final, "model", model) or model,
-        proposals=proposals,
-    )
-    accepted = {r.candidate.id for r in plan.results if r.status == "accepted"}
-    if plan.best is not None:
-        accepted.add(plan.best.candidate.id)
-    accepted.update(p.candidate.id for p in proposals if p.status == "accepted")
-    if decision.recommended not in accepted:
-        decision.notes.append(
-            f"Claude recommended {decision.recommended!r}, which the verifier did not "
-            f"accept; using the verifier's best tested fix instead"
+
+# ---- Sarvam -----------------------------------------------------------------------
+
+SARVAM_URL = "https://api.sarvam.ai/v1/chat/completions"
+SARVAM_MODEL = "sarvam-105b"
+
+
+class SarvamError(RuntimeError):
+    """A Sarvam request failed. The message never contains the API key."""
+
+
+def sarvam_post(api_key: str | None = None, url: str = SARVAM_URL, timeout: float = 180):
+    """An async function that POSTs one chat-completions request and returns the JSON."""
+    import asyncio
+    import os
+    import urllib.error
+    import urllib.request
+
+    key = api_key or os.environ.get("SARVAM_API_KEY")
+    if not key:
+        raise SarvamError("no Sarvam credentials (set SARVAM_API_KEY)")
+
+    def send(body: dict) -> dict:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(body).encode(),
+            headers={"api-subscription-key": key, "Content-Type": "application/json"},
+            method="POST",
         )
-        decision.recommended = rules.recommended
-    valid = known_ids(store, plan, [p.candidate.id for p in proposals])
-    return _clean(decision, valid)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as exc:
+            raise SarvamError(f"Sarvam API error {exc.code}") from None
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise SarvamError(f"could not reach the Sarvam API ({type(exc).__name__})") from None
+        except json.JSONDecodeError:
+            raise SarvamError("the Sarvam API returned something other than JSON") from None
+
+    async def post(body: dict) -> dict:
+        return await asyncio.to_thread(send, body)
+
+    return post
+
+
+def _json_from(text: str | None) -> dict | None:
+    """The JSON object in a reply, ignoring a <think> block or a code fence around it."""
+    import re
+
+    text = re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end < start:
+        return None
+    try:
+        raw = json.loads(text[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    return raw if isinstance(raw, dict) else None
+
+
+def _openai_tools(specs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {
+            "type": "function",
+            "function": {
+                "name": t["name"],
+                "description": t.get("description", ""),
+                "parameters": t["input_schema"],
+            },
+        }
+        for t in specs
+    ]
+
+
+async def decide_with_sarvam(
+    plan: FixPlan,
+    root: Path,
+    store: Path,
+    *,
+    post: Any = None,
+    model: str = SARVAM_MODEL,
+    relate_command: str | None = "relate",
+) -> Decision:
+    """Ask a Sarvam model to choose, with the same tools, rules and checks as Claude.
+
+    The model works with tools first; when it stops calling them, one more request
+    asks for the decision under a JSON schema. `post` sends one request (see
+    sarvam_post); it is created from SARVAM_API_KEY if None.
+    """
+    from contextlib import AsyncExitStack
+
+    post = post or sarvam_post()
+    rules = decide_by_rules(plan)
+    flows = _flows(store)
+    async with AsyncExitStack() as stack:
+        work = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="foothold-agent-")))
+        tools = _Tools(plan, root, work)
+        await tools.open(stack, store, relate_command)
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": _brief(plan, flows)},
+        ]
+        for _ in range(MAX_TURNS):
+            response = await post(
+                {
+                    "model": model,
+                    "messages": messages,
+                    "tools": _openai_tools(tools.specs),
+                    "tool_choice": "auto",
+                }
+            )
+            message = (response.get("choices") or [{}])[0].get("message") or {}
+            calls = message.get("tool_calls") or []
+            messages.append(
+                {"role": "assistant", "content": message.get("content") or ""}
+                | ({"tool_calls": calls} if calls else {})
+            )
+            if not calls:
+                break
+            for call in calls:
+                fn = call.get("function") or {}
+                try:
+                    args = json.loads(fn.get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    text = "The arguments were not valid JSON."
+                else:
+                    text, _ = await tools.call(fn.get("name", ""), args)
+                messages.append({"role": "tool", "tool_call_id": call.get("id"), "content": text})
+        else:
+            rules.notes.append(
+                "Sarvam did not finish within the turn limit; kept the rules decision"
+            )
+            return rules
+
+    messages.append(
+        {
+            "role": "user",
+            "content": "Give your final decision now, as JSON that matches the schema.",
+        }
+    )
+    response = await post(
+        {
+            "model": model,
+            "messages": messages,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "decision", "strict": True, "schema": DECISION_SCHEMA},
+            },
+        }
+    )
+    message = (response.get("choices") or [{}])[0].get("message") or {}
+    raw = _json_from(message.get("content"))
+    if raw is None:
+        rules.notes.append("Sarvam's answer was not valid JSON; kept the rules decision")
+        return rules
+    by = f"sarvam:{response.get('model') or model}"
+    return _accept(raw, plan, rules, tools.proposals, store, by, "Sarvam")
 
 
 def _propose(name, args, plan, baseline, work, proposals) -> tuple[str, bool]:

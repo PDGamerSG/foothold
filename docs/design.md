@@ -173,6 +173,7 @@ The agent has one job: choose between candidate fixes and explain the choice.
 - Its recommendation must be a fix the verifier accepted. Otherwise Foothold keeps the verifier's best tested fix and says so.
 - Every claim must cite IDs that exist in the store: evidence keys, relationship ids, finding IDs, intended-flow IDs or fix IDs. Claims that cite nothing real are dropped and counted.
 - It runs on the Messages API in a local loop, because its tools (the stdio MCP server and the verifier) run on the user's machine. A refusal, missing credentials or any API error falls back to the rules decision with a note.
+- `--provider sarvam` runs the same loop on a Sarvam model through its chat-completions API: tool calls first, then one request for the decision under the same JSON schema. The same checks and fallbacks apply.
 - Without `--agent`, Foothold picks the best tested fix deterministically (section 8) and explains it from the verifier's results, citing the edge it cuts and that edge's evidence.
 
 ## 10. Command-line interface

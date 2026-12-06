@@ -315,6 +315,8 @@ def _decide(plan, root: Path, store: Path | None, args: argparse.Namespace):
     rules = decide_by_rules(plan)
     if not args.agent:
         return rules
+    if args.provider == "sarvam":
+        return _decide_sarvam(plan, root, store, args, rules)
     try:
         import anthropic
 
@@ -325,11 +327,30 @@ def _decide(plan, root: Path, store: Path | None, args: argparse.Namespace):
     import asyncio
 
     try:
-        return asyncio.run(
-            decide_with_claude(plan, root, store, model=args.model, effort=args.effort)
-        )
+        model = args.model or "claude-opus-5-5"
+        return asyncio.run(decide_with_claude(plan, root, store, model=model, effort=args.effort))
     except Exception as exc:  # noqa: BLE001 - every failure falls back to the rules
         rules.notes.append(_agent_failure(_leaf(exc), anthropic) + "; kept the rules decision")
+    return rules
+
+
+def _decide_sarvam(plan, root: Path, store: Path | None, args: argparse.Namespace, rules):
+    import asyncio
+
+    from foothold.agent import SARVAM_MODEL, SarvamError, decide_with_sarvam, sarvam_post
+
+    try:
+        post = sarvam_post()
+        model = args.model or SARVAM_MODEL
+        return asyncio.run(decide_with_sarvam(plan, root, store, post=post, model=model))
+    except SarvamError as exc:
+        rules.notes.append(f"{exc}; kept the rules decision")
+    except Exception as exc:  # noqa: BLE001 - every failure falls back to the rules
+        exc = _leaf(exc)
+        if isinstance(exc, SarvamError):
+            rules.notes.append(f"{exc}; kept the rules decision")
+        else:
+            rules.notes.append(f"agent failed: {type(exc).__name__}; kept the rules decision")
     return rules
 
 
@@ -575,7 +596,8 @@ def build_parser() -> argparse.ArgumentParser:
     fmt.add_argument("--markdown", action="store_true", help="print a pull request comment")
     diff.add_argument("--markdown-out", metavar="FILE", help="also write the Markdown report")
     diff.add_argument(
-        "--fail-on-scope-loss", action="store_true",
+        "--fail-on-scope-loss",
+        action="store_true",
         help="exit 1 if scan scope is lost or cannot be compared",
     )
     diff.add_argument(
@@ -601,14 +623,21 @@ def build_parser() -> argparse.ArgumentParser:
     fix.add_argument(
         "--agent",
         action="store_true",
-        help="ask Claude to choose and explain (needs the agent extra and Anthropic credentials)",
+        help="ask a model to choose and explain (see --provider); the verifier keeps the last word",
     )
-    fix.add_argument("--model", default="claude-opus-5-5", help="Claude model for --agent")
+    fix.add_argument(
+        "--provider",
+        default="claude",
+        choices=["claude", "sarvam"],
+        help="model provider for --agent: claude (agent extra, ANTHROPIC_API_KEY) or "
+        "sarvam (SARVAM_API_KEY)",
+    )
+    fix.add_argument("--model", help="model for --agent (default: claude-opus-5-5, or sarvam-105b)")
     fix.add_argument(
         "--effort",
         default="high",
         choices=["low", "medium", "high", "xhigh", "max"],
-        help="effort for --agent",
+        help="effort for --agent with Claude",
     )
     fix.set_defaults(func=cmd_fix)
 
