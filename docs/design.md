@@ -24,7 +24,7 @@ Each layer already has its own scanner. Secret scanners see laptops, workflow li
 
 ### Out of scope (v1)
 
-Live credential discovery on laptops, live AWS API calls, SCPs, multi-account, GCP, Azure, Kubernetes, exploit execution, automatic PRs, hosted backend.
+Live credential discovery on laptops, live AWS API calls, SCPs, multi-account, GCP, Azure, Kubernetes, exploit execution, automatic PRs, hosted backend. The optional fleet summaries (section 10) go to a Neo4j database the user runs, and carry counts only.
 
 ## 3. Verdicts are three-valued
 
@@ -183,20 +183,28 @@ foothold paths  <scan.rl> [--to <crown-jewel>]       list paths with verdicts
 foothold paths  <scan.rl> --sarif out.sarif          paths for GitHub code scanning
 foothold why    <scan.rl> <finding-id>               evidence for every hop
 foothold diff   <base> <head> [--fail-on-new]        paths opened or closed by a change (store or input folder)
+                [--fail-on-scope-loss] [--markdown-out f]
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
 foothold fix    <input-dir> --all [--store scan.rl]  best tested fix for every path
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
 foothold import aws <file.json>... -o resources.json  resources from saved AWS CLI output
+foothold fleet  init | publish <scan.rl> | list      aggregate counts to Neo4j (optional)
 ```
+
+**Scan scope.** Each scan records what it loaded: the identity file, the IAM export, each inventory kind, the repos with workflows, and every declared crown-jewel action. A finding that disappears because its input disappeared is not a fix, so `diff` lists lost scope, and `--fail-on-scope-loss` makes lost or uncomparable scope fail the check.
+
+**Remediation queue.** The viewer groups recorded `accepted` results by their exact patch and ranks them: no manual inputs first, then most distinct findings closed, then smallest edit. Each entry was verified on its own; a combination is a new change and needs a new check.
+
+**Fleet summaries.** `foothold fleet publish` sends one snapshot per project and revision to Neo4j (for example Aura): finding, fix and flow counts. Evidence, names and patches stay in the local Relate store. `--dry-run` prints the payload without connecting.
 
 ## 11. Evaluation
 
 Ground truth is never written by the same process that writes the rules.
 
 1. **Cloud layer:** BishopFox IAM Vulnerable scenarios, converted once into authorization-details JSON and held out from development. Metric: escalation paths found out of the labelled set, false alarms, unknowns.
-2. **Joined against separate:** the same held-out cross-layer cases run through each layer's check on its own and through the joined graph. Metric: cross-layer paths found only by the joined graph.
+2. **Joined against separate:** the Acme fixture scanned with all inputs and again with each input layer withheld (identities, workflows, IAM). Metric: full-input findings that survive. This is a development-set measurement; there is no held-out cross-layer set.
 3. **Fixes:** for every finding in the fixtures, whether a tested fix exists that closes it with zero intended flows broken.
 
 Results and method: `eval/README.md`.
