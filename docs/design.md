@@ -188,11 +188,14 @@ foothold diff   <base> <head> [--fail-on-new]        paths opened or closed by a
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
 foothold fix    <input-dir> --all [--store scan.rl]  best tested fix for every path
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
+foothold gate   <input-dir> [--print-config]         PreToolUse hook: deny agent edits that open a path
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
 foothold import aws <file.json>... -o resources.json  resources from saved AWS CLI output
 foothold fleet  init | publish <scan.rl> | list | page   aggregate counts to Neo4j (optional)
 ```
+
+**Edit gate.** `gate` puts the diff in a coding agent's loop. A Claude Code `PreToolUse` hook passes each proposed `Edit`, `MultiEdit` or `Write`; when it touches an input, the gate copies only the files a scan reads (keeping their layout, so repo paths outside the input folder still resolve), applies the edit to the copy, and diffs the two scans. Regressions and broken intended flows deny the edit with the routes as the reason; inputs the edited copy cannot scan make it ask the user. Anything else gets no decision, so the agent's own permission rules stay in charge.
 
 **Scan scope.** Each scan records what it loaded: the identity file, the IAM export, each inventory kind, the repos with workflows, and every declared crown-jewel action. A finding that disappears because its input disappeared is not a fix, so `diff` lists lost scope, and `--fail-on-scope-loss` makes lost or uncomparable scope fail the check.
 

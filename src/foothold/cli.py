@@ -375,6 +375,54 @@ def _agent_failure(exc: BaseException, anthropic) -> str:
     return f"agent failed: {type(exc).__name__}: {exc}"
 
 
+def cmd_gate(args: argparse.Namespace) -> int:
+    import json
+    import shlex
+    import shutil
+
+    from foothold.gate import EDIT_TOOLS, check, hook_output
+
+    root = Path(args.input).resolve()
+    if args.print_config:
+        exe = shutil.which("foothold")
+        cmd = [exe] if exe else [sys.executable, "-m", "foothold"]
+        config = {
+            "hooks": {
+                "PreToolUse": [
+                    {
+                        "matcher": "|".join(EDIT_TOOLS),
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": shlex.join([*cmd, "gate", str(root)]),
+                                "timeout": 120,
+                            }
+                        ],
+                    }
+                ]
+            }
+        }
+        print(json.dumps(config, indent=2))
+        return 0
+    try:
+        event = json.load(sys.stdin)
+    except ValueError as exc:
+        print(f"foothold gate: expected a hook event as JSON on stdin ({exc})", file=sys.stderr)
+        return 1
+    if not isinstance(event, dict):
+        print("foothold gate: expected a JSON object on stdin", file=sys.stderr)
+        return 1
+    try:
+        result = check(root, event)
+    except Exception as exc:  # a broken hook must not stop the agent's edit
+        print(f"foothold gate: cannot check the edit against {root}: {exc}", file=sys.stderr)
+        return 1
+    out = hook_output(result)
+    if out is not None:
+        print(json.dumps(out))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     import json
     import os
@@ -691,6 +739,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     page.add_argument("-o", "--out", default="fleet.html", help="HTML file to write")
     fleet.set_defaults(func=cmd_fleet)
+
+    gate = sub.add_parser(
+        "gate", help="check a coding agent's edit before it is made (pre-tool hook)"
+    )
+    gate.add_argument("input", help="input folder with foothold.yml")
+    gate.add_argument(
+        "--print-config",
+        action="store_true",
+        help="print Claude Code hook settings for this folder and exit",
+    )
+    gate.set_defaults(func=cmd_gate)
 
     serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")
     serve.add_argument("store", help="Relate store written by `foothold scan`")
