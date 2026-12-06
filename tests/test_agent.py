@@ -183,3 +183,139 @@ def test_serve_prints_read_only_config(tmp_path, capsys):
     config = json.loads(capsys.readouterr().out)
     args = config["mcpServers"]["foothold"]["args"]
     assert "--read-only" in args and args[-1] == "stdio"
+
+
+# ---- Sarvam -------------------------------------------------------------------------
+
+
+class FakeSarvam:
+    """Plays back chat-completions responses and records each request body."""
+
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    async def __call__(self, body):
+        self.requests.append(json.loads(json.dumps(body)))
+        return self.responses.pop(0)
+
+
+def reply(content=None, calls=None, model="sarvam-105b"):
+    message = {"role": "assistant", "content": content}
+    if calls:
+        message["tool_calls"] = calls
+    return {"model": model, "choices": [{"index": 0, "message": message}]}
+
+
+def call(name, args, id_="c1"):
+    return {
+        "id": id_,
+        "type": "function",
+        "function": {"name": name, "arguments": json.dumps(args)},
+    }
+
+
+def test_sarvam_tests_proposals_then_answers_under_a_schema(setup):
+    from foothold.agent import decide_with_sarvam
+
+    acme, store, plan = setup
+    edit = {
+        "title": "Drop PassRole from gha-preview",
+        "rationale": "smallest edit",
+        "file": "aws/authz.json",
+        "pointer": REMOVE_PASSROLE,
+        "value_json": "",
+        "remove": True,
+    }
+    decision = {
+        "recommended": PR_FIX,
+        "summary": "Fix the trigger.",
+        "claims": [
+            {"text": "Fork code runs with the OIDC token.", "cites": [OUTSIDER]},
+            {"text": "Invented.", "cites": ["ev:nope"]},
+        ],
+        "rejected": [],
+    }
+    post = FakeSarvam(
+        [
+            reply(calls=[call("test_json_edit", edit)]),
+            reply("I have what I need."),
+            reply("<think>weighing</think>\n```json\n" + json.dumps(decision) + "\n```"),
+        ]
+    )
+    d = asyncio.run(decide_with_sarvam(plan, acme, store, post=post, relate_command=None))
+    assert d.recommended == PR_FIX and d.decided_by == "sarvam:sarvam-105b"
+    assert d.dropped_claims == 1 and [p.status for p in d.proposals] == ["breaks-intended"]
+
+    first, second, last = post.requests
+    assert first["messages"][0]["role"] == "system"
+    assert {t["function"]["name"] for t in first["tools"]} == {"test_json_edit", "test_line_edit"}
+    tool_msg = second["messages"][-1]
+    assert tool_msg["role"] == "tool" and tool_msg["tool_call_id"] == "c1"
+    assert json.loads(tool_msg["content"])["status"] == "breaks-intended"
+    assert last["response_format"]["type"] == "json_schema" and "tools" not in last
+
+
+def test_sarvam_cannot_recommend_an_unverified_fix(setup):
+    from foothold.agent import decide_with_sarvam
+
+    acme, store, plan = setup
+    bad = {"recommended": "made-up", "summary": "x", "claims": [], "rejected": []}
+    post = FakeSarvam([reply("done"), reply(json.dumps(bad))])
+    d = asyncio.run(decide_with_sarvam(plan, acme, store, post=post, relate_command=None))
+    assert d.recommended == plan.best.candidate.id
+    assert "Sarvam recommended 'made-up'" in d.notes[0]
+
+
+def test_sarvam_garbage_keeps_rules_decision(setup):
+    from foothold.agent import decide_with_sarvam
+
+    acme, store, plan = setup
+    post = FakeSarvam([reply("done"), reply("no JSON here")])
+    d = asyncio.run(decide_with_sarvam(plan, acme, store, post=post, relate_command=None))
+    assert d.decided_by == "rules" and "not valid JSON" in d.notes[0]
+
+
+def test_sarvam_post_sends_the_key_header_and_hides_it_in_errors():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from foothold.agent import SarvamError, sarvam_post
+
+    seen = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802 - http.server API
+            seen["key"] = self.headers.get("api-subscription-key")
+            seen["body"] = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            status = 200 if seen["body"].get("model") == "ok" else 429
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(reply("hi")).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/v1/chat/completions"
+        post = sarvam_post("test-key-123", url=url, timeout=5)
+        out = asyncio.run(post({"model": "ok", "messages": []}))
+        assert out["choices"][0]["message"]["content"] == "hi"
+        assert seen["key"] == "test-key-123"
+        with pytest.raises(SarvamError) as err:
+            asyncio.run(post({"model": "busy", "messages": []}))
+        assert "429" in str(err.value) and "test-key-123" not in str(err.value)
+    finally:
+        server.shutdown()
+
+
+def test_fix_with_sarvam_and_no_key_keeps_rules(monkeypatch, capsys, request):
+    monkeypatch.delenv("SARVAM_API_KEY", raising=False)
+    acme = request.config.rootpath / "fixtures" / "acme"
+    code = main(["fix", str(acme), OUTSIDER, "--agent", "--provider", "sarvam", "--json"])
+    assert code == 0
+    out = capsys.readouterr().out
+    assert "no Sarvam credentials (set SARVAM_API_KEY)" in out

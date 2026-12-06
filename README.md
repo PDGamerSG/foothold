@@ -121,7 +121,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
-| `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
+| `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
@@ -240,7 +240,13 @@ uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
 - every claim must cite IDs that exist in the store (evidence, relationships, findings, intended flows, fixes); claims that cite nothing real are dropped and counted;
 - any failure (no credentials, refusal, network) falls back to the rules decision with a note.
 
-Decisions are stored on the finding (`decision_json`, `decided_by`) and the chosen fix is marked `chosen: true`.
+**With Sarvam.** `--agent --provider sarvam` runs the same loop on a Sarvam model (default `sarvam-105b`, change it with `--model`) through Sarvam's chat-completions API. It needs `SARVAM_API_KEY` and no extra package. The model gets the same brief, the same read-only graph tools (when the `relate` CLI and the agent extra are installed) and the same three proposal tests. When it stops calling tools, one more request asks for the decision under the same JSON schema. The same checks apply: the recommendation must be a fix the verifier accepted, uncited claims are dropped, and any failure keeps the rules decision with a note.
+
+```bash
+SARVAM_API_KEY=... uv run foothold fix fixtures/acme F-5b7793 --agent --provider sarvam
+```
+
+Decisions are stored on the finding (`decision_json`, `decided_by`) and the chosen fix is marked `chosen: true`. `decided_by` names the model, for example `sarvam:sarvam-105b`.
 
 ## Evaluation
 
