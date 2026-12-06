@@ -190,14 +190,14 @@ foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
 foothold import aws <file.json>... -o resources.json  resources from saved AWS CLI output
-foothold fleet  init | publish <scan.rl> | list      aggregate counts to Neo4j (optional)
+foothold fleet  init | publish <scan.rl> | list | page   aggregate counts to Neo4j (optional)
 ```
 
 **Scan scope.** Each scan records what it loaded: the identity file, the IAM export, each inventory kind, the repos with workflows, and every declared crown-jewel action. A finding that disappears because its input disappeared is not a fix, so `diff` lists lost scope, and `--fail-on-scope-loss` makes lost or uncomparable scope fail the check.
 
 **Remediation queue.** The viewer groups recorded `accepted` results by their exact patch and ranks them: no manual inputs first, then most distinct findings closed, then smallest edit. Each entry was verified on its own; a combination is a new change and needs a new check.
 
-**Fleet summaries.** `foothold fleet publish` sends one snapshot per project and revision to Neo4j (for example Aura): finding, fix and flow counts. Evidence, names and patches stay in the local Relate store. `--dry-run` prints the payload without connecting.
+**Fleet summaries.** `foothold fleet publish` sends one snapshot per project and revision to Neo4j (for example Aura): finding, fix and flow counts. Evidence, names and patches stay in the local Relate store. `--dry-run` prints the payload without connecting. `foothold fleet page` renders the published snapshots as a static HTML page; the demo site builds it after CI publishes each commit on `main`.
 
 ## 11. Evaluation
 

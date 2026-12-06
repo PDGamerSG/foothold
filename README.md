@@ -127,6 +127,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
 | `foothold fleet publish <store> --project ALIAS --revision REV [--dry-run]` | Publish aggregate scan counts to Neo4j or preview the payload offline |
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
+| `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
 
 ## Pull request check (GitHub Action)
@@ -212,7 +213,11 @@ uv run --extra fleet foothold fleet publish stores/acme.rl --project acme-demo -
 uv run --extra fleet foothold fleet list --project acme-demo
 ```
 
-Publishing the same project and revision again updates its counts in place. To see the project and scan nodes in Aura Query, run:
+Publishing the same project and revision again updates its counts in place.
+
+`foothold fleet page -o fleet.html` writes the summaries as one static page: the latest counts and a trend for each project, and a row per revision. `--from` reads a saved `fleet list` output instead of Neo4j.
+
+This repository publishes its own Acme scan after every push to `main` ([`.github/workflows/fleet.yml`](.github/workflows/fleet.yml)), with the repository secrets `NEO4J_URI`, `NEO4J_USERNAME` and `NEO4J_PASSWORD`. If `RENDER_DEPLOY_HOOK` is also set, the workflow then rebuilds the demo site. When the site's build has the `NEO4J_*` variables, it adds the fleet page at `/fleet.html`. Read-only credentials are enough for that build. To see the project and scan nodes in Aura Query, run:
 
 ```cypher
 MATCH (p:FootholdProject)-[:HAS_FOOTHOLD_SNAPSHOT]->(s:FootholdSnapshot)

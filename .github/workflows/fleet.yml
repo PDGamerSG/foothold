@@ -1,0 +1,47 @@
+# Publishes aggregate counts for the committed Acme scan to Neo4j after every push to
+# main, then asks Render to rebuild the demo site so its fleet page shows them.
+# Needs repository secrets NEO4J_URI, NEO4J_USERNAME and NEO4J_PASSWORD (and
+# optionally RENDER_DEPLOY_HOOK). Without them, every step is skipped.
+name: fleet
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      NEO4J_URI: ${{ secrets.NEO4J_URI }}
+      NEO4J_USERNAME: ${{ secrets.NEO4J_USERNAME }}
+      NEO4J_PASSWORD: ${{ secrets.NEO4J_PASSWORD }}
+      NEO4J_DATABASE: ${{ secrets.NEO4J_DATABASE }}
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+    steps:
+      - name: Check for Neo4j settings
+        if: env.NEO4J_URI == ''
+        run: echo "::notice::NEO4J_URI is not set; nothing to publish."
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.NEO4J_URI != ''
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        if: env.NEO4J_URI != ''
+      - if: env.NEO4J_URI != ''
+        run: uv sync --locked --extra fleet
+      - name: Publish the Acme scan summary
+        if: env.NEO4J_URI != ''
+        run: |
+          uv run foothold fleet init
+          uv run foothold fleet publish stores/acme.rl --project acme-demo --revision "${GITHUB_SHA::12}"
+      - name: Rebuild the demo site
+        if: env.NEO4J_URI != '' && env.RENDER_DEPLOY_HOOK != ''
+        run: curl -fsS -X POST "$RENDER_DEPLOY_HOOK" > /dev/null

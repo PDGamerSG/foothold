@@ -44,3 +44,61 @@ def test_rejects_a_database_without_a_scan(tmp_path, capsys):
     result = capsys.readouterr()
     assert not result.out
     assert "no Foothold scan" in result.err
+
+
+SNAPSHOTS = [
+    {
+        "project": "acme-demo",
+        "revision": "b2",
+        "reachable_findings": 10,
+        "unknown_findings": 0,
+        "findings_with_accepted_fixes": 10,
+        "passing_flows": 7,
+        "unknown_flows": 0,
+        "broken_flows": 0,
+        "published_at": "2026-12-06T10:00:00Z",
+    },
+    {
+        "project": "acme-demo",
+        "revision": "a1",
+        "reachable_findings": 6,
+        "unknown_findings": 1,
+        "findings_with_accepted_fixes": 4,
+        "passing_flows": 7,
+        "unknown_flows": 0,
+        "broken_flows": 1,
+        "published_at": "2026-12-05T10:00:00Z",
+    },
+    {"project": "<script>", "revision": "x", "published_at": "2026-12-04T00:00:00Z"},
+]
+
+
+def test_fleet_page_renders_offline_and_escapes(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("NEO4J_URI", raising=False)
+    src = tmp_path / "snapshots.json"
+    src.write_text(json.dumps(SNAPSHOTS))
+    out = tmp_path / "fleet.html"
+    assert main(["fleet", "page", "--from", str(src), "-o", str(out)]) == 0
+    html = out.read_text()
+    assert "<script>" not in html and "&lt;script&gt;" in html
+    assert html.index("<code>b2</code>") < html.index("<code>a1</code>")  # newest first
+    assert "<polyline" in html  # two revisions draw a trend
+    assert "2 published" in html
+
+
+def test_fleet_page_filters_by_project(tmp_path):
+    src = tmp_path / "snapshots.json"
+    src.write_text(json.dumps(SNAPSHOTS))
+    out = tmp_path / "fleet.html"
+    assert (
+        main(["fleet", "page", "--from", str(src), "--project", "acme-demo", "-o", str(out)]) == 0
+    )
+    assert "&lt;script&gt;" not in out.read_text()
+
+
+def test_fleet_page_without_snapshots_says_so(tmp_path):
+    src = tmp_path / "snapshots.json"
+    src.write_text("[]")
+    out = tmp_path / "fleet.html"
+    assert main(["fleet", "page", "--from", str(src), "-o", str(out)]) == 0
+    assert "No scan summaries have been published yet" in out.read_text()
