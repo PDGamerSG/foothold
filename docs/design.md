@@ -1,6 +1,6 @@
 # Foothold design
 
-Status: v1 design, 2026-12-01. Built for the Relate by Neo4j Hackathon 2026.
+Status: v1, as built. First written 2026-12-01, updated 2026-12-06. Built for the Relate by Neo4j Hackathon 2026.
 
 ## 1. The question Foothold answers
 
@@ -19,12 +19,12 @@ Each layer already has its own scanner. Secret scanners see laptops, workflow li
 |---|---|---|
 | Identities | `identities.yml`: declared developers and machines, the credentials they hold (kind and scope only) and which AWS profile or role each credential maps to | Declared, not discovered. No secret values are read or stored. |
 | CI | GitHub Actions workflow YAML in each repo | Triggers, job permissions, `uses:` refs, secrets, environments, OIDC role assumption through `aws-actions/configure-aws-credentials` |
-| Cloud | AWS `get-account-authorization-details` JSON, plus `resources.json` (resources that run as a role: Lambda, EC2, Glue, SageMaker, CloudFormation, CodeBuild, Step Functions, ECS; S3 buckets with tags) | One account. One policy input format. |
+| Cloud | AWS `get-account-authorization-details` JSON, plus `resources.json` (resources that run as a role: Lambda, EC2, Glue, SageMaker, CloudFormation, CodeBuild, Step Functions, ECS; S3 buckets with tags) | One account. IAM comes from the authorization-details JSON, or from `terraform show -json` through `foothold import terraform`. Resources can come from saved AWS CLI output through `foothold import aws`. |
 | Intent | `foothold.yml`: crown jewels, footholds (who counts as an attacker start) and intended flows | Intended flows are what must keep working after a fix |
 
 ### Out of scope (v1)
 
-Live credential discovery on laptops, Terraform input, SCPs, multi-account, GCP, Azure, Kubernetes, exploit execution, automatic PRs, hosted backend.
+Live credential discovery on laptops, live AWS API calls, SCPs, multi-account, GCP, Azure, Kubernetes, exploit execution, automatic PRs, hosted backend.
 
 ## 3. Verdicts are three-valued
 
@@ -182,11 +182,13 @@ foothold scan   <input-dir> [--out scan.rl]          build the graph
 foothold paths  <scan.rl> [--to <crown-jewel>]       list paths with verdicts
 foothold paths  <scan.rl> --sarif out.sarif          paths for GitHub code scanning
 foothold why    <scan.rl> <finding-id>               evidence for every hop
-foothold diff   <base.rl> <head.rl>                  paths opened or closed by a change
+foothold diff   <base> <head> [--fail-on-new]        paths opened or closed by a change (store or input folder)
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
+foothold fix    <input-dir> --all [--store scan.rl]  best tested fix for every path
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
+foothold import aws <file.json>... -o resources.json  resources from saved AWS CLI output
 ```
 
 ## 11. Evaluation

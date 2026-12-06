@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Rebuild the committed demo store from the Acme fixture: scan, then record the
+# tested fixes for every path. Run it after any change to the scanner, the rules
+# or the fixture; tests/test_committed_store.py fails when the store is stale.
+set -euo pipefail
+
+store="${1:-stores/acme.rl}"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+"${PYTHON:-python3}" -m foothold scan fixtures/acme --out "$tmp/acme.rl" > /dev/null
+"${PYTHON:-python3}" -m foothold fix fixtures/acme --all --store "$tmp/acme.rl" > /dev/null
+mkdir -p "$(dirname "$store")"
+mv "$tmp/acme.rl" "$store"
+echo "wrote $store"

@@ -51,7 +51,7 @@ $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 ...
 ```
 
-Status: under active development for the Relate by Neo4j Hackathon 2026. Design: [docs/design.md](docs/design.md).
+Built for the Relate by Neo4j Hackathon 2026. Design: [docs/design.md](docs/design.md).
 
 ## Quick start
 
@@ -383,6 +383,18 @@ Time conditions (`aws:CurrentTime`, `aws:EpochTime`, `aws:TokenIssueTime`) are e
 ```yaml
 as_of: "2026-12-01T00:00:00Z"
 ```
+
+## Development
+
+```bash
+uv sync --all-extras
+uv run ruff check .
+uv run pytest -q
+```
+
+`stores/acme.rl` is built from `fixtures/acme` by the current code. After changing the
+scanner, the rules or the fixture, rebuild it with `uv run scripts/refresh_store.sh`;
+a test fails while the committed store is stale.
 
 ## License
 
