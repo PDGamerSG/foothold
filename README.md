@@ -116,7 +116,7 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold paths <store> [--to text] [--json]` | List paths, one per foothold and crown jewel |
 | `foothold paths <store> --sarif out.sarif [--uri-base dir/]` | Write paths as SARIF 2.1.0 for GitHub code scanning |
 | `foothold why <store> <finding-id>` | Show every hop with its source evidence |
-| `foothold diff <base> <head> [--markdown] [--fail-on-new]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
+| `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> <finding-id> --agent` | Let Claude choose between the tested fixes and explain why (see below) |
