@@ -42,7 +42,7 @@ header { border-bottom: 1px solid var(--line); background: var(--panel); }
 .stat b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .stat span { color: var(--muted); font-size: 13px; }
 main.wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; padding-top: 24px; padding-bottom: 64px; }
-@media (max-width: 900px) { main.wrap { grid-template-columns: 1fr; } nav { position: static !important; max-height: none !important; } }
+@media (max-width: 900px) { main.wrap { grid-template-columns: minmax(0, 1fr); } nav { position: static !important; max-height: none !important; } }
 nav { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
 h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
 .list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -70,19 +70,19 @@ h1 { font-size: 22px; line-height: 1.3; margin: 0 0 8px; letter-spacing: -0.01em
 h3 { font-size: 16px; margin: 0 0 4px; }
 .sub { color: var(--muted); font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 ol.route { list-style: none; margin: 16px 0 0; padding: 0; }
-.node { display: grid; grid-template-columns: 20px 1fr; gap: 12px; align-items: start; }
+.node { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: start; }
 .node .pin { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--c); background: var(--panel); margin: 4px 0 0 3px; }
 .node .name { font-weight: 600; overflow-wrap: anywhere; }
 .node .kind { color: var(--muted); font-size: 12px; }
-.hop { display: grid; grid-template-columns: 20px 1fr; gap: 12px; }
+.hop { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; }
 .hop .rail { width: 2px; background: var(--line); margin-left: 9px; }
 .hop .body { padding: 8px 0 14px; }
-.hop .verb { font-size: 14px; }
+.hop .verb { font-size: 14px; overflow-wrap: anywhere; }
 .hop .verb b { font-weight: 600; }
-.hop .detail { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.hop .detail { color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
 .ev { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ev li { background: var(--soft); border-radius: 6px; padding: 6px 10px; font-size: 13px; display: grid; grid-template-columns: max-content 1fr; gap: 10px; }
-.ev .loc { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.ev .loc { font-family: var(--mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .ev .txt { overflow-wrap: anywhere; }
 pre.diff { background: var(--soft); border-radius: 8px; padding: 12px 0; overflow: auto; margin: 12px 0 0; line-height: 1.45; }
 pre.diff span { display: block; padding: 0 14px; white-space: pre; }
@@ -94,7 +94,7 @@ pre.diff .hunk { color: var(--muted); }
 .actions button:hover { border-color: var(--muted); }
 .actions button:active { transform: scale(0.97); }
 .claims { margin: 8px 0 0; padding-left: 20px; }
-.claims li { margin: 4px 0; }
+.claims li { margin: 4px 0; overflow-wrap: anywhere; }
 .cite { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; white-space: nowrap; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--line); padding: 6px 8px; }
@@ -128,6 +128,7 @@ tr:last-child td { border-bottom: 0; }
 .remediations > li:last-child { padding-bottom: 0; }
 .remediations h3 { overflow-wrap: anywhere; }
 .remediations a.chip { color: inherit; }
+@media (max-width: 600px) { .ev li { grid-template-columns: minmax(0, 1fr); gap: 2px; } .cite { white-space: normal; overflow-wrap: anywhere; } section.card { padding: 16px; } }
 </style>
 </head>
 <body>
@@ -270,8 +271,8 @@ function remediationQueue() {
       const fix = finding.fixes.find(f => f.candidate === item.candidate);
       return el("li", {},
         el("h3", {}, item.title),
-        el("div", { class: "sub" }, "Closes " + plural(item.closed.length, "finding"),
-          plural(item.lines_changed, "changed line"),
+        el("div", { class: "sub" }, el("span", {}, "Closes " + plural(item.closed.length, "finding")),
+          el("span", {}, plural(item.lines_changed, "changed line")),
           item.closed.map(id => el("a", { class: "chip", href: "#" + id }, id))),
         item.needs.length ? el("p", { class: "muted" }, "Before applying: ", item.needs.join("; ")) : null,
         patchActions(item.id, fix.diff));
@@ -392,7 +393,12 @@ function show() {
 
 header();
 filters();
-window.addEventListener("hashchange", () => { show(); window.scrollTo({ top: 0 }); });
+window.addEventListener("hashchange", () => {
+  show();
+  // In the one-column layout the detail sits below the path list, so bring it into view.
+  if (location.hash && window.matchMedia("(max-width: 900px)").matches) document.getElementById("detail").scrollIntoView();
+  else window.scrollTo({ top: 0 });
+});
 show();
 </script>
 </body>
