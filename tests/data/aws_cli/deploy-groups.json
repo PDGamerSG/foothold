@@ -1,0 +1,25 @@
+{
+  "deploymentGroupsInfo": [
+    {
+      "applicationName": "web",
+      "deploymentGroupName": "prod",
+      "deploymentConfigName": "CodeDeployDefault.AllAtOnce",
+      "ec2TagFilters": [{"Key": "Name", "Value": "web", "Type": "KEY_AND_VALUE"}],
+      "serviceRoleArn": "arn:aws:iam::111122223333:role/codedeploy-service",
+      "computePlatform": "Server"
+    },
+    {
+      "applicationName": "web",
+      "deploymentGroupName": "fleet",
+      "autoScalingGroups": [{"name": "web-asg", "hook": "CodeDeploy-managed-hook"}],
+      "serviceRoleArn": "arn:aws:iam::111122223333:role/codedeploy-service",
+      "computePlatform": "Server"
+    },
+    {
+      "applicationName": "fn",
+      "deploymentGroupName": "live",
+      "serviceRoleArn": "arn:aws:iam::111122223333:role/codedeploy-service",
+      "computePlatform": "Lambda"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "Service": {
+    "ServiceName": "api",
+    "ServiceId": "0123abcd",
+    "ServiceArn": "arn:aws:apprunner:us-east-1:111122223333:service/api/0123abcd",
+    "Status": "RUNNING",
+    "InstanceConfiguration": {
+      "Cpu": "1024",
+      "Memory": "2048",
+      "InstanceRoleArn": "arn:aws:iam::111122223333:role/apprunner-api"
+    }
+  }
+}

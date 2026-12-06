@@ -34,6 +34,8 @@ SUPPORTED_KEYS = frozenset(
         "token.actions.githubusercontent.com:sub",
         "token.actions.githubusercontent.com:aud",
         "iam:passedtoservice",
+        "cognito-identity.amazonaws.com:aud",
+        "cognito-identity.amazonaws.com:amr",
         "aws:currenttime",
         "aws:epochtime",
         "aws:tokenissuetime",

@@ -1,0 +1,6 @@
+{
+  "IdentityPoolId": "us-east-1:abcd-1234",
+  "IdentityPoolName": "app-users",
+  "AllowUnauthenticatedIdentities": true,
+  "AllowClassicFlow": false
+}

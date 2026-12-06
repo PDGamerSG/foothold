@@ -17,6 +17,14 @@ is recognised from its top-level keys, so they can be given in any order:
     aws s3api list-buckets                         > buckets.json
     aws secretsmanager list-secrets                > secrets.json
     aws resourcegroupstaggingapi get-resources     > tags.json
+    aws apprunner describe-service ...             > apprunner-*.json (one per service)
+    aws batch describe-job-definitions --status ACTIVE > jobdefs.json
+    aws batch describe-job-queues                  > queues.json
+    aws deploy batch-get-deployment-groups ...     > deploy-groups.json
+    aws bedrock-agentcore-control get-code-interpreter ... > interpreter-*.json
+    aws bedrock-agentcore-control get-agent-runtime ...    > runtime-*.json
+    aws bedrock-agentcore-control get-browser ...          > browser-*.json
+    aws cognito-identity describe-identity-pool ...        > pool-*.json
 
 Buckets and secrets become Resource nodes that crown jewels can name. Their tags come
 from list-secrets, or from get-resources for any ARN; S3 list-buckets has no tags.
@@ -24,6 +32,16 @@ from list-secrets, or from get-resources for any ARN; S3 list-buckets has no tag
 An ECS task runs as its task role: the override in describe-tasks, else the
 definition's taskRoleArn. A task whose definition is not in the input is left out
 with a note. enableExecuteCommand becomes exec_enabled.
+
+A CodeDeploy deployment group on EC2 runs code as the instance profile of each
+instance it targets. Its tag filters and Auto Scaling groups are matched against the
+instances from describe-instances (an Auto Scaling instance carries the tag
+aws:autoscaling:groupName), one item per instance profile. Without describe-instances
+output, groups are left out with a note.
+
+An AgentCore runtime with a custom JWT authorizer rejects IAM-signed calls, so its
+iam_inbound_auth is false; otherwise true. An identity pool's
+AllowUnauthenticatedIdentities becomes allow_unauthenticated.
 
 List commands that leave out the role (ec2 describe-launch-templates, sagemaker
 list-notebook-instances, stepfunctions list-state-machines, codebuild list-projects)
@@ -79,6 +97,7 @@ def _ec2(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
                     "arn": f"arn:aws:ec2:{region}:{owner}:instance/{inst['InstanceId']}",
                     "instance_profile": profile,
                     "instance_id": inst["InstanceId"],
+                    "tags": tags,
                 }
             )
     return "ec2_instances", out
@@ -209,6 +228,137 @@ def _secrets(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
     return "secrets", out
 
 
+def _apprunner(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    svc = doc.get("Service") or {}
+    role = (svc.get("InstanceConfiguration") or {}).get("InstanceRoleArn")
+    if not role:
+        return "apprunner_services", []  # no instance role: the code gets no credentials
+    return "apprunner_services", [
+        {"name": svc["ServiceName"], "arn": svc["ServiceArn"], "role": role}
+    ]
+
+
+def _apprunner_list(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    raise AwsCliError(
+        "this is `aws apprunner list-services`, which has no instance role; save "
+        "`aws apprunner describe-service --service-arn <arn>` for each service instead"
+    )
+
+
+def _job_role(jd: dict) -> str | None:
+    role = (jd.get("containerProperties") or {}).get("jobRoleArn")
+    if role:
+        return role
+    for task in (jd.get("ecsProperties") or {}).get("taskProperties") or []:
+        if task.get("taskRoleArn"):
+            return task["taskRoleArn"]
+    for node in (jd.get("nodeProperties") or {}).get("nodeRangeProperties") or []:
+        role = (node.get("container") or {}).get("jobRoleArn")
+        if role:
+            return role
+    return None
+
+
+def _job_definitions(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    out = []
+    for jd in doc.get("jobDefinitions") or []:
+        if jd.get("status", "ACTIVE") != "ACTIVE":
+            continue  # an inactive revision cannot be submitted
+        role = _job_role(jd)
+        if role and jd.get("jobDefinitionArn"):
+            name = f"{jd['jobDefinitionName']}:{jd.get('revision', '')}".rstrip(":")
+            out.append({"name": name, "arn": jd["jobDefinitionArn"], "role": role})
+    return "batch_job_definitions", out
+
+
+def _job_queues(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    return "batch_job_queues", [
+        {"name": q.get("jobQueueName") or q["jobQueueArn"], "arn": q["jobQueueArn"]}
+        for q in doc.get("jobQueues") or []
+        if q.get("jobQueueArn") and q.get("state", "ENABLED") == "ENABLED"
+    ]
+
+
+def _agentcore(key: str, arn_field: str, name_field: str, role_field: str):
+    def read(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+        role = doc.get(role_field)
+        if not role:
+            return key, []  # no execution role: nothing to act as
+        item = {"name": doc.get(name_field) or doc[arn_field], "arn": doc[arn_field], "role": role}
+        if key == "bedrock_agent_runtimes":
+            jwt = (doc.get("authorizerConfiguration") or {}).get("customJWTAuthorizer")
+            item["iam_inbound_auth"] = not jwt
+        return key, [item]
+
+    return read
+
+
+def _identity_pool(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    pool_id = doc["IdentityPoolId"]
+    region = pool_id.split(":", 1)[0] if ":" in pool_id else ctx["region"]
+    return "cognito_identity_pools", [
+        {
+            "name": doc.get("IdentityPoolName") or pool_id,
+            "arn": f"arn:aws:cognito-identity:{region}:{ctx['account']}:identitypool/{pool_id}",
+            "allow_unauthenticated": bool(doc.get("AllowUnauthenticatedIdentities")),
+        }
+    ]
+
+
+def _deployment_groups(doc: dict, ctx: dict) -> tuple[str, list[dict]]:
+    groups = doc.get("deploymentGroupsInfo")
+    if groups is None:
+        groups = [doc.get("deploymentGroupInfo") or {}]
+    prefix = f"arn:aws:codedeploy:{ctx['region']}:{ctx['account']}"
+    out = []
+    for g in groups:
+        if g.get("computePlatform", "Server") != "Server":
+            continue  # Lambda and ECS deployments do not run on instances
+        name = f"{g['applicationName']}/{g['deploymentGroupName']}"
+        out.append(
+            {
+                "name": name,
+                "arn": f"{prefix}:deploymentgroup:{name}",
+                "application": g["applicationName"],
+                "deployment_config": g.get("deploymentConfigName")
+                or "CodeDeployDefault.OneAtATime",
+                "_tag_sets": _tag_sets(g),
+                "_asgs": [a["name"] for a in g.get("autoScalingGroups") or [] if a.get("name")],
+            }
+        )
+    return "codedeploy_deployment_groups", out
+
+
+def _tag_sets(group: dict) -> list[list[dict]]:
+    """Tag filter sets: an instance must match one filter of every set."""
+    sets = (group.get("ec2TagSet") or {}).get("ec2TagSetList") or []
+    if group.get("ec2TagFilters"):
+        sets = [*sets, group["ec2TagFilters"]]
+    return [s for s in sets if s]
+
+
+def _filter_matches(f: dict, tags: dict[str, str]) -> bool:
+    kind = f.get("Type") or "KEY_AND_VALUE"
+    if kind == "KEY_ONLY":
+        return f.get("Key") in tags
+    if kind == "VALUE_ONLY":
+        return f.get("Value") in tags.values()
+    return tags.get(f.get("Key")) == f.get("Value")
+
+
+def _targets(group: dict, instances: list[dict]) -> list[dict]:
+    hits = []
+    for inst in instances:
+        tags = inst.get("tags") or {}
+        by_tag = bool(group["_tag_sets"]) and all(
+            any(_filter_matches(f, tags) for f in fset) for fset in group["_tag_sets"]
+        )
+        by_asg = tags.get("aws:autoscaling:groupName") in group["_asgs"]
+        if by_tag or by_asg:
+            hits.append(inst)
+    return hits
+
+
 # Top-level key that identifies each command's output, and its reader.
 READERS: list[tuple[str, str, Callable[[dict, dict], tuple[str, list[dict]]]]] = [
     ("Functions", "lambda list-functions", _lambda),
@@ -224,10 +374,38 @@ READERS: list[tuple[str, str, Callable[[dict, dict], tuple[str, list[dict]]]]] =
     ("SecretList", "secretsmanager list-secrets", _secrets),
     ("stateMachines", "stepfunctions list-state-machines", _state_machine),
     ("stateMachineArn", "stepfunctions describe-state-machine", _state_machine),
+    ("Service", "apprunner describe-service", _apprunner),
+    ("ServiceSummaryList", "apprunner list-services", _apprunner_list),
+    ("jobDefinitions", "batch describe-job-definitions", _job_definitions),
+    ("jobQueues", "batch describe-job-queues", _job_queues),
+    ("deploymentGroupsInfo", "deploy batch-get-deployment-groups", _deployment_groups),
+    ("deploymentGroupInfo", "deploy get-deployment-group", _deployment_groups),
+    (
+        "codeInterpreterArn",
+        "bedrock-agentcore-control get-code-interpreter",
+        _agentcore("bedrock_code_interpreters", "codeInterpreterArn", "name", "executionRoleArn"),
+    ),
+    (
+        "agentRuntimeArn",
+        "bedrock-agentcore-control get-agent-runtime",
+        _agentcore("bedrock_agent_runtimes", "agentRuntimeArn", "agentRuntimeName", "roleArn"),
+    ),
+    (
+        "browserArn",
+        "bedrock-agentcore-control get-browser",
+        _agentcore("bedrock_browsers", "browserArn", "name", "executionRoleArn"),
+    ),
+    ("IdentityPoolId", "cognito-identity describe-identity-pool", _identity_pool),
 ]
 
 
-LABELS = {"s3_buckets": "buckets", "secrets": "secrets"}
+LABELS = {
+    "s3_buckets": "buckets",
+    "secrets": "secrets",
+    "batch_job_queues": "enabled queues",
+    "cognito_identity_pools": "pools",
+    "codedeploy_deployment_groups": "EC2 deployment groups",
+}
 
 
 def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1") -> Collected:
@@ -282,8 +460,10 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
     if out.ssm_online is not None:
         for inst in out.inventory.get("ec2_instances", []):
             inst["ssm_managed"] = inst["instance_id"] in out.ssm_online
+    _deploy_targets(out)
     for inst in out.inventory.get("ec2_instances", []):
         inst.pop("instance_id", None)
+        inst.pop("tags", None)
     if ecs_tasks:
         out.inventory.setdefault("ecs_tasks", []).extend(_ecs(ecs_tasks, definitions, out.notes))
     # Tags from get-resources apply to listed buckets and secrets. get-resources lists
@@ -293,6 +473,27 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
             if tagged.get(item["arn"]):
                 item["tags"] = {**item.get("tags", {}), **tagged[item["arn"]]}
     return out
+
+
+def _deploy_targets(out: Collected) -> None:
+    """Give each deployment group the instance profiles of the instances it targets."""
+    groups = out.inventory.pop("codedeploy_deployment_groups", None)
+    if groups is None:
+        return
+    if "ec2_instances" not in out.inventory:
+        out.notes.append(
+            f"{len(groups)} CodeDeploy deployment groups left out: their instances are not "
+            "known, so codedeploy-001 stays not checked; add `aws ec2 describe-instances` output"
+        )
+        return
+    items = []
+    for g in groups:
+        profiles = sorted(
+            {i["instance_profile"] for i in _targets(g, out.inventory["ec2_instances"])}
+        )
+        base = {k: v for k, v in g.items() if not k.startswith("_")}
+        items.extend({**base, "instance_profile": p} for p in profiles)
+    out.inventory["codedeploy_deployment_groups"] = items
 
 
 def _ecs(tasks: list[dict], definitions: dict[str, str | None], notes: list[str]) -> list[dict]:

@@ -1,0 +1,41 @@
+{
+  "jobDefinitions": [
+    {
+      "jobDefinitionName": "etl",
+      "jobDefinitionArn": "arn:aws:batch:us-east-1:111122223333:job-definition/etl:3",
+      "revision": 3,
+      "status": "ACTIVE",
+      "type": "container",
+      "containerProperties": {
+        "image": "etl:latest",
+        "jobRoleArn": "arn:aws:iam::111122223333:role/batch-etl"
+      }
+    },
+    {
+      "jobDefinitionName": "etl",
+      "jobDefinitionArn": "arn:aws:batch:us-east-1:111122223333:job-definition/etl:2",
+      "revision": 2,
+      "status": "INACTIVE",
+      "type": "container",
+      "containerProperties": {"jobRoleArn": "arn:aws:iam::111122223333:role/batch-old"}
+    },
+    {
+      "jobDefinitionName": "report",
+      "jobDefinitionArn": "arn:aws:batch:us-east-1:111122223333:job-definition/report:1",
+      "revision": 1,
+      "status": "ACTIVE",
+      "type": "container",
+      "ecsProperties": {
+        "taskProperties": [{"taskRoleArn": "arn:aws:iam::111122223333:role/batch-report"}]
+      }
+    },
+    {
+      "jobDefinitionName": "noop",
+      "jobDefinitionArn": "arn:aws:batch:us-east-1:111122223333:job-definition/noop:1",
+      "revision": 1,
+      "status": "ACTIVE",
+      "type": "container",
+      "containerProperties": {"image": "busybox"}
+    }
+  ]
+}

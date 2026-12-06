@@ -1,0 +1,18 @@
+{
+  "jobQueues": [
+    {
+      "jobQueueName": "main",
+      "jobQueueArn": "arn:aws:batch:us-east-1:111122223333:job-queue/main",
+      "state": "ENABLED",
+      "status": "VALID",
+      "priority": 1
+    },
+    {
+      "jobQueueName": "old",
+      "jobQueueArn": "arn:aws:batch:us-east-1:111122223333:job-queue/old",
+      "state": "DISABLED",
+      "status": "VALID",
+      "priority": 1
+    }
+  ]
+}

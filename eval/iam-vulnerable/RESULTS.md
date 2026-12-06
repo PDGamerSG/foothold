@@ -49,10 +49,10 @@
 
 Techniques Foothold reported as not checked:
 
-- technique apprunner-002 not checked: no resource inventory for 'apprunner'
-- technique batch-002 not checked: no resource inventory for 'batch'
-- technique bedrock-002 not checked: no resource inventory for 'bedrock'
-- technique bedrock-004 not checked: no resource inventory for 'bedrock'
-- technique bedrock-007 not checked: no resource inventory for 'bedrock'
-- technique codedeploy-001 not checked: no resource inventory for 'codedeploy'
-- technique cognitoidentity-001 not checked: no service principal mapping for 'cognitoidentity'
+- technique apprunner-002 not checked: needs 'apprunner_services' in aws/resources.json
+- technique batch-002 not checked: needs 'batch_job_definitions' in aws/resources.json
+- technique bedrock-002 not checked: needs 'bedrock_code_interpreters' in aws/resources.json
+- technique bedrock-004 not checked: needs 'bedrock_agent_runtimes' in aws/resources.json
+- technique bedrock-007 not checked: needs 'bedrock_browsers' in aws/resources.json
+- technique codedeploy-001 not checked: needs 'codedeploy_deployment_groups' in aws/resources.json
+- technique cognitoidentity-001 not checked: needs 'cognito_identity_pools' in aws/resources.json

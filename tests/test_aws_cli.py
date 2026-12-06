@@ -221,3 +221,68 @@ def test_imported_tasks_give_the_ecs_exec_escalation(tmp_path):
     }
     # ECS Exec is on for the api task and off for the batch task.
     assert edges == {("api-task", "reachable")}
+
+
+def test_apprunner_batch_agentcore_and_identity_pools():
+    names = (
+        "apprunner-api.json",
+        "jobdefs.json",
+        "queues.json",
+        "interpreter.json",
+        "runtime.json",
+        "browser.json",
+        "pool.json",
+    )
+    out = collect(files(*names), ACCT)
+    inv = out.inventory
+    assert inv["apprunner_services"] == [
+        {
+            "name": "api",
+            "arn": f"arn:aws:apprunner:us-east-1:{ACCT}:service/api/0123abcd",
+            "role": f"arn:aws:iam::{ACCT}:role/apprunner-api",
+        }
+    ]
+    # Inactive revisions and definitions without a role are left out.
+    assert {(j["name"], j["role"].rsplit("/", 1)[-1]) for j in inv["batch_job_definitions"]} == {
+        ("etl:3", "batch-etl"),
+        ("report:1", "batch-report"),
+    }
+    assert [q["name"] for q in inv["batch_job_queues"]] == ["main"]
+    assert inv["bedrock_code_interpreters"][0]["role"].endswith("/agentcore-ci")
+    assert inv["bedrock_browsers"][0]["name"] == "scraper"
+    # A runtime behind a JWT authorizer rejects IAM-signed calls.
+    assert inv["bedrock_agent_runtimes"][0]["iam_inbound_auth"] is False
+    assert inv["cognito_identity_pools"] == [
+        {
+            "name": "app-users",
+            "arn": f"arn:aws:cognito-identity:us-east-1:{ACCT}:identitypool/us-east-1:abcd-1234",
+            "allow_unauthenticated": True,
+        }
+    ]
+
+
+def test_apprunner_list_is_rejected_with_the_command_to_run():
+    with pytest.raises(AwsCliError, match="describe-service"):
+        collect([("svc.json", {"ServiceSummaryList": []})], ACCT)
+
+
+def test_deployment_groups_run_as_the_instances_they_target():
+    out = collect(files("deploy-groups.json", "instances.json", "asg-instances.json"), ACCT)
+    groups = {
+        (g["name"], g["instance_profile"]) for g in out.inventory["codedeploy_deployment_groups"]
+    }
+    assert groups == {
+        ("web/prod", f"arn:aws:iam::{ACCT}:instance-profile/web-profile"),
+        ("web/fleet", f"arn:aws:iam::{ACCT}:instance-profile/fleet-profile"),
+    }
+    prod = next(g for g in out.inventory["codedeploy_deployment_groups"] if g["name"] == "web/prod")
+    assert prod["deployment_config"] == "CodeDeployDefault.AllAtOnce"
+    assert prod["arn"] == f"arn:aws:codedeploy:us-east-1:{ACCT}:deploymentgroup:web/prod"
+    # Matching tags are only used to find targets; they are not written out.
+    assert all("tags" not in i for i in out.inventory["ec2_instances"])
+
+
+def test_deployment_groups_without_instances_are_a_note():
+    out = collect(files("deploy-groups.json"), ACCT)
+    assert "codedeploy_deployment_groups" not in out.inventory
+    assert any("describe-instances" in n for n in out.notes)

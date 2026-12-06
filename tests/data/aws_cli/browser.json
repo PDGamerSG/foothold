@@ -1,0 +1,7 @@
+{
+  "browserId": "br-1",
+  "browserArn": "arn:aws:bedrock-agentcore:us-east-1:111122223333:browser-custom/br-1",
+  "name": "scraper",
+  "executionRoleArn": "arn:aws:iam::111122223333:role/agentcore-browser",
+  "status": "READY"
+}

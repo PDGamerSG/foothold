@@ -1,0 +1,10 @@
+{
+  "agentRuntimeArn": "arn:aws:bedrock-agentcore:us-east-1:111122223333:runtime/support-1",
+  "agentRuntimeName": "support",
+  "agentRuntimeId": "support-1",
+  "roleArn": "arn:aws:iam::111122223333:role/agentcore-runtime",
+  "status": "READY",
+  "authorizerConfiguration": {
+    "customJWTAuthorizer": {"discoveryUrl": "https://idp.example.com/.well-known/openid-configuration"}
+  }
+}
