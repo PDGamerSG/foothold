@@ -1,11 +1,10 @@
 import json
 import shutil
 
-from conftest import ROOT
-
 from foothold.cli import main
 from foothold.diff import diff_findings, to_markdown
 from foothold.scan import run_scan
+from foothold.store import open_store, query
 
 OUTSIDER = {"F-5b7793", "F-b45797"}
 SAM = {"F-04cdb9", "F-f92f3c"}
@@ -101,8 +100,13 @@ def test_missing_identities_are_reported_and_can_block_merge(acme, tmp_path, cap
     assert "Scan scope lost" in report and "Declared identities (identities.yml)" in report
 
 
-def test_legacy_store_cannot_pass_required_scope_check(acme, capsys):
-    args = ["diff", str(ROOT / "stores" / "acme.rl"), str(acme), "--markdown"]
+def test_legacy_store_cannot_pass_required_scope_check(acme, tmp_path, capsys):
+    # A store written before scans recorded their scope has no Scan.scope.
+    legacy = tmp_path / "legacy.rl"
+    run_scan(acme, legacy)
+    with open_store(legacy) as db:
+        query(db, "MATCH (s:Scan {key: 'scan'}) REMOVE s.scope")
+    args = ["diff", str(legacy), str(acme), "--markdown"]
     assert main(args) == 0
     assert "Scan scope cannot be compared" in capsys.readouterr().out
     assert main([*args, "--fail-on-scope-loss"]) == 1

@@ -13,15 +13,16 @@ from foothold.store import open_store, query
 STORE = Path(__file__).resolve().parents[1] / "stores" / "acme.rl"
 
 
-def _findings(path):
+def _snapshot(path):
     with open_store(path, readonly=True) as db:
-        return [asdict(f) for f in load_findings(db)]
+        scope = query(db, "MATCH (s:Scan {key: 'scan'}) RETURN s.scope AS scope")
+        return [asdict(f) for f in load_findings(db)], scope[0]["scope"] if scope else None
 
 
 def test_committed_store_matches_a_fresh_scan(acme, tmp_path):
     fresh = tmp_path / "acme.rl"
     run_scan(acme, fresh)
-    assert _findings(STORE) == _findings(fresh), (
+    assert _snapshot(STORE) == _snapshot(fresh), (
         "stores/acme.rl is stale: run `uv run scripts/refresh_store.sh`"
     )
 
