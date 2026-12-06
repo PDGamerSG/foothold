@@ -410,6 +410,8 @@ def cmd_fleet(args: argparse.Namespace) -> int:
             fleet.initialize()
             console.print("Foothold fleet constraints are ready.")
             return 0
+        if args.fleet_command == "page":
+            return _fleet_page(args, fleet)
         if args.fleet_command == "list":
             output = fleet.list_snapshots(args.project)
         else:
@@ -424,6 +426,30 @@ def cmd_fleet(args: argparse.Namespace) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     print(json.dumps(output, indent=2))
+    return 0
+
+
+def _fleet_page(args: argparse.Namespace, fleet) -> int:
+    import json
+    from datetime import UTC, datetime
+
+    from foothold.fleet_page import render
+
+    if args.source:
+        try:
+            snapshots = json.loads(Path(args.source).read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"Cannot read {args.source}: {exc}", file=sys.stderr)
+            return 2
+        if args.project:
+            snapshots = [s for s in snapshots if s.get("project") == args.project]
+    else:
+        snapshots = fleet.list_snapshots(args.project)
+    stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(snapshots, generated_at=stamp))
+    console.print(f"Wrote {out} ({len(snapshots)} snapshots)")
     return 0
 
 
@@ -627,6 +653,14 @@ def build_parser() -> argparse.ArgumentParser:
     publish.add_argument("--dry-run", action="store_true", help="print the payload offline")
     listing = fleet_sub.add_parser("list", help="show up to 50 published scan summaries")
     listing.add_argument("--project", help="only show summaries for this project alias")
+    page = fleet_sub.add_parser("page", help="write published summaries as a static HTML page")
+    page.add_argument("--project", help="only show summaries for this project alias")
+    page.add_argument(
+        "--from",
+        dest="source",
+        help="read snapshots from a `fleet list` JSON file instead of Neo4j",
+    )
+    page.add_argument("-o", "--out", default="fleet.html", help="HTML file to write")
     fleet.set_defaults(func=cmd_fleet)
 
     serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")

@@ -1,11 +1,20 @@
 # Render Blueprint for the public demo: a static site with the viewer page for the
 # committed Acme scan (stores/acme.rl). It holds only the fictional Acme fixture.
+# With the NEO4J_* variables set (read-only credentials are enough), the build also
+# writes fleet.html from the summaries .github/workflows/fleet.yml publishes.
 services:
   - type: web
     name: foothold-demo
     runtime: static
-    buildCommand: python3 -m pip install . && scripts/build_site.sh site
+    buildCommand: python3 -m pip install '.[fleet]' && scripts/build_site.sh site
     staticPublishPath: site
+    envVars:
+      - key: NEO4J_URI
+        sync: false
+      - key: NEO4J_USERNAME
+        sync: false
+      - key: NEO4J_PASSWORD
+        sync: false
     buildFilter:
       paths:
         - src/**
