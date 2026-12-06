@@ -89,13 +89,26 @@ grants more.
 
 ## 2. Joined graph against separate layers
 
-There is no held-out set of cross-layer cases, so this is measured on the Acme
-fixture, which was written during development. All 10 Acme paths cross three or four
-layers (identity, CI, cloud, data); 6 of them pass through a GitHub Actions job. A
-check that sees one layer at a time cannot report any of them as a path from a
-foothold to a crown jewel, because no single layer holds both ends. Each layer's own
-check would still flag pieces (an unpinned action, a broad `iam:PassRole`), without
-the chain that makes them matter.
+The input-layer comparison runs Foothold four times on copies of the fictional Acme
+fixture. Each reduced scan withholds one input layer and holds the rest of the fixture
+fixed. The runner matches findings by their stable foothold and crown-jewel ID.
+
+```bash
+uv run --locked python scripts/run_cross_layer_eval.py
+```
+
+| Acme scan | Reachable | Unknown | Full-input findings retained |
+|---|---:|---:|---:|
+| All inputs | 10 | 0 | 10 of 10 |
+| Without declared identities | 4 | 0 | 4 of 10 |
+| Without workflow inputs | 4 | 0 | 4 of 10 |
+| Without IAM authorization and inventory | 0 | 0 | 0 of 10 |
+
+All ten full-input findings crossed three or four layers, and six passed through a
+GitHub Actions job. The differences measure Foothold's dependence on each input
+in this development fixture. The reduced scans still had access to the remaining
+inputs. The experiment gives no cross-layer recall estimate for real organizations
+or comparison against another tool's ability to flag individual problems.
 
 ## 3. Fixes
 
