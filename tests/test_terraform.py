@@ -149,3 +149,84 @@ def test_import_command_overlays_an_input_folder(acme, tmp_path):
     assert {f["name"] for f in functions} >= {"worker", "prod-api"}
     # The overlaid folder still scans, and the diff command can compare it.
     assert main(["diff", str(acme), str(after)]) == 0
+
+
+def test_apprunner_batch_agentcore_and_identity_pools():
+    role = {
+        "address": "aws_iam_role.svc",
+        "mode": "managed",
+        "type": "aws_iam_role",
+        "name": "svc",
+        "values": {"name": "svc", "assume_role_policy": json.dumps({"Statement": []})},
+    }
+
+    def res(rtype, name, values):
+        return {
+            "address": f"{rtype}.{name}",
+            "mode": "managed",
+            "type": rtype,
+            "name": name,
+            "values": values,
+        }
+
+    svc_ref = {"references": ["aws_iam_role.svc.arn", "aws_iam_role.svc"]}
+    plan = {
+        "planned_values": {
+            "root_module": {
+                "resources": [
+                    role,
+                    res("aws_apprunner_service", "api", {"service_name": "api"}),
+                    res(
+                        "aws_batch_job_definition",
+                        "etl",
+                        {
+                            "name": "etl",
+                            "container_properties": json.dumps(
+                                {"jobRoleArn": arn("role", "batch-etl")}
+                            ),
+                        },
+                    ),
+                    res("aws_batch_job_queue", "main", {"name": "main", "state": "ENABLED"}),
+                    res("aws_batch_job_queue", "off", {"name": "off", "state": "DISABLED"}),
+                    res(
+                        "aws_bedrockagentcore_agent_runtime",
+                        "support",
+                        {"agent_runtime_name": "support", "role_arn": arn("role", "agent")},
+                    ),
+                    res(
+                        "aws_bedrockagentcore_browser",
+                        "nobody",
+                        {"name": "nobody"},  # no execution role: left out
+                    ),
+                    res(
+                        "aws_cognito_identity_pool",
+                        "users",
+                        {"identity_pool_name": "users", "allow_unauthenticated_identities": True},
+                    ),
+                ]
+            }
+        },
+        "configuration": {
+            "root_module": {
+                "resources": [
+                    {
+                        "address": "aws_apprunner_service.api",
+                        "expressions": {"instance_configuration": [{"instance_role_arn": svc_ref}]},
+                    }
+                ]
+            }
+        },
+    }
+    inv = convert(plan, ACCT).inventory
+    [api] = inv["apprunner_services"]
+    assert api["role"] == arn("role", "svc")
+    assert api["arn"].startswith(f"arn:aws:apprunner:us-east-1:{ACCT}:service/api/pending-")
+    assert [j["role"] for j in inv["batch_job_definitions"]] == [arn("role", "batch-etl")]
+    assert [q["arn"] for q in inv["batch_job_queues"]] == [
+        f"arn:aws:batch:us-east-1:{ACCT}:job-queue/main"
+    ]
+    [runtime] = inv["bedrock_agent_runtimes"]
+    assert runtime["iam_inbound_auth"] is True and runtime["role"] == arn("role", "agent")
+    assert "bedrock_browsers" not in inv
+    [pool] = inv["cognito_identity_pools"]
+    assert pool["allow_unauthenticated"] is True

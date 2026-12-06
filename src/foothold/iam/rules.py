@@ -15,7 +15,7 @@ from functools import cache
 from importlib import resources
 
 from foothold.iam.account import Account, IamPrincipal
-from foothold.iam.inventory import CONDITIONS, Inventory, kind_for
+from foothold.iam.inventory import CONDITIONS, Inventory, Item, kind_for
 from foothold.iam.policy import (
     ANY_RESOURCE,
     Decision,
@@ -49,6 +49,8 @@ SERVICE_PRINCIPALS: dict[str, str] = {
     "braket": "braket.amazonaws.com",
     "omics": "omics.amazonaws.com",
 }
+
+COGNITO = "cognito-identity.amazonaws.com"
 
 USER_ACTIONS = {
     "iam:createaccesskey",
@@ -365,6 +367,8 @@ class Analyzer:
         )
 
     def _new_passrole(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        if t.prefix == "cognitoidentity":
+            return self._identity_pool(p, t)
         service = SERVICE_PRINCIPALS.get(t.prefix)
         if service is None:
             raise _Unsupported(f"no service principal mapping for '{t.prefix}'")
@@ -404,22 +408,100 @@ class Analyzer:
             fact = item.facts.get(condition[0]) if condition else True
             if fact is False:
                 continue
-            verdicts: list[Verdict] = []
-            ev: list[Evidence] = []
-            for action in t.required:
-                d = self.allowed(p, action, item.arn)
-                if d.verdict == "unreachable":
-                    break
-                verdicts.append(d.verdict)
-                ev.extend(d.evidence())
-            else:
-                detail = f"{', '.join(t.required)} on {kind.noun} {item.name}, which runs as "
-                detail += self.account.principals[item.role].name
+            found = self._on_item(p, t, item)
+            if found is None:
+                continue
+            verdicts, ev, missing = found
+            detail = f"{', '.join(t.required)} on {kind.noun} {item.name}, which runs as "
+            detail += self.account.principals[item.role].name
+            for what in missing:
+                verdicts.append("unknown")
+                detail += f"; {what}"
+            if fact is None:
+                verdicts.append("unknown")
+                detail += f"; not known whether {condition[1]}"
+            verdict = combine_verdicts(*verdicts)
+            out.append(Escalation(p.arn, item.role, t, verdict, ev + item.evidence, detail))
+        return out
+
+    def _on_item(
+        self, p: IamPrincipal, t: Technique, item: Item
+    ) -> tuple[list[Verdict], list[Evidence], list[str]] | None:
+        """Is every required action allowed on the resources it needs for this item?
+
+        None when one is not. Otherwise the verdicts, their evidence, and a note for
+        each resource group that was not collected.
+        """
+        verdicts: list[Verdict] = []
+        ev: list[Evidence] = []
+        missing: list[str] = []
+        for action in t.required:
+            for group in item.groups(action):
+                if group is None:
+                    missing.append(f"{action} also needs a resource not in aws/resources.json")
+                    continue
+                best: Decision | None = None
+                for resource in group:
+                    d = self.allowed(p, action, resource)
+                    if best is None or _rank(d.verdict) < _rank(best.verdict):
+                        best = d
+                    if d.verdict == "reachable":
+                        break
+                if best is None or best.verdict == "unreachable":
+                    return None
+                verdicts.append(best.verdict)
+                ev.extend(best.evidence())
+        return verdicts, ev, missing
+
+    def _identity_pool(self, p: IamPrincipal, t: Technique) -> list[Escalation]:
+        """Bind a role to an identity pool, then get its credentials without signing in.
+
+        The role must trust cognito-identity.amazonaws.com for web identities from
+        that pool's unauthenticated identities.
+        """
+        kind = kind_for(t.id)
+        if kind is None or not self.inventory.has(kind):
+            raise _Unsupported("needs 'cognito_identity_pools' in aws/resources.json")
+        condition = CONDITIONS[t.id]
+        out = []
+        for pool in self.inventory.of(kind):
+            fact = pool.facts.get(condition[0])
+            if fact is False:
+                continue
+            setd = self.allowed(p, "cognito-identity:SetIdentityPoolRoles", pool.arn)
+            if setd.verdict == "unreachable":
+                continue
+            pool_id = pool.arn.rsplit("/", 1)[-1]
+            claims = {
+                "cognito-identity.amazonaws.com:aud": pool_id,
+                "cognito-identity.amazonaws.com:amr": "unauthenticated",
+                **self.time_context,
+            }
+            for role in self.account.by_type("role"):
+                if role.arn == p.arn:
+                    continue
+                td = trust_allows(
+                    role,
+                    kind="Federated",
+                    value=COGNITO,
+                    account_id=self.account.account_id,
+                    context=claims,
+                )
+                if td.verdict == "unreachable":
+                    continue
+                passd = self.allowed(p, "iam:PassRole", role.arn, {"iam:PassedToService": COGNITO})
+                if passd.verdict == "unreachable":
+                    continue
+                verdicts = [setd.verdict, td.verdict, passd.verdict]
+                detail = (
+                    f"pass {role.name} to identity pool {pool.name} as its unauthenticated "
+                    "role, then get credentials without signing in"
+                )
                 if fact is None:
                     verdicts.append("unknown")
                     detail += f"; not known whether {condition[1]}"
-                verdict = combine_verdicts(*verdicts)
-                out.append(Escalation(p.arn, item.role, t, verdict, ev + item.evidence, detail))
+                ev = passd.evidence() + setd.evidence() + td.decision.evidence() + pool.evidence
+                out.append(Escalation(p.arn, role.arn, t, combine_verdicts(*verdicts), ev, detail))
         return out
 
     def _policy_version(self, p: IamPrincipal, t: Technique) -> list[Escalation]:

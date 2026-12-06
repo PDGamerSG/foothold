@@ -6,6 +6,22 @@
       "role": "arn:aws:iam::111122223333:role/prod-api-exec"
     }
   ],
+  "ec2_instances": [],
+  "ec2_launch_templates": [],
+  "glue_dev_endpoints": [],
+  "sagemaker_notebooks": [],
+  "cloudformation_stacks": [],
+  "codebuild_projects": [],
+  "state_machines": [],
+  "ecs_tasks": [],
+  "apprunner_services": [],
+  "batch_job_definitions": [],
+  "batch_job_queues": [],
+  "codedeploy_deployment_groups": [],
+  "bedrock_code_interpreters": [],
+  "bedrock_agent_runtimes": [],
+  "bedrock_browsers": [],
+  "cognito_identity_pools": [],
   "s3_buckets": [
     {"arn": "arn:aws:s3:::acme-prod-customer-data", "tags": {"data-class": "restricted"}},
     {"arn": "arn:aws:s3:::acme-web-previews", "tags": {"data-class": "public"}}

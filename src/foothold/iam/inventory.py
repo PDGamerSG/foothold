@@ -11,6 +11,11 @@ are reported as not checked. An empty list means "collected, and there are none"
 Some techniques also depend on a fact IAM cannot show, such as whether the SSM agent
 is registered on an instance. CONDITIONS names those facts. An item that says the
 fact is false is skipped; an item that does not say gives an unknown verdict.
+
+Most techniques need each required action on the item itself. A few act on more than
+one resource: a Batch job is submitted to a job queue as well as a job definition, and
+a CodeDeploy deployment names an application and a deployment configuration as well
+as the deployment group. Item.resources lists those, action by action.
 """
 
 from __future__ import annotations
@@ -42,10 +47,27 @@ KINDS: tuple[Kind, ...] = (
     Kind("codebuild_projects", "codebuild", "project", ("codebuild",)),
     Kind("state_machines", "states", "state machine", ("stepfunctions",)),
     Kind("ecs_tasks", "ecs", "task", ("ecs",)),
+    Kind("apprunner_services", "apprunner", "App Runner service", ("apprunner",)),
+    Kind("batch_job_definitions", "batch", "job definition", ("batch",)),
+    Kind("codedeploy_deployment_groups", "codedeploy", "deployment group", ("codedeploy",)),
+    Kind("bedrock_code_interpreters", "bedrock-agentcore", "code interpreter", ()),
+    Kind("bedrock_agent_runtimes", "bedrock-agentcore", "agent runtime", ()),
+    Kind("bedrock_browsers", "bedrock-agentcore", "browser", ()),
+    Kind("cognito_identity_pools", "cognito-identity", "identity pool", ("cognitoidentity",)),
 )
 
 # Techniques whose resource is not the default one for their prefix.
-TECHNIQUE_KIND = {"ec2-005": "ec2_launch_templates"}
+TECHNIQUE_KIND = {
+    "ec2-005": "ec2_launch_templates",
+    "bedrock-002": "bedrock_code_interpreters",
+    "bedrock-004": "bedrock_agent_runtimes",
+    "bedrock-007": "bedrock_browsers",
+}
+
+# Lists in resources.json that other kinds refer to, rather than kinds of their own.
+BATCH_QUEUES = "batch_job_queues"
+# CodeDeploy uses this configuration when a deployment group names none.
+DEFAULT_DEPLOYMENT_CONFIG = "CodeDeployDefault.OneAtATime"
 
 # Technique ID -> (item field, what it means). See the module docstring.
 CONDITIONS: dict[str, tuple[str, str]] = {
@@ -53,6 +75,11 @@ CONDITIONS: dict[str, tuple[str, str]] = {
     "ssm-002": ("ssm_managed", "the SSM agent on the instance is registered"),
     "ec2instanceconnect-003": ("ssh_open", "the attacker can reach the instance over SSH"),
     "ecs-006": ("exec_enabled", "ECS Exec is enabled on the task"),
+    "bedrock-004": ("iam_inbound_auth", "the runtime accepts IAM-signed calls"),
+    "cognitoidentity-001": (
+        "allow_unauthenticated",
+        "the identity pool allows unauthenticated identities",
+    ),
 }
 
 _BY_KEY = {k.key: k for k in KINDS}
@@ -74,6 +101,13 @@ class Item:
     role: str | None  # role ARN the resource runs as
     facts: dict
     evidence: list[Evidence]
+    # action (lower case) -> groups of resource ARNs; the action must be allowed on
+    # one resource of every group. None for a group means it was not collected.
+    # Actions not listed act on the item's own ARN.
+    resources: dict[str, list[list[str] | None]] = field(default_factory=dict)
+
+    def groups(self, action: str) -> list[list[str] | None]:
+        return self.resources.get(action.lower(), [[self.arn]])
 
 
 @dataclass
@@ -130,6 +164,33 @@ def load_inventory(path: Path, root: Path, account: Account | None = None) -> In
             role, ev = _role(raw, kind, ptr, doc, account, inv.notes)
             facts = {k: v for k, v in raw.items() if isinstance(v, bool)}
             name = raw.get("name") or raw["arn"].rsplit(":", 1)[-1].rsplit("/", 1)[-1]
-            items.append(Item(kind, raw["arn"], name, role, facts, ev))
+            if not ev:
+                ev = [Evidence(doc.path, ptr, f"{kind.noun} {name}", doc.line(ptr))]
+            resources = _resources(kind, raw, data)
+            items.append(Item(kind, raw["arn"], name, role, facts, ev, resources))
         inv.items[kind.key] = items
     return inv
+
+
+def _region_account(arn: str) -> tuple[str, str]:
+    parts = arn.split(":")
+    return (parts[3], parts[4]) if len(parts) > 4 else ("", "")
+
+
+def _resources(kind: Kind, raw: dict, data: dict) -> dict[str, list[list[str] | None]]:
+    """The other resources an item's techniques act on (see the module docstring)."""
+    if kind.key == "batch_job_definitions":
+        queues = data.get(BATCH_QUEUES)
+        arns = None if queues is None else [q["arn"] for q in queues or [] if q.get("arn")]
+        return {"batch:submitjob": [[raw["arn"]], arns]}
+    if kind.key == "codedeploy_deployment_groups":
+        region, account = _region_account(raw["arn"])
+        app = raw.get("application") or raw["arn"].split(":deploymentgroup:", 1)[-1]
+        app = app.split("/", 1)[0]
+        config = raw.get("deployment_config") or DEFAULT_DEPLOYMENT_CONFIG
+        prefix = f"arn:aws:codedeploy:{region}:{account}"
+        return {
+            "codedeploy:registerapplicationrevision": [[f"{prefix}:application:{app}"]],
+            "codedeploy:getdeploymentconfig": [[f"{prefix}:deploymentconfig:{config}"]],
+        }
+    return {}

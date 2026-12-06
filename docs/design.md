@@ -19,7 +19,7 @@ Each layer already has its own scanner. Secret scanners see laptops, workflow li
 |---|---|---|
 | Identities | `identities.yml`: declared developers and machines, the credentials they hold (kind and scope only) and which AWS profile or role each credential maps to | Declared, not discovered. No secret values are read or stored. |
 | CI | GitHub Actions workflow YAML in each repo | Triggers, job permissions, `uses:` refs, secrets, environments, OIDC role assumption through `aws-actions/configure-aws-credentials` |
-| Cloud | AWS `get-account-authorization-details` JSON, plus `resources.json` (resources that run as a role: Lambda, EC2, Glue, SageMaker, CloudFormation, CodeBuild, Step Functions, ECS; S3 buckets with tags) | One account. IAM comes from the authorization-details JSON, or from `terraform show -json` through `foothold import terraform`. Resources can come from saved AWS CLI output through `foothold import aws`. |
+| Cloud | AWS `get-account-authorization-details` JSON, plus `resources.json` (resources that run as a role: Lambda, EC2, Glue, SageMaker, CloudFormation, CodeBuild, Step Functions, ECS, App Runner, Batch, CodeDeploy, Bedrock AgentCore; Cognito identity pools; S3 buckets with tags) | One account. IAM comes from the authorization-details JSON, or from `terraform show -json` through `foothold import terraform`. Resources can come from saved AWS CLI output through `foothold import aws`. |
 | Intent | `foothold.yml`: crown jewels, footholds (who counts as an attacker start) and intended flows | Intended flows are what must keep working after a fix |
 
 ### Out of scope (v1)
@@ -103,9 +103,9 @@ Rules are driven by the pathfinding.cloud catalog (Apache-2.0, Datadog Security 
 |---|---|---|
 | `self-escalation` | Principal is allowed every required action on itself (or a group or policy attached to it) | Principal becomes admin |
 | `principal-access` | Principal is allowed every required action on the target principal's ARN; for `sts:AssumeRole` the target trust policy must also allow it, unless the principal can also call `iam:UpdateAssumeRolePolicy` on it | Target principal |
-| `new-passrole` | Principal is allowed `iam:PassRole` on the target role and every other required action, and the target role trusts the matching service principal | Target role |
+| `new-passrole` | Principal is allowed `iam:PassRole` on the target role and every other required action, and the target role trusts the matching service principal. For `cognitoidentity-001` the role must instead trust `cognito-identity.amazonaws.com` web identities from the unauthenticated identities of a pool in `resources.json`, and the principal must be allowed `cognito-identity:SetIdentityPoolRoles` on that pool | Target role |
 | `policy-version` | Principal is allowed `iam:SetDefaultPolicyVersion` on a managed policy attached to it, and a non-default version of that policy grants everything (local technique `foothold-iam-001`; the catalog has none) | Principal becomes admin |
-| `existing-passrole` | Principal is allowed the required actions on an existing resource in `resources.json` that already runs as a role. A technique that also needs a fact IAM cannot show (SSM agent registered, SSH reachable, ECS Exec enabled) is `unknown` unless the item states it | That role |
+| `existing-passrole` | Principal is allowed the required actions on an existing resource in `resources.json` that already runs as a role. A technique that also needs a fact IAM cannot show (SSM agent registered, SSH reachable, ECS Exec enabled, IAM inbound auth on an AgentCore runtime) is `unknown` unless the item states it. Batch also needs `batch:SubmitJob` on an enabled job queue, and CodeDeploy needs its actions on the group's application and deployment configuration | That role |
 
 A curated list of service principals per technique lives in the code, and `foothold/iam/inventory.py` maps each existing-passrole technique to its `resources.json` key. Techniques with no mapping, or whose key is missing from `resources.json`, are skipped and listed as unsupported in the scan report, never silently ignored.
 

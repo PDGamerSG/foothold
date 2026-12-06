@@ -182,7 +182,7 @@ uv run foothold diff infra/foothold /tmp/after --markdown --fail-on-new
 
 Terraform does not know some values until apply, such as the ARN of a policy created in the same plan. Foothold works those out from the configuration's references and the planned names. A policy document that is still unknown is left out and listed as a note, never guessed. Each converted entry keeps its `TerraformAddress`, so evidence lines in `authz.json` lead back to the resource.
 
-Resources that run as a role go to `aws/resources.json` beside it: Lambda functions, EC2 instances and launch templates (through their instance profile), Glue dev endpoints, SageMaker notebook instances, CloudFormation stacks with a service role, CodeBuild projects and Step Functions state machines. With `--over`, they replace the base inventory's items with the same ARN, kind by kind. An instance ID AWS has not assigned yet gets a stand-in ARN, listed in the notes.
+Resources that run as a role go to `aws/resources.json` beside it: Lambda functions, EC2 instances and launch templates (through their instance profile), Glue dev endpoints, SageMaker notebook instances, CloudFormation stacks with a service role, CodeBuild projects, Step Functions state machines, App Runner services, Batch job definitions and enabled job queues, Bedrock AgentCore code interpreters, runtimes and browsers, and Cognito identity pools. CodeDeploy deployment groups are not read from Terraform, because their targets are chosen by instance tags at deploy time; use `foothold import aws` for them. With `--over`, they replace the base inventory's items with the same ARN, kind by kind. An instance ID AWS has not assigned yet gets a stand-in ARN, listed in the notes.
 
 ## GitHub code scanning
 
@@ -311,9 +311,22 @@ attacker then acts as the role that resource runs as. List those resources in
 | `codebuild_projects` | `codebuild-002`, `codebuild-003` | `role` |
 | `state_machines` | `stepfunctions-002` | `role` |
 | `ecs_tasks` | `ecs-006` | `role` (the task role) |
+| `apprunner_services` | `apprunner-002` | `role` (the instance role) |
+| `batch_job_definitions` | `batch-002` | `role` (the job role) |
+| `codedeploy_deployment_groups` | `codedeploy-001` | `instance_profile` or `role` of the instances it deploys to |
+| `bedrock_code_interpreters` | `bedrock-002` | `role` (the execution role) |
+| `bedrock_agent_runtimes` | `bedrock-004` | `role` |
+| `bedrock_browsers` | `bedrock-007` | `role` (the execution role) |
+| `cognito_identity_pools` | `cognitoidentity-001` | none: the technique binds a role of the attacker's choosing |
 
 Every item needs an `arn`; `name` is optional. An instance profile is resolved to its
 role through `InstanceProfileList` in `authz.json`.
+
+Two kinds act on more than one resource. `batch:SubmitJob` must be allowed on the job
+definition and on an enabled job queue, listed under `batch_job_queues` (items with an
+`arn`); without that key the hop is `unknown`. A CodeDeploy deployment also registers
+a revision of the group's `application` and reads its `deployment_config` (default
+`CodeDeployDefault.OneAtATime`), so those actions are checked on those ARNs.
 
 ```json
 {
@@ -338,6 +351,8 @@ techniques depend on a fact IAM cannot show. Set it on the item when you know it
 | `ssm_managed` | `ssm-001`, `ssm-002` | The SSM agent on the instance is registered |
 | `ssh_open` | `ec2instanceconnect-003` | The attacker can reach the instance over SSH |
 | `exec_enabled` | `ecs-006` | ECS Exec is enabled on the task |
+| `iam_inbound_auth` | `bedrock-004` | The runtime accepts IAM-signed calls (no JWT authorizer) |
+| `allow_unauthenticated` | `cognitoidentity-001` | The identity pool allows unauthenticated identities |
 
 `true` keeps the path, `false` drops it, and a missing field makes it `unknown`.
 
@@ -358,11 +373,19 @@ aws s3api list-buckets > buckets.json
 aws secretsmanager list-secrets > secrets.json
 aws resourcegroupstaggingapi get-resources > tags.json
 aws codebuild batch-get-projects --names $(aws codebuild list-projects --query projects --output text) > codebuild.json
+aws batch describe-job-definitions --status ACTIVE > jobdefs.json
+aws batch describe-job-queues > queues.json
 foothold import aws *.json --account 111122223333 -o aws/resources.json
 ```
 
-SageMaker notebooks and Step Functions state machines need the `describe-` command
-for each one, because the `list-` commands leave out the role. ECS tasks need both
+SageMaker notebooks, Step Functions state machines and App Runner services need the
+`describe-` command for each one, because the `list-` commands leave out the role.
+Bedrock AgentCore needs `aws bedrock-agentcore-control get-code-interpreter`,
+`get-agent-runtime` or `get-browser` for each resource, and identity pools need
+`aws cognito-identity describe-identity-pool` for each pool. For CodeDeploy, save
+`aws deploy batch-get-deployment-groups` together with `aws ec2 describe-instances`:
+each EC2 deployment group is matched to the instances its tag filters and Auto
+Scaling groups select, and gets one item per instance profile. ECS tasks need both
 `aws ecs describe-tasks` and `aws ecs describe-task-definition` for each definition
 they use: a task runs as the task role its definition names, unless the task overrides
 it, and `enableExecuteCommand` becomes `exec_enabled`. With

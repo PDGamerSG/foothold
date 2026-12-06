@@ -240,3 +240,153 @@ def test_as_of_needs_a_time_zone(tmp_path):
     )
     with pytest.raises(ConfigError, match="time zone"):
         load_config(tmp_path)
+
+
+def test_new_kinds_reach_their_role(tmp_path):
+    from foothold.iam.rules import catalog
+
+    cases = {
+        "apprunner-002": (
+            "apprunner_services",
+            f"arn:aws:apprunner:us-east-1:{ACCT}:service/api/0123",
+        ),
+        "bedrock-002": (
+            "bedrock_code_interpreters",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCT}:code-interpreter-custom/ci-1",
+        ),
+        "bedrock-007": (
+            "bedrock_browsers",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCT}:browser-custom/br-1",
+        ),
+    }
+    required = {t.id: list(t.required) for t in catalog()}
+    for tid, (key, res) in cases.items():
+        inv = {key: [{"arn": res, "role": arn("role", "app")}]}
+        _, result, found = analysis(tmp_path, required[tid], inv)
+        assert tid not in result.unsupported, tid
+        assert found[(tid, arn("role", "app"))].verdict == "reachable", tid
+
+
+RUNTIME = f"arn:aws:bedrock-agentcore:us-east-1:{ACCT}:runtime/agent-1"
+
+
+def test_agent_runtime_needs_iam_inbound_auth(tmp_path):
+    action = ["bedrock-agentcore:InvokeAgentRuntimeCommand"]
+    item = {"arn": RUNTIME, "role": arn("role", "app")}
+    _, _, found = analysis(tmp_path, action, {"bedrock_agent_runtimes": [item]})
+    assert found[("bedrock-004", arn("role", "app"))].verdict == "unknown"
+    inv = {"bedrock_agent_runtimes": [{**item, "iam_inbound_auth": True}]}
+    _, _, found = analysis(tmp_path, action, inv)
+    assert found[("bedrock-004", arn("role", "app"))].verdict == "reachable"
+    inv = {"bedrock_agent_runtimes": [{**item, "iam_inbound_auth": False}]}
+    _, _, found = analysis(tmp_path, action, inv)
+    assert ("bedrock-004", arn("role", "app")) not in found
+
+
+JOBDEF = f"arn:aws:batch:us-east-1:{ACCT}:job-definition/etl:3"
+QUEUE = f"arn:aws:batch:us-east-1:{ACCT}:job-queue/main"
+
+
+def test_batch_job_needs_a_queue_it_may_submit_to(tmp_path):
+    jobdef = {"arn": JOBDEF, "name": "etl", "role": arn("role", "app")}
+    key = ("batch-002", arn("role", "app"))
+
+    _, _, found = analysis(tmp_path, ["batch:SubmitJob"], {"batch_job_definitions": [jobdef]})
+    assert found[key].verdict == "unknown" and "not in aws/resources.json" in found[key].detail
+
+    inv = {"batch_job_definitions": [jobdef], "batch_job_queues": [{"arn": QUEUE}]}
+    _, _, found = analysis(tmp_path, ["batch:SubmitJob"], inv)
+    assert found[key].verdict == "reachable"
+
+    inv = {"batch_job_definitions": [jobdef], "batch_job_queues": []}
+    _, _, found = analysis(tmp_path, ["batch:SubmitJob"], inv)
+    assert key not in found
+
+    # Allowed on the job definition but not on any queue.
+    users = [user("dev", [])]
+    users[0]["UserPolicyList"][0]["PolicyDocument"]["Statement"] = [
+        {"Effect": "Allow", "Action": "batch:SubmitJob", "Resource": JOBDEF}
+    ]
+    inv = {"batch_job_definitions": [jobdef], "batch_job_queues": [{"arn": QUEUE}]}
+    layer = write(tmp_path, users, [role("app", ADMIN)], inv)
+    assert not [e for e in layer.analyzer.run().escalations if e.technique.id == "batch-002"]
+
+
+GROUP = f"arn:aws:codedeploy:us-east-1:{ACCT}:deploymentgroup:web/prod"
+
+
+def test_codedeploy_checks_application_and_config(tmp_path):
+    item = {
+        "arn": GROUP,
+        "name": "web/prod",
+        "instance_profile": "app-profile",
+        "deployment_config": "CodeDeployDefault.AllAtOnce",
+    }
+    actions = [
+        "codedeploy:CreateDeployment",
+        "codedeploy:RegisterApplicationRevision",
+        "codedeploy:GetDeploymentConfig",
+    ]
+    layer, _, found = analysis(tmp_path, actions, {"codedeploy_deployment_groups": [item]})
+    assert found[("codedeploy-001", arn("role", "app"))].verdict == "reachable"
+
+    groups = layer.inventory.items["codedeploy_deployment_groups"][0].resources
+    prefix = f"arn:aws:codedeploy:us-east-1:{ACCT}"
+    assert groups["codedeploy:registerapplicationrevision"] == [[f"{prefix}:application:web"]]
+    assert groups["codedeploy:getdeploymentconfig"] == [
+        [f"{prefix}:deploymentconfig:CodeDeployDefault.AllAtOnce"]
+    ]
+
+
+POOL = f"arn:aws:cognito-identity:us-east-1:{ACCT}:identitypool/us-east-1:abcd-1234"
+
+
+def cognito_role(name, pool_id="us-east-1:abcd-1234"):
+    r = role(name, ADMIN)
+    r["AssumeRolePolicyDocument"] = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Principal": {"Federated": "cognito-identity.amazonaws.com"},
+                "Action": "sts:AssumeRoleWithWebIdentity",
+                "Condition": {
+                    "StringEquals": {"cognito-identity.amazonaws.com:aud": pool_id},
+                    "ForAnyValue:StringLike": {
+                        "cognito-identity.amazonaws.com:amr": "unauthenticated"
+                    },
+                },
+            }
+        ],
+    }
+    return r
+
+
+def test_identity_pool_hands_out_a_passed_role(tmp_path):
+    actions = ["iam:PassRole", "cognito-identity:SetIdentityPoolRoles"]
+    users = [user("dev", actions)]
+    key = ("cognitoidentity-001", arn("role", "pool-admin"))
+
+    def run(pools, roles=None):
+        layer = write(tmp_path, users, roles or [cognito_role("pool-admin")], pools)
+        result = layer.analyzer.run()
+        return result, {(e.technique.id, e.target): e for e in result.escalations}
+
+    result, _ = run({})
+    assert "cognitoidentity-001" in result.unsupported
+
+    pool = {"arn": POOL, "name": "app-users"}
+    _, found = run({"cognito_identity_pools": [pool]})
+    assert found[key].verdict == "unknown" and "unauthenticated" in found[key].detail
+
+    _, found = run({"cognito_identity_pools": [{**pool, "allow_unauthenticated": True}]})
+    assert found[key].verdict == "reachable"
+    assert any(ev.pointer == "/cognito_identity_pools/0" for ev in found[key].evidence)
+
+    _, found = run({"cognito_identity_pools": [{**pool, "allow_unauthenticated": False}]})
+    assert key not in found
+
+    # A role that trusts a different pool cannot be handed out by this one.
+    other = [cognito_role("pool-admin", pool_id="us-east-1:other")]
+    _, found = run({"cognito_identity_pools": [{**pool, "allow_unauthenticated": True}]}, other)
+    assert key not in found

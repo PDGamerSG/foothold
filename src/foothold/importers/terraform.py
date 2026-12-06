@@ -462,7 +462,142 @@ def _inventory(plan: Plan, notes: list[str]) -> dict[str, list[dict]]:
                     "terraform_address": res.address,
                 }
             )
+    _more_inventory(plan, out, notes)
     return out
+
+
+def _nested(plan: Plan, res: Resource, block: str, attr: str) -> Any:
+    """An attribute of the first nested block, e.g. instance_configuration.instance_role_arn."""
+    values = res.values.get(block)
+    if isinstance(values, list) and values and isinstance(values[0], dict):
+        value = values[0].get(attr)
+        if value:
+            return value
+    exprs = res.expressions.get(block)
+    if isinstance(exprs, list) and exprs and isinstance(exprs[0], dict):
+        expr = exprs[0].get(attr)
+        if isinstance(expr, dict):
+            if "constant_value" in expr:
+                return expr["constant_value"]
+            for ref in expr.get("references") or []:
+                resolved = plan._reference(res.module, ref)
+                if resolved is not None:
+                    return resolved
+    return None
+
+
+def _arn_or_pending(res: Resource, attr: str, pending: str, notes: list[str]) -> str:
+    arn = res.values.get(attr)
+    if arn:
+        return arn
+    notes.append(f"{res.address}: ARN is not known until apply; using {pending}")
+    return pending
+
+
+def _more_inventory(plan: Plan, out: dict[str, list[dict]], notes: list[str]) -> None:
+    """App Runner, Batch, Bedrock AgentCore and Cognito identity pools."""
+    account = plan.account_id
+
+    def region(res: Resource) -> str:
+        return res.values.get("region") or "us-east-1"
+
+    def add(key: str, res: Resource, item: dict) -> None:
+        out.setdefault(key, []).append({**item, "terraform_address": res.address})
+
+    for res in plan.of_type("aws_apprunner_service"):
+        name = plan.get(res, "service_name")
+        role = _nested(plan, res, "instance_configuration", "instance_role_arn")
+        if not name or not role:
+            continue  # no instance role: the code gets no credentials
+        pending = f"arn:aws:apprunner:{region(res)}:{account}:service/{name}/{_pending_id(res)}"
+        arn = _arn_or_pending(res, "arn", pending, notes)
+        add("apprunner_services", res, {"name": name, "arn": arn, "role": role})
+
+    for res in plan.of_type("aws_batch_job_definition"):
+        name = plan.get(res, "name")
+        role = None
+        for attr, path in (
+            ("container_properties", ("jobRoleArn",)),
+            ("ecs_properties", ("taskProperties", 0, "taskRoleArn")),
+        ):
+            raw = plan.get(res, attr)
+            if not raw:
+                continue
+            try:
+                doc: Any = json.loads(raw) if isinstance(raw, str) else raw
+                for step in path:
+                    doc = doc[step]
+            except (json.JSONDecodeError, KeyError, IndexError, TypeError):
+                continue
+            role = doc
+            break
+        if not name or not role:
+            continue
+        pending = f"arn:aws:batch:{region(res)}:{account}:job-definition/{name}:{_pending_id(res)}"
+        arn = _arn_or_pending(res, "arn", pending, notes)
+        add("batch_job_definitions", res, {"name": name, "arn": arn, "role": role})
+
+    for res in plan.of_type("aws_batch_job_queue"):
+        name = plan.get(res, "name")
+        if not name or (plan.get(res, "state") or "ENABLED") != "ENABLED":
+            continue
+        arn = res.values.get("arn") or f"arn:aws:batch:{region(res)}:{account}:job-queue/{name}"
+        add("batch_job_queues", res, {"name": name, "arn": arn})
+
+    for rtype, key, name_attr, role_attr, arn_attr, kind in (
+        (
+            "aws_bedrockagentcore_code_interpreter",
+            "bedrock_code_interpreters",
+            "name",
+            "execution_role_arn",
+            "code_interpreter_arn",
+            "code-interpreter-custom",
+        ),
+        (
+            "aws_bedrockagentcore_browser",
+            "bedrock_browsers",
+            "name",
+            "execution_role_arn",
+            "browser_arn",
+            "browser-custom",
+        ),
+        (
+            "aws_bedrockagentcore_agent_runtime",
+            "bedrock_agent_runtimes",
+            "agent_runtime_name",
+            "role_arn",
+            "agent_runtime_arn",
+            "runtime",
+        ),
+    ):
+        for res in plan.of_type(rtype):
+            name, role = plan.get(res, name_attr), plan.get(res, role_attr)
+            if not name or not role:
+                continue  # no execution role: nothing to act as
+            pending = f"arn:aws:bedrock-agentcore:{region(res)}:{account}:{kind}/{_pending_id(res)}"
+            item = {"name": name, "arn": _arn_or_pending(res, arn_attr, pending, notes)}
+            item["role"] = role
+            if key == "bedrock_agent_runtimes":
+                jwt = _nested(plan, res, "authorizer_configuration", "custom_jwt_authorizer")
+                item["iam_inbound_auth"] = not jwt
+            add(key, res, item)
+
+    for res in plan.of_type("aws_cognito_identity_pool"):
+        name = plan.get(res, "identity_pool_name")
+        if not name:
+            continue
+        pending = (
+            f"arn:aws:cognito-identity:{region(res)}:{account}:identitypool/{_pending_id(res)}"
+        )
+        add(
+            "cognito_identity_pools",
+            res,
+            {
+                "name": name,
+                "arn": _arn_or_pending(res, "arn", pending, notes),
+                "allow_unauthenticated": bool(plan.get(res, "allow_unauthenticated_identities")),
+            },
+        )
 
 
 _KEYS = {
