@@ -1,5 +1,9 @@
 import json
+import os
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 from foothold.cli import main
 from foothold.diff import diff_findings, to_markdown
@@ -110,3 +114,19 @@ def test_legacy_store_cannot_pass_required_scope_check(acme, tmp_path, capsys):
     assert main(args) == 0
     assert "Scan scope cannot be compared" in capsys.readouterr().out
     assert main([*args, "--fail-on-scope-loss"]) == 1
+
+
+def test_readme_pull_request_example_reproduces():
+    root = Path(__file__).resolve().parents[1]
+    run = subprocess.run(
+        ["bash", "scripts/demo_diff.sh"],
+        cwd=root,
+        env={**os.environ, "PYTHON": sys.executable},
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert run.returncode == 1, run.stderr
+    assert "**4 opened**, **0 closed**, 2 changed, 4 unchanged." in run.stdout
+    readme = (root / "README.md").read_text()
+    assert "**4 opened**, **0 closed**, 2 changed, 4 unchanged." in readme
