@@ -73,11 +73,19 @@ def _connect():
         ) as driver:
             yield driver, database
     except (DriverError, Neo4jError, ValueError) as exc:
-        # Exception details from the driver or server may contain connection settings.
-        raise FleetError(
-            f"Neo4j request failed ({type(exc).__name__}). "
-            "Check the connection settings and database permissions."
-        ) from None
+        # Exception messages from the driver or server may contain connection settings,
+        # so only the error class and Neo4j's status code are shown.
+        code = getattr(exc, "code", None)
+        kind = f"{type(exc).__name__}, {code}" if code else type(exc).__name__
+        raise FleetError(f"Neo4j request failed ({kind}). {_hint(code)}") from None
+
+
+def _hint(code: str | None) -> str:
+    if code and code.startswith("Neo.ClientError.Security."):
+        return "Check NEO4J_USERNAME and NEO4J_PASSWORD."
+    if code == "Neo.ClientError.Database.DatabaseNotFound":
+        return "Set NEO4J_DATABASE to the database name shown for the instance."
+    return "Check the connection settings and database permissions."
 
 
 def initialize() -> None:
