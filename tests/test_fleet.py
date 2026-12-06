@@ -102,3 +102,36 @@ def test_fleet_page_without_snapshots_says_so(tmp_path):
     out = tmp_path / "fleet.html"
     assert main(["fleet", "page", "--from", str(src), "-o", str(out)]) == 0
     assert "No scan summaries have been published yet" in out.read_text()
+
+
+def test_neo4j_errors_show_only_the_status_code(monkeypatch):
+    import pytest
+
+    neo4j = pytest.importorskip("neo4j")
+    from neo4j.exceptions import AuthError
+
+    from foothold import fleet
+
+    for name, value in (
+        ("NEO4J_URI", "neo4j://x"),
+        ("NEO4J_USERNAME", "u"),
+        ("NEO4J_PASSWORD", "s3cret"),
+    ):
+        monkeypatch.setenv(name, value)
+
+    class Unauthorized(AuthError):
+        code = "Neo.ClientError.Security.Unauthorized"
+
+    class Driver:
+        def __enter__(self):
+            raise Unauthorized("The client is unauthorized; password s3cret")
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr(neo4j.GraphDatabase, "driver", lambda *a, **k: Driver())
+    with pytest.raises(fleet.FleetError) as err:
+        fleet.initialize()
+    text = str(err.value)
+    assert "Neo.ClientError.Security.Unauthorized" in text and "NEO4J_PASSWORD" in text
+    assert "s3cret" not in text
