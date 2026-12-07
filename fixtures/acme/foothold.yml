@@ -65,3 +65,11 @@ intended_flows:
     from: arn:aws:iam::111122223333:user/lena
     action: s3:GetObject
     resource: arn:aws:s3:::acme-prod-customer-data/*
+
+# Accepted risk: findings the team reviewed and accepts until a date. diff and gate
+# do not fail for them while the route stays the same; an expired exception fails.
+exceptions:
+  - finding: F-1df10a
+    reason: Lena's data work needs these reads; her laptop has disk encryption and device management. Recheck at the quarterly access review.
+    approved_by: data-platform-leads
+    expires: "2027-06-30"

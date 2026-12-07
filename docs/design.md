@@ -63,6 +63,7 @@ One scan writes one Relate store. Committed demo scans are single `.rl` files. L
 | `Agent` | `agent:<identity>:<id>`, `agent:repo:<repo>:<file>` or `agent:ci:<job>:<action>` | `name`, `product`, `surface`, `evidence` |
 | `McpServer` | `mcp:<scope>:<owner>:<file>#<name>` | `name`, `transport`, `command`, `package`, `pinned`, `scope`, `file`, `pointer` |
 | `Fix` | `<finding>/<candidate>` | `candidate`, `title`, `status`, `rank`, `best`, `diff`, `lines_changed`, `needs`, `also_closed`, `broken_flows` |
+| `Exception` | `exception:<finding>` | `finding`, `reason`, `approved_by`, `expires`, `state` (active or expired on the scan date) |
 | `Plan` | `'plan'` | `steps`, `closed`, `remaining`, `broken_flows`, `opened`, `dropped`, `verified`, `patch`, `lines_changed` |
 
 ### Relationships
@@ -108,6 +109,7 @@ Connected context, written after the scan so the store answers by traversal (`sr
 | `BREAKS` | Fix to IntendedFlow | intended flows the edit stopped |
 | `EDITS` | Fix to SourceFile | files the patch changes |
 | `INCLUDES {order}` | Plan to Fix | the tested patches in the remediation plan, in order |
+| `ACCEPTS {signature}` | Exception to Finding | an accepted risk from `foothold.yml`, with the route the scan saw |
 | `CLOSES` | Plan to Finding | findings the plan closed when all its patches were applied together |
 
 No node in a finished scan is left without a relationship, so questions such as "which source file supports the most paths" or "which tested patch closes the most paths" are one pattern each.
@@ -191,6 +193,8 @@ For each candidate fix:
 A result is `accepted` when it closes the path, keeps every intended flow and introduces no reachability regressions. The other results are `breaks-intended`, `opens-paths` (opens a new path or strengthens an existing one), `partial` (removes some routes), `no-effect` and `error`. The best tested fix is the accepted result with the fewest manual inputs, then the most other paths closed, then the smallest edit.
 
 When several routes reach the same crown jewel, no single edit may close the finding. Foothold then applies the `partial` edit that removes the most routes, generates candidates for the route that is left, and repeats (three steps at most). The steps are verified again together, from the original inputs, as one combined fix.
+
+**Accepted risk.** `exceptions:` in `foothold.yml` name a finding, a reason, who approved it and an expiry date. `diff` takes exceptions from the head side and judges them on its scan date (`as_of` or today): an active exception removes its finding from the regressions; an expired one is a failure; when the base side already had the exception and the best route changed, it no longer applies and is a failure; one whose finding is absent is unused. Exceptions the change adds, renews or removes are listed for review. `gate` judges an edit with the exceptions of the unedited inputs only and asks a person when the edit changes the exceptions, so an agent cannot accept its own risk. SARIF reports an accepted finding with an `external`, `accepted` suppression.
 
 **Remediation plan.** `fix --plan` chooses from the recorded results: a greedy cover over `(:Fix {status: 'accepted'})-[:CLOSES]->(:Finding)` takes the patch that closes the most findings not yet covered (ties: fewer changed lines, then id), first among patches with no manual inputs, then among those that need one. The chosen candidates are generated again from the inputs by the same templates, applied in order to one copy, and the copy is scanned once. Only that scan decides what the plan closes, opens or breaks; a candidate whose edits no longer apply after the earlier ones is dropped and reported. The result is stored as `(:Plan {key: 'plan'})-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`.
 

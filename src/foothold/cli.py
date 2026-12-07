@@ -98,7 +98,10 @@ def _write_sarif(args: argparse.Namespace, findings: list) -> int:
             r["x"]["finding"]: r["x"]
             for r in query(db, "MATCH (x:Fix {best: true}) RETURN x {.*} AS x")
         }
-    log = to_sarif(findings, evidence, fixes, args.uri_base or "")
+        exceptions = {
+            r["x"]["finding"]: r["x"] for r in query(db, "MATCH (x:Exception) RETURN x {.*} AS x")
+        }
+    log = to_sarif(findings, evidence, fixes, args.uri_base or "", exceptions)
     text = json.dumps(log, indent=2)
     if args.sarif == "-":
         print(text)
@@ -111,6 +114,7 @@ def _write_sarif(args: argparse.Namespace, findings: list) -> int:
 def cmd_why(args: argparse.Namespace) -> int:
     from foothold.paths import evidence_for, load_findings
     from foothold.report import print_why
+    from foothold.store import query
 
     ctx = _open_existing(args.store)
     if ctx is None:
@@ -123,12 +127,15 @@ def cmd_why(args: argparse.Namespace) -> int:
             return 2
         keys = [k for hop in finding.hops for k in hop.evidence]
         evidence = evidence_for(db, keys)
-    print_why(console, finding, evidence)
+        exc = query(db, "MATCH (x:Exception {finding: $id}) RETURN x {.*} AS x", {"id": finding.id})
+    print_why(console, finding, evidence, exc[0]["x"] if exc else None)
     return 0
 
 
-def _load_side(path: str, tmp: Path, name: str) -> tuple[list, dict[str, str], list[str] | None]:
-    """Findings, flow verdicts and scope from a store or a freshly scanned input folder."""
+def _load_side(path: str, tmp: Path, name: str):
+    """Findings, flow verdicts, scope and exceptions from a store or a freshly scanned
+    input folder."""
+    from foothold.diff import Accepted, accepted_from_config
     from foothold.flows import load_flows
     from foothold.paths import load_findings
     from foothold.scan import run_scan
@@ -137,13 +144,22 @@ def _load_side(path: str, tmp: Path, name: str) -> tuple[list, dict[str, str], l
     p = Path(path)
     if p.is_dir() and (p / "foothold.yml").exists():
         result = run_scan(p, tmp / f"{name}.rl")
-        return result.findings, {f.id: f.verdict for f in result.flows}, result.scope
+        flows = {f.id: f.verdict for f in result.flows}
+        return result.findings, flows, result.scope, accepted_from_config(result.build.cfg)
     if not p.exists():
         raise FileNotFoundError(path)
     with open_store(p, readonly=True) as db:
         flows = {k: v["verdict"] for k, v in load_flows(db).items()}
         rows = query(db, "MATCH (s:Scan {key: 'scan'}) RETURN s.scope AS scope")
-        return load_findings(db), flows, rows[0]["scope"] if rows else None
+        exceptions = {
+            r["f"]: Accepted(r["f"], r["reason"], r["by"], r["expires"], r["state"])
+            for r in query(
+                db,
+                "MATCH (x:Exception) RETURN x.finding AS f, x.reason AS reason, "
+                "x.approved_by AS by, x.expires AS expires, x.state AS state",
+            )
+        }
+        return load_findings(db), flows, rows[0]["scope"] if rows else None, exceptions
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
@@ -151,13 +167,13 @@ def cmd_diff(args: argparse.Namespace) -> int:
     import tempfile
     from dataclasses import asdict
 
-    from foothold.diff import diff_findings, to_markdown
+    from foothold.diff import diff_findings, judge_exceptions, to_markdown
     from foothold.report import print_diff
 
     with tempfile.TemporaryDirectory(prefix="foothold-diff-") as tmp:
         try:
-            base, base_flows, base_scope = _load_side(args.base, Path(tmp), "base")
-            head, head_flows, head_scope = _load_side(args.head, Path(tmp), "head")
+            base, base_flows, base_scope, base_ex = _load_side(args.base, Path(tmp), "base")
+            head, head_flows, head_scope, head_ex = _load_side(args.head, Path(tmp), "head")
         except FileNotFoundError as exc:
             console.print(f"[red]not found:[/red] {exc}")
             return 2
@@ -165,6 +181,7 @@ def cmd_diff(args: argparse.Namespace) -> int:
             console.print(f"[red]config error:[/red] {exc}")
             return 2
     d = diff_findings(base, head, base_flows, head_flows)
+    judge_exceptions(d, base, head, base_ex, head_ex)
     d.scope_comparable = base_scope is not None and head_scope is not None
     if base_scope is not None and head_scope is not None:
         d.scope_lost = sorted(set(base_scope).difference(head_scope))
@@ -188,12 +205,13 @@ def cmd_diff(args: argparse.Namespace) -> int:
         out = asdict(d)
         out["regressions"] = [c.id for c in d.regressions]
         out["broken_flows"] = [f.id for f in d.broken_flows]
+        out["exception_failures"] = [e.finding for e in d.exception_failures]
         print(json.dumps(out, indent=2))
     elif args.markdown:
         print(to_markdown(d, fixes), end="")
     else:
         print_diff(console, d)
-    if args.fail_on_new and (d.regressions or d.broken_flows):
+    if args.fail_on_new and (d.regressions or d.broken_flows or d.exception_failures):
         return 1
     if args.fail_on_scope_loss and (not d.scope_comparable or d.scope_lost):
         return 1
@@ -329,6 +347,14 @@ def _fix_plan(args: argparse.Namespace) -> int:
             with open_store(store, readonly=True) as db:
                 steps, _needs = plan.choose_with_needs(db)
                 closes = plan.closes_of(db)
+                accepted = {
+                    r["f"]: r["e"]
+                    for r in query(
+                        db,
+                        "MATCH (x:Exception {state: 'active'}) RETURN x.finding AS f, "
+                        "x.expires AS e",
+                    )
+                }
             expect = sorted({f for step in steps for f in closes.get(step, [])})
             result = plan.verify(root, steps, resolve, expect)
         except ConfigError as exc:
@@ -371,8 +397,12 @@ def _fix_plan(args: argparse.Namespace) -> int:
     if result.remaining:
         console.print(f"[yellow]still open:[/yellow] {', '.join(result.remaining)}")
     if result.uncovered:
+        names = [
+            f"{fid} (accepted until {accepted[fid]})" if fid in accepted else fid
+            for fid in result.uncovered
+        ]
         console.print(
-            f"No tested fix keeps every intended flow for: {', '.join(result.uncovered)} "
+            f"No tested fix keeps every intended flow for: {', '.join(names)} "
             "(see `foothold fix` for what was tried)"
         )
     if result.opened:

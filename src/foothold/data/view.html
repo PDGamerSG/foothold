@@ -202,6 +202,8 @@ function el(tag, attrs, ...kids) {
   return n;
 }
 const verdict = v => el("span", { class: "v v-" + v }, v);
+const exceptionChip = x => x ? el("span", { class: "chip", title: x.reason + " (approved by " + x.approved_by + ")" },
+  x.state === "active" ? "accepted until " + x.expires : "exception expired " + x.expires) : null;
 const modelChip = () => el("span", { class: "chip", title: "An AI agent on this route acts only if it follows text an outsider wrote" }, "model-dependent");
 const status = s => el("span", { class: "v s-" + s }, s.replace(/-/g, " "));
 const layerChip = l => el("span", { class: "chip l-" + l }, el("span", { class: "dot" }), l);
@@ -288,7 +290,7 @@ function nav(current) {
     el("button", { class: "item", type: "button", "aria-current": f.id === current ? "true" : "false", onclick: () => { location.hash = prefix + f.id; } },
       el("div", { class: "head" }, el("span", { class: "who" }, f.foothold.name), el("span", { class: "id" }, f.id)),
       el("div", { class: "to" }, "reaches " + f.jewel.name),
-      el("div", { class: "row" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, layerStrip(f.layers))))));
+      el("div", { class: "row" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, exceptionChip(f.exception), layerStrip(f.layers))))));
   if (STATE.mode === "graph" && STATE.node) {
     const n = GRAPH.nodes.find(x => x.key === STATE.node);
     list.prepend(el("li", { class: "through" }, el("span", {}, "Routes through ", el("b", {}, n ? gname(n) : STATE.node)),
@@ -696,6 +698,9 @@ function show() {
     el("section", { class: "card" },
       el("h1", {}, f.foothold.name, " reaches ", f.jewel.name),
       el("div", { class: "sub" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, el("span", {}, plural(f.hops.length, "hop") + others), f.layers.map(layerChip), el("span", { class: "chip" }, f.id)),
+      f.exception ? el("p", { class: "muted", style: "margin:8px 0 0" }, f.exception.state === "active"
+        ? "Accepted risk until " + f.exception.expires + ": " + f.exception.reason + " Approved by " + f.exception.approved_by + "."
+        : "The exception for this path expired on " + f.exception.expires + ". Review it again or remove it.") : null,
       f.model_dependent ? el("p", { class: "muted", style: "margin:8px 0 0" }, "Depends on model behaviour: the agent on this route acts only if it follows text an outsider wrote. Foothold reports what the agent is configured to reach and keeps the verdict unknown.") : null,
       route(f)),
     fixCard(f), candidates(f), flows());

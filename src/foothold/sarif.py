@@ -149,6 +149,7 @@ def to_sarif(
     evidence: dict[str, dict],
     fixes: dict[str, dict] | None = None,
     uri_base: str = "",
+    exceptions: dict[str, dict] | None = None,
 ) -> dict:
     """SARIF log for these findings. uri_base is prepended to every input-relative
     path, so the URIs are relative to the repository root code scanning expects."""
@@ -193,6 +194,17 @@ def to_sarif(
         }
         if steps:
             result["codeFlows"] = [{"threadFlows": [{"locations": steps}]}]
+        exc = (exceptions or {}).get(f.id)
+        if exc and exc.get("state") == "active":
+            # An accepted risk from foothold.yml: code scanning shows it as dismissed.
+            result["suppressions"] = [
+                {
+                    "kind": "external",
+                    "status": "accepted",
+                    "justification": f"{exc['reason']} Approved by {exc['approved_by']} "
+                    f"until {exc['expires']}.",
+                }
+            ]
         if fix:
             result["properties"]["bestFix"] = {
                 "candidate": fix.get("candidate"),

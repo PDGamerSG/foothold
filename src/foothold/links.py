@@ -26,10 +26,11 @@ def link_evidence(db: relate.Database) -> None:
         "UNWIND r.evidence AS k MATCH (e:Evidence {key: k}) "
         "MERGE (a)-[:EVIDENCED_BY {edge: r.id}]->(e)"
     )
-    db.execute(
-        "MATCH (i:IntendedFlow) WHERE i.evidence IS NOT NULL "
-        "MATCH (e:Evidence {key: i.evidence}) MERGE (i)-[:EVIDENCED_BY {edge: ''}]->(e)"
-    )
+    for label in ("IntendedFlow", "Exception"):
+        db.execute(
+            f"MATCH (i:{label}) WHERE i.evidence IS NOT NULL "
+            "MATCH (e:Evidence {key: i.evidence}) MERGE (i)-[:EVIDENCED_BY {edge: ''}]->(e)"
+        )
     db.execute(
         "MATCH (r:Resource) WHERE r.jewel_evidence IS NOT NULL "
         "MATCH (e:Evidence {key: r.jewel_evidence}) MERGE (r)-[:EVIDENCED_BY {edge: ''}]->(e)"
@@ -108,3 +109,11 @@ def link_fix(
 def patched_files(diff: str) -> list[str]:
     """Paths on the `+++ b/` lines of a unified diff."""
     return sorted({line[6:].strip() for line in diff.splitlines() if line.startswith("+++ b/")})
+
+
+def link_exceptions(db: relate.Database) -> None:
+    """Exception -> the finding it accepts, with the route it was scanned with."""
+    db.execute(
+        "MATCH (x:Exception) MATCH (f:Finding {key: x.finding}) "
+        "MERGE (x)-[a:ACCEPTS]->(f) SET a.signature = f.signature"
+    )

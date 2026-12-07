@@ -168,3 +168,45 @@ def test_inputs_outside_the_folder_keep_their_layout(tmp_path, acme):
     result = check(root, _edit(preview, "pull_request_target", "pull_request", replace_all=True))
     assert result.decision == "none"
     assert result.diff is not None and result.diff.closed
+
+
+def _add_exceptions(root: Path, findings: list[str], expires: str = "2099-01-01") -> None:
+    path = root / "foothold.yml"
+    text = path.read_text(encoding="utf-8")
+    if "\nexceptions:" not in text:
+        text = text.rstrip("\n") + "\nexceptions:\n"
+    for f in findings:
+        text += (
+            f"  - finding: {f}\n    reason: Accepted for the migration.\n"
+            f'    approved_by: security-team\n    expires: "{expires}"\n'
+        )
+    path.write_text(text, encoding="utf-8")
+
+
+def test_active_exception_lets_an_edit_through(inputs):
+    _without_pass_role(inputs)
+    _add_exceptions(inputs, ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"])
+    result = check(inputs, _edit(inputs / "aws" / "authz.json", NO_PASS_ROLE, PASS_ROLE))
+    assert result.decision == "none"
+
+
+def test_an_edit_cannot_grant_itself_an_exception(inputs):
+    cfg = inputs / "foothold.yml"
+    text = cfg.read_text(encoding="utf-8")
+    added = text.rstrip("\n") + (
+        "\nexceptions:\n  - finding: F-5b7793\n    reason: fine\n"
+        '    approved_by: agent\n    expires: "2099-01-01"\n'
+    )
+    if "\nexceptions:" in text:  # the fixture already declares some
+        added = text.rstrip("\n") + (
+            "\n  - finding: F-5b7793\n    reason: fine\n"
+            '    approved_by: agent\n    expires: "2099-01-01"\n'
+        )
+    event = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(cfg), "content": added},
+    }
+    result = check(inputs, event)
+    assert result.decision == "ask"
+    assert "exception" in result.reason and "F-5b7793" in result.reason

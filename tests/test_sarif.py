@@ -82,3 +82,16 @@ def test_paths_command_writes_sarif(tmp_path):
     log = json.loads(out.read_text())
     uri = log["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]
     assert uri["uri"].startswith("fixtures/acme/") and "//" not in uri["uri"]
+
+
+def test_accepted_risk_is_a_suppressed_result():
+    findings, evidence, fixes = _inputs()
+    with open_store(STORE, readonly=True) as db:
+        rows = query(db, "MATCH (x:Exception) RETURN x {.*} AS x")
+    exceptions = {r["x"]["finding"]: r["x"] for r in rows}
+    log = to_sarif(findings, evidence, fixes, "", exceptions)
+    by_id = {r["properties"]["finding"]: r for r in log["runs"][0]["results"]}
+    [s] = by_id["F-1df10a"]["suppressions"]
+    assert s["kind"] == "external" and s["status"] == "accepted"
+    assert "data-platform-leads" in s["justification"] and "2027-06-30" in s["justification"]
+    assert all("suppressions" not in r for fid, r in by_id.items() if fid != "F-1df10a")

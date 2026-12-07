@@ -111,6 +111,7 @@ runs:
         print(f"opened={len(d['opened'])}")
         print(f"broken_flows={len(d['broken_flows'])}")
         print(f"regressions={len(d['regressions'])}")
+        print(f"exception_failures={len(d['exception_failures'])}")
         scope_regression = not d["scope_comparable"] or bool(d["scope_lost"])
         print(f"scope_regression={str(scope_regression).lower()}")
         PY
@@ -201,12 +202,17 @@ runs:
         FAIL_ON_NEW: ${{ inputs.fail-on-new }}
         FAIL_ON_SCOPE_LOSS: ${{ inputs.fail-on-scope-loss }}
         REGRESSIONS: ${{ steps.diff.outputs.regressions }}
+        EXCEPTIONS: ${{ steps.diff.outputs.exception_failures }}
         BROKEN: ${{ steps.diff.outputs.broken_flows }}
         SCOPE_REGRESSION: ${{ steps.diff.outputs.scope_regression }}
       run: |
         failed=0
         if [[ "$FAIL_ON_NEW" == true && ( "$REGRESSIONS" != 0 || "$BROKEN" != 0 ) ]]; then
           echo "::error::Foothold: $REGRESSIONS path(s) opened or got stronger, $BROKEN intended flow(s) broken."
+          failed=1
+        fi
+        if [[ "$FAIL_ON_NEW" == true && "${EXCEPTIONS:-0}" != 0 ]]; then
+          echo "::error::Foothold: $EXCEPTIONS accepted-risk exception(s) expired or no longer match their route."
           failed=1
         fi
         if [[ "$FAIL_ON_SCOPE_LOSS" == true && "$SCOPE_REGRESSION" != false ]]; then

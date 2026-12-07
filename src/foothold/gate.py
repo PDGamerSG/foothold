@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from foothold.config import load_config
-from foothold.diff import ScanDiff, _route, diff_findings
+from foothold.diff import ScanDiff, _route, accepted_from_config, diff_findings, judge_exceptions
 
 EDIT_TOOLS = ("Edit", "MultiEdit", "Write")
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
@@ -133,6 +133,9 @@ def _target(tool_input: dict, cwd: str | None) -> Path | None:
 def _reason(rel: str, d: ScanDiff) -> str:
     regressions, broken = d.regressions, d.broken_flows
     parts = []
+    if d.rerouted_exceptions:
+        n = len(d.rerouted_exceptions)
+        parts.append(f"reroutes {n} accepted path{'s' if n != 1 else ''}")
     if regressions:
         n = len(regressions)
         parts.append(f"opens or strengthens {n} attack path{'s' if n != 1 else ''}")
@@ -146,6 +149,8 @@ def _reason(rel: str, d: ScanDiff) -> str:
         lines.append(f"- {what} {c.id} {f.verdict}: {_route(f)}")
     for flow in broken:
         lines.append(f"- intended flow {flow.id}: {flow.base} -> {flow.head or 'missing'}")
+    for e in d.rerouted_exceptions:
+        lines.append(f"- {e.finding}: the route changed since its exception was approved")
     lines.append(
         "Make a narrower change. On a copy with this edit, `foothold why` shows the "
         "evidence for each hop and `foothold fix` tests fixes that keep the intended flows."
@@ -191,8 +196,20 @@ def check(root: str | Path, hook: dict) -> GateResult:
         {f.id: f.verdict for f in base.flows},
         {f.id: f.verdict for f in head.flows},
     )
-    if d.regressions or d.broken_flows:
+    # Only exceptions already in the inputs count: an edit cannot accept its own risk.
+    allowed = accepted_from_config(base.build.cfg)
+    judge_exceptions(d, base.findings, head.findings, allowed, allowed)
+    if d.regressions or d.broken_flows or d.rerouted_exceptions:
         return GateResult("deny", _reason(rel, d), d)
+    edited = accepted_from_config(head.build.cfg)
+    if edited != allowed:
+        changed = judge_exceptions(type(d)(), [], [], allowed, edited).exceptions_changed
+        return GateResult(
+            "ask",
+            f"Foothold: this edit to {rel} changes accepted-risk exceptions "
+            f"({'; '.join(changed)}). A person should approve an exception, not the agent.",
+            d,
+        )
     return GateResult("none", diff=d)
 
 

@@ -89,7 +89,7 @@ The Overview tab shows which foothold reaches which crown jewel, and the path li
 
 When a scan has tested fixes, Overview also shows a remediation queue. It groups identical patches, ranks those with no manual inputs by how many distinct findings they closed, and links to the findings and patch. Each entry comes from verification on the original inputs. Recheck any combination of patches as one change before applying it.
 
-`foothold fix <dir> --plan` does that recheck. It picks the fewest tested patches that close every path with a greedy cover over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `5 patches close 12 of 13 paths; 0 intended flows broken; verified as one change`. The thirteenth path is Lena's own laptop reaching customer data her work needs (intended flow `lena-reads-customers`); every edit that closes it breaks that flow, so the plan lists it as having no fix instead of recommending one. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
+`foothold fix <dir> --plan` does that recheck. It picks the fewest tested patches that close every path with a greedy cover over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `5 patches close 12 of 13 paths; 0 intended flows broken; verified as one change`. The thirteenth path is Lena's own laptop reaching customer data her work needs (intended flow `lena-reads-customers`); every edit that closes it breaks that flow, so the plan lists it as having no fix instead of recommending one, and `foothold.yml` records it as [accepted risk](#accepted-risk) until 2027-06-30. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
 
 ![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](docs/img/viewer-overview.png)
 
@@ -395,6 +395,26 @@ an optional module are found and the other 2 are reported as unknown. Details, m
 | `aws/authz.json` | Output of `aws iam get-account-authorization-details` |
 | `aws/resources.json` | Resources that run as a role (see below), S3 buckets, secrets |
 | `repos/<name>/.mcp.json` and other agent configs | MCP servers that coding agents start (see [AI agents](#ai-agents)) |
+
+### Accepted risk
+
+Some paths are known and accepted for a while: access the business needs and has reviewed. Declare them as exceptions in `foothold.yml`:
+
+```yaml
+exceptions:
+  - finding: F-1df10a
+    reason: Lena's data work needs these reads; her laptop has disk encryption and device management.
+    approved_by: data-platform-leads
+    expires: "2027-06-30"
+```
+
+- While an exception is active (on or before `expires`, judged on `as_of` when set, otherwise today), `foothold diff --fail-on-new`, the Action and `foothold gate` do not fail for that finding. The report lists it as "accepted until DATE (reason)", `why` and the viewer show it, and SARIF marks the result as suppressed (`accepted`), so code scanning shows it as dismissed.
+- An expired exception fails the check with "exception for F-… expired on DATE", even when nothing else changed, until someone renews or removes it.
+- An exception stays tied to the route it was approved for. When the best route between the same foothold and crown jewel changes, the report says "the route changed since the exception was approved" and the check fails.
+- An exception whose finding is not in the scan is listed as unused. Exceptions a change adds, renews or removes are listed for the reviewer.
+- `foothold gate` honours only the exceptions already in the inputs, and asks a person when a coding agent's edit adds or changes one, so an agent cannot accept its own risk.
+
+The store records each one as `(:Exception {reason, approved_by, expires, state})-[:ACCEPTS {signature}]->(:Finding)`.
 
 ### GitHub OIDC subject format
 

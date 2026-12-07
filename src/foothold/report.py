@@ -63,7 +63,9 @@ def hop_line(hop: Hop) -> Text:
     return text
 
 
-def print_why(console: Console, finding: Finding, evidence: dict[str, dict]) -> None:
+def print_why(
+    console: Console, finding: Finding, evidence: dict[str, dict], exception: dict | None = None
+) -> None:
     style = VERDICT_STYLE[finding.verdict]
     console.print(
         Text.assemble(
@@ -75,6 +77,14 @@ def print_why(console: Console, finding: Finding, evidence: dict[str, dict]) -> 
     )
     if finding.alternatives:
         console.print(f"  {finding.alternatives} other route(s) reach the same jewel.", style="dim")
+    if exception:
+        when, why = exception["expires"], exception["reason"]
+        if exception.get("state") == "active":
+            msg = f"  Accepted risk until {when} ({why}), approved by {exception['approved_by']}."
+            console.print(Text(msg, style="green"))
+        else:
+            msg = f"  The exception for this finding expired on {when} ({why})."
+            console.print(Text(msg, style="bold red"))
     if finding.model_dependent:
         console.print(
             "  Depends on model behaviour: an AI agent on this route acts only if it follows "
@@ -109,6 +119,7 @@ def print_diff(console: Console, d) -> None:
             console.print(Text(f"  - {entry}"))
     if d.empty:
         console.print("[green]No attack path or intended flow changed.[/green]")
+        _print_exceptions(console, d)
         return
     console.print(
         Text.assemble(
@@ -145,6 +156,18 @@ def print_diff(console: Console, d) -> None:
             f"intended flow [bold]{fc.id}[/bold]: {fc.base or 'absent'} -> "
             f"{fc.head or 'absent'} ({mark})"
         )
+    _print_exceptions(console, d)
+
+
+def _print_exceptions(console: Console, d) -> None:
+    from foothold.diff import _exception_lines
+
+    for line in _exception_lines(d):
+        if not line:
+            continue
+        text = line.replace("**", "").replace("`", "")
+        style = "bold" if line.startswith("**") else ("red" if "no longer" in text else "")
+        console.print(Text(text, style=style))
 
 
 # ---- fixes --------------------------------------------------------------------

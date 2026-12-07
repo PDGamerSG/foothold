@@ -41,7 +41,12 @@ def test_remediation_queue_groups_exact_patches_and_ranks_their_verified_impact(
     assert len(queue) == 10
     first = queue[0]
     assert first["closed"] == [
-        "F-04cdb9", "F-1a552d", "F-5b7793", "F-b45797", "F-cd9f86", "F-f92f3c",
+        "F-04cdb9",
+        "F-1a552d",
+        "F-5b7793",
+        "F-b45797",
+        "F-cd9f86",
+        "F-f92f3c",
     ]
     assert not first["needs"]
     assert queue[-1]["needs"]
@@ -123,3 +128,12 @@ def test_overview_shows_the_verified_plan_with_its_patch():
     assert plan["uncovered"] == ["F-1df10a"]
     assert [s["order"] for s in plan["steps"]] == list(range(1, len(plan["steps"]) + 1))
     assert plan["patch"].startswith("--- ")
+
+
+def test_findings_carry_their_accepted_risk():
+    with open_store(STORE, readonly=True) as db:
+        data = view.collect(db)
+    by_id = {f["id"]: f for f in data["findings"]}
+    assert by_id["F-1df10a"]["exception"]["state"] == "active"
+    assert by_id["F-1df10a"]["exception"]["expires"] == "2027-06-30"
+    assert by_id["F-5b7793"]["exception"] is None

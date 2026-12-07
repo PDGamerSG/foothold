@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from foothold import sourcemap
@@ -70,6 +71,21 @@ class IntendedFlow:
 
 
 @dataclass
+class AcceptedRisk:
+    """An exception in foothold.yml: a finding the team accepts until a date."""
+
+    finding: str
+    reason: str
+    approved_by: str
+    expires: date
+    index: int = 0
+
+    def state(self, today: date) -> str:
+        """active through the expiry date, expired after it."""
+        return "active" if today <= self.expires else "expired"
+
+
+@dataclass
 class Config:
     root: Path
     doc: SourceDoc
@@ -80,6 +96,12 @@ class Config:
     intended_flows: list[IntendedFlow] = field(default_factory=list)
     # Evaluate time conditions as of this moment instead of the time of the scan.
     as_of: datetime | None = None
+    exceptions: list[AcceptedRisk] = field(default_factory=list)
+
+    @property
+    def today(self) -> date:
+        """The date exceptions are judged on: as_of when set, otherwise today (UTC)."""
+        return (self.as_of or datetime.now(UTC)).date()
 
 
 def _as_of(value) -> datetime | None:
@@ -95,6 +117,9 @@ def _as_of(value) -> datetime | None:
     if moment.tzinfo is None:
         raise ConfigError("foothold.yml: as_of needs a time zone, for example 2026-12-01T00:00:00Z")
     return moment.astimezone(UTC)
+
+
+FINDING_ID = re.compile(r"^F-[0-9a-f]{6}$")
 
 
 def _require(data: dict, key: str, where: str):
@@ -171,6 +196,29 @@ def load_config(root: Path) -> Config:
                 resource=_require(f, "resource", where),
                 index=i,
                 context={str(k): str(v) for k, v in (f.get("context") or {}).items()},
+            )
+        )
+    seen: set[str] = set()
+    for i, e in enumerate(data.get("exceptions") or []):
+        where = f"foothold.yml{pointer('exceptions', i)}"
+        finding = str(_require(e, "finding", where))
+        if not FINDING_ID.match(finding):
+            raise ConfigError(f"{where}/finding: not a finding ID: {finding}")
+        if finding in seen:
+            raise ConfigError(f"{where}/finding: {finding} has two exceptions")
+        seen.add(finding)
+        raw = _require(e, "expires", where)
+        try:
+            expires = raw if isinstance(raw, date) else date.fromisoformat(str(raw))
+        except ValueError as exc:
+            raise ConfigError(f"{where}/expires: not a date (YYYY-MM-DD): {raw}") from exc
+        cfg.exceptions.append(
+            AcceptedRisk(
+                finding=finding,
+                reason=str(_require(e, "reason", where)),
+                approved_by=str(_require(e, "approved_by", where)),
+                expires=expires,
+                index=i,
             )
         )
     return cfg

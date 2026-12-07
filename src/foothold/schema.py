@@ -24,6 +24,7 @@ LABELS: frozenset[str] = frozenset(
         "Plan",
         "Agent",
         "McpServer",
+        "Exception",
     }
 )
 
@@ -70,6 +71,8 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "RUNS_IN",
         "CONNECTS_TO",
         "RUNS_AGENT",
+        # accepted risk
+        "ACCEPTS",
     }
 )
 
