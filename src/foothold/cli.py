@@ -796,14 +796,81 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_history(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold import history
+    from foothold.report import rows_table
+
+    if args.history_command == "add":
+        if not Path(args.scan).exists():
+            console.print(f"[red]no store at {escape(args.scan)}[/red] (run `foothold scan` first)")
+            return 2
+        try:
+            counts = history.add(args.scan, args.into, args.revision, args.at)
+        except ValueError as exc:
+            console.print(f"[red]{escape(str(exc))}[/red]")
+            return 2
+        console.print(
+            f"Added {escape(args.revision)} to {escape(args.into)} "
+            f"({counts['nodes']} nodes, {counts['relationships']} relationships)"
+        )
+        return 0
+    ctx = _open_existing(args.history)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        if args.finding:
+            events = history.timeline(db, args.finding)
+            if args.json:
+                print(json.dumps({"finding": args.finding, "events": events}, indent=2))
+                return 0
+            if not events:
+                console.print(f"[yellow]{escape(args.finding)} is in no recorded revision[/yellow]")
+                return 0
+            console.print(f"[bold]{escape(args.finding)}[/bold]")
+            for e in events:
+                console.print(f"  {e['event']} in {escape(e['revision'])} ({e['at']})")
+            return 0
+        revs = history.revisions(db)
+    if args.json:
+        print(json.dumps({"revisions": revs}, indent=2))
+        return 0
+    def ids(found: list[str]) -> str:
+        return ", ".join(found) if len(found) <= 3 else f"{len(found)} paths"
+
+    rows = [
+        {
+            "revision": r["revision"],
+            "at (UTC)": r["at"][:16].replace("T", " "),
+            "open paths": r["open"],
+            "first seen": ids(r["opened"]),
+            "closed": ids(r["closed"]),
+            "reopened": ids(r["reopened"]),
+        }
+        for r in revs
+    ]
+    console.print(rows_table(rows, "Paths across revisions"))
+    return 0
+
+
 def cmd_view(args: argparse.Namespace) -> int:
     from foothold.view import render
 
     ctx = _open_existing(args.store)
     if ctx is None:
         return 2
+    if args.history and not Path(args.history).exists():
+        console.print(f"[red]no history store at {escape(args.history)}[/red]")
+        return 2
     with ctx as db:
-        html = render(db, args.store)
+        if args.history:
+            from foothold.store import open_store
+
+            with open_store(args.history, readonly=True) as hdb:
+                html = render(db, args.store, history_db=hdb)
+        else:
+            html = render(db, args.store)
     out = Path(args.out or Path(args.store).with_suffix(".html").name)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
@@ -1099,9 +1166,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     awscli.set_defaults(func=cmd_import_aws)
 
+    hist = sub.add_parser("history", help="findings across revisions in a history store")
+    hist_sub = hist.add_subparsers(dest="history_command", required=True)
+    h_add = hist_sub.add_parser("add", help="record one scan as a revision")
+    h_add.add_argument("scan", help="Relate store written by `foothold scan`")
+    h_add.add_argument("--into", required=True, help="history store to add to (created if new)")
+    h_add.add_argument("--revision", required=True, help="revision name, for example a commit")
+    h_add.add_argument("--at", help="time of the revision, ISO 8601 with a zone (default: scan)")
+    h_show = hist_sub.add_parser("show", help="revisions, or one finding's events")
+    h_show.add_argument("history", help="history store written by `foothold history add`")
+    h_show.add_argument("--finding", help="show when this finding was first seen, closed, reopened")
+    h_show.add_argument("--json", action="store_true", help="print JSON")
+    hist.set_defaults(func=cmd_history)
+
     view = sub.add_parser("view", help="write a scan as one self-contained HTML page")
     view.add_argument("store", help="Relate store written by `foothold scan`")
     view.add_argument("-o", "--out", help="HTML file to write (default: <store name>.html)")
+    view.add_argument("--history", help="history store: first-seen revisions and a trend line")
     view.set_defaults(func=cmd_view)
 
     fleet = sub.add_parser("fleet", help="share aggregate scan summaries with Neo4j")

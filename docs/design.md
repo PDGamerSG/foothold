@@ -128,6 +128,10 @@ Whether a model follows injected text cannot be decided from files, so `CAN_INST
 
 Credentials: an MCP server's `env` entry `AWS_PROFILE` matches the declared credential with that `aws_profile`, held by an identity whose agent starts the server; a literal `AWS_ACCESS_KEY_ID` matches the declared `aws-access-key` credential with that `key_id`. Values are compared, never stored.
 
+### History store
+
+A scan store is rebuilt on every scan, so history goes in a second store with its own closed vocabulary (`src/foothold/history.py`): `(:Scan {key: REV, at, input_sha256, open})`, `(:Finding {key, foothold, jewel})`, `(:Scan)-[:OBSERVED {verdict, signature, hop_count}]->(:Finding)`, and, rebuilt after every `history add`, `(:Scan)-[:NEXT]->(:Scan)` in `at` order, `(:Finding)-[:FIRST_SEEN_IN]->(:Scan)`, `(:Finding)-[:CLOSED_IN]->(:Scan)` for each first later scan that no longer observes it, and `(:Finding)-[:REOPENED_IN]->(:Scan)`. Adding a revision again replaces its observations, so the store is the same however often a revision is added.
+
 ## 5. IAM evaluation (the hard part)
 
 Supported, following the AWS evaluation order:
@@ -254,6 +258,8 @@ foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold mcp    <scan.rl> [--input dir]              Foothold's own read-only MCP tools
 foothold gate   <input-dir> [--print-config]         PreToolUse hook: deny agent edits that open a path
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
+foothold history add <scan.rl> --into h.rl --revision REV   record a revision
+foothold history show <h.rl> [--finding ID]          paths across revisions
 foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
 foothold import aws <file.json>... -o resources.json  resources from saved AWS CLI output
 foothold fleet  init | publish <scan.rl> | list | page   aggregate counts to Neo4j (optional)

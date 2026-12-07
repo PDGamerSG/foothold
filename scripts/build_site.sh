@@ -7,7 +7,7 @@ set -euo pipefail
 py="${PYTHON:-python3}"
 out="${1:-site}"
 mkdir -p "$out"
-"$py" -m foothold view stores/acme.rl -o "$out/index.html"
+"$py" -m foothold view stores/acme.rl --history stores/acme-history.rl -o "$out/index.html"
 if [[ -n "${NEO4J_URI:-}" ]]; then
   # A Neo4j outage must not take the viewer down with it.
   "$py" -m foothold fleet page -o "$out/fleet.html" || echo "fleet page skipped" >&2
