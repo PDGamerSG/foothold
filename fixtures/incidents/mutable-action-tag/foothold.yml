@@ -1,0 +1,17 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+org: example
+aws_account: "111122223333"
+repos:
+  - full_name: example/app
+    path: repos/app
+    visibility: private
+crown_jewels:
+  - arn: arn:aws:s3:::example-customer-exports
+    reason: Customer exports
+    actions: ["s3:GetObject"]
+intended_flows:
+  - id: release-uploads-site
+    description: The release job uploads the built site.
+    from: example/app:.github/workflows/release.yml#release
+    action: s3:PutObject
+    resource: arn:aws:s3:::example-site/*

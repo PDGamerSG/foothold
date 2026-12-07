@@ -1,0 +1,14 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+identities:
+  - id: dev-kim
+    kind: developer
+    name: Kim (marketing engineer laptop)
+    credentials:
+      - id: kim-aws
+        kind: aws-profile
+        aws_profile: mail-ops
+        authenticates_as: arn:aws:iam::111122223333:user/kim
+    agents:
+      - id: kim-agent
+        product: claude-code
+        works_on: [example/mailer]

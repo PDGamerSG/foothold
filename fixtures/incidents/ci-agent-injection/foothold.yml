@@ -1,0 +1,11 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+org: example
+aws_account: "111122223333"
+repos:
+  - full_name: example/tracker
+    path: repos/tracker
+    visibility: public
+crown_jewels:
+  - arn: arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/release-token
+    reason: Package registry publish token
+    actions: ["secretsmanager:GetSecretValue"]

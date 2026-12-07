@@ -1,0 +1,17 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+org: example
+aws_account: "111122223333"
+repos:
+  - full_name: example/site
+    path: repos/site
+    visibility: public
+crown_jewels:
+  - arn: arn:aws:s3:::example-user-uploads
+    reason: Files users uploaded
+    actions: ["s3:GetObject"]
+intended_flows:
+  - id: preview-uploads
+    description: The preview job uploads each pull request's build.
+    from: example/site:.github/workflows/preview.yml#preview
+    action: s3:PutObject
+    resource: arn:aws:s3:::example-previews/*

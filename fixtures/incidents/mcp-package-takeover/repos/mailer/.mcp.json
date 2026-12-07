@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mail": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@example-mail/mcp-server"
+      ],
+      "env": {
+        "AWS_PROFILE": "mail-ops"
+      }
+    }
+  }
+}

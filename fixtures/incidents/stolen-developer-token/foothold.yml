@@ -1,0 +1,17 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+org: example
+aws_account: "111122223333"
+repos:
+  - full_name: example/infra
+    path: repos/infra
+    visibility: private
+crown_jewels:
+  - arn: arn:aws:s3:::example-prod-data
+    reason: Production data
+    actions: ["s3:GetObject"]
+intended_flows:
+  - id: deploy-uploads-templates
+    description: The deploy job uploads stack templates.
+    from: example/infra:.github/workflows/deploy.yml#deploy
+    action: s3:PutObject
+    resource: arn:aws:s3:::example-templates/*
