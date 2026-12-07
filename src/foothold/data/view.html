@@ -128,13 +128,53 @@ tr:last-child td { border-bottom: 0; }
 .remediations > li:last-child { padding-bottom: 0; }
 .remediations h3 { overflow-wrap: anywhere; }
 .remediations a.chip { color: inherit; }
+main.wrap.solo { grid-template-columns: minmax(0, 1fr); }
+main.wrap.solo > nav { display: none; }
+main.wrap.wide { max-width: none; grid-template-columns: 230px minmax(0, 1fr); }
+@media (max-width: 900px) { main.wrap.wide { grid-template-columns: minmax(0, 1fr); } }
+.graphwrap { overflow-x: auto; overflow-y: hidden; margin: 12px -6px 0; padding: 0 6px 6px; -webkit-overflow-scrolling: touch; }
+.graphwrap svg { display: block; font-family: var(--sans); }
+.g-layer { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; fill: var(--muted); }
+.g-node { cursor: pointer; }
+.g-node rect { fill: var(--panel); stroke: var(--c); }
+.g-node.end rect { fill: color-mix(in srgb, var(--c) 10%, var(--panel)); }
+.g-node .nm { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.g-node .kd { font-size: 11px; fill: var(--muted); }
+.g-node:focus { outline: none; }
+.g-node:focus-visible rect, .g-node.picked rect { stroke: var(--ink); }
+.g-edge { fill: none; stroke: var(--muted); stroke-width: 1.4; opacity: 0.55; }
+.g-edge.unknown { stroke-dasharray: 5 4; }
+.g-edge.on { stroke: var(--ink); stroke-width: 2.4; opacity: 1; }
+.g-hit { fill: none; stroke: transparent; stroke-width: 12; }
+.g-cut { stroke: var(--good); stroke-width: 3; stroke-linecap: round; }
+svg.focus .g-node:not(.on) { opacity: 0.28; }
+svg.focus .g-edge:not(.on) { opacity: 0.12; }
+.g-node, .g-edge { transition: opacity 160ms ease; }
+@media (prefers-reduced-motion: reduce) { .g-node, .g-edge, .item { transition: none; } }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { overflow: visible; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.toolbar button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: inherit; cursor: pointer; }
+.toolbar button[aria-pressed="true"] { background: var(--soft); border-color: var(--muted); font-weight: 600; }
+.toolbar button:disabled { opacity: 0.5; cursor: default; }
+.through { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; background: var(--soft); border-radius: 6px; padding: 6px 10px; }
+.through button { font: inherit; font-size: 12px; border: 0; background: none; color: var(--muted); cursor: pointer; text-decoration: underline; }
+.query { border-top: 1px solid var(--line); padding: 18px 0 4px; }
+.query:first-of-type { border-top: 0; padding-top: 4px; }
+.query h3 { font-size: 16px; }
+.query pre.cy { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 8px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.query .repro { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; overflow-wrap: anywhere; }
+.query .tbl { overflow-x: auto; margin-top: 10px; }
+.query table { font-size: 13px; }
+.query td.num { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .ev li { grid-template-columns: minmax(0, 1fr); gap: 2px; } .cite { white-space: normal; overflow-wrap: anywhere; } section.card { padding: 16px; } }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="top"><span class="brand">Foothold</span><a class="tab" id="tab-paths" href="#">Paths</a><a class="tab" id="tab-overview" href="#overview">Overview</a><span class="meta" id="meta"></span></div>
+    <div class="top"><span class="brand">Foothold</span><a class="tab" id="tab-paths" href="#">Paths</a><a class="tab" id="tab-overview" href="#overview">Overview</a><a class="tab" id="tab-graph" href="#graph">Graph</a><a class="tab" id="tab-queries" href="#queries">Queries</a><span class="meta" id="meta"></span></div>
     <div class="stats" id="stats"></div>
   </div>
 </header>
@@ -147,7 +187,9 @@ tr:last-child td { border-bottom: 0; }
 "use strict";
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const KIND = { Identity: "Identity", Credential: "Credential", Job: "GitHub Actions job", Principal: "AWS principal", Resource: "Crown jewel" };
-const STATE = { q: "", verdict: "all", jewel: "all" };
+const STATE = { q: "", verdict: "all", jewel: "all", node: null, cut: false, mode: "paths" };
+const GRAPH = DATA.graph || { layers: [], nodes: [], edges: [] };
+const QUERIES = DATA.queries || [];
 
 function el(tag, attrs, ...kids) {
   const n = document.createElement(tag);
@@ -155,7 +197,7 @@ function el(tag, attrs, ...kids) {
     if (v == null || v === false) continue;
     if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
   }
-  for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
   return n;
 }
 const verdict = v => el("span", { class: "v v-" + v }, v);
@@ -194,7 +236,12 @@ function header() {
     stat(holding + " of " + DATA.flows.length, "intended flows hold"));
 }
 
+function routeKeys(f) {
+  return new Set([f.hops[0].src.key, ...f.hops.map(h => h.dst.key)]);
+}
+
 function matches(f) {
+  if (STATE.mode === "graph" && STATE.node && !routeKeys(f).has(STATE.node)) return false;
   if (STATE.verdict !== "all" && f.verdict !== STATE.verdict) return false;
   if (STATE.jewel !== "all" && f.jewel.key !== STATE.jewel) return false;
   const q = STATE.q.trim().toLowerCase();
@@ -234,11 +281,17 @@ function nav(current) {
   const shown = DATA.findings.filter(matches);
   const count = document.getElementById("count");
   if (count) count.textContent = shown.length === DATA.findings.length ? "" : "showing " + shown.length + " of " + DATA.findings.length;
+  const prefix = STATE.mode === "graph" ? "graph/" : "";
   list.replaceChildren(...shown.map(f => el("li", {},
-    el("button", { class: "item", type: "button", "aria-current": f.id === current ? "true" : "false", onclick: () => { location.hash = f.id; } },
+    el("button", { class: "item", type: "button", "aria-current": f.id === current ? "true" : "false", onclick: () => { location.hash = prefix + f.id; } },
       el("div", { class: "head" }, el("span", { class: "who" }, f.foothold.name), el("span", { class: "id" }, f.id)),
       el("div", { class: "to" }, "reaches " + f.jewel.name),
       el("div", { class: "row" }, verdict(f.verdict), layerStrip(f.layers))))));
+  if (STATE.mode === "graph" && STATE.node) {
+    const n = GRAPH.nodes.find(x => x.key === STATE.node);
+    list.prepend(el("li", { class: "through" }, el("span", {}, "Routes through ", el("b", {}, n ? gname(n) : STATE.node)),
+      el("button", { type: "button", onclick: () => { STATE.node = null; show(); } }, "clear")));
+  }
   if (!DATA.findings.length) list.append(el("li", { class: "empty" }, "No path from any foothold reaches a crown jewel."));
   else if (!shown.length) list.append(el("li", { class: "empty" }, "No path matches the filter."));
 }
@@ -368,15 +421,245 @@ function flows() {
         el("td", {}, flowVerdict(x.verdict)), el("td", { class: "muted" }, x.via))))));
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag, attrs, ...kids) {
+  const n = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return n;
+}
+const gname = n => n.label === "Job" ? n.key.replace(".github/workflows/", "") : n.name;
+const clip = (t, max) => t.length > max ? t.slice(0, Math.max(1, max - 1)) + "…" : t;
+// Up to two lines of at most max characters, broken at spaces, slashes or colons.
+function wrap2(t, max) {
+  if (t.length <= max) return [t];
+  const cut = Math.max(...[" ", "/", ":", "-", "("].map(c => t.lastIndexOf(c, max)));
+  const at = cut > max / 3 ? cut + (t[cut] === " " ? 1 : t[cut] === "(" ? 0 : 1) : max;
+  return [t.slice(0, at).trimEnd(), clip(t.slice(at).trimStart(), max)];
+}
+
+// Columns: one block per layer, left to right, and inside a layer one column per step
+// along relationships that stay in the layer (identity -> credential, role -> role).
+function graphLayout(width) {
+  const byKey = new Map(GRAPH.nodes.map(n => [n.key, n]));
+  const depth = new Map(GRAPH.nodes.map(n => [n.key, 0]));
+  for (let i = 0; i < GRAPH.nodes.length; i++) {
+    let moved = false;
+    for (const e of GRAPH.edges) {
+      const a = byKey.get(e.src), b = byKey.get(e.dst);
+      if (!a || !b || a.layer !== b.layer) continue;
+      const d = Math.min(depth.get(e.src) + 1, 6);
+      if (d > depth.get(e.dst)) { depth.set(e.dst, d); moved = true; }
+    }
+    if (!moved) break;
+  }
+  const offset = {}, span = {};
+  let cols = 0;
+  for (const l of GRAPH.layers) {
+    const inLayer = GRAPH.nodes.filter(n => n.layer === l);
+    span[l] = inLayer.length ? Math.max(...inLayer.map(n => depth.get(n.key))) + 1 : 1;
+    offset[l] = cols;
+    cols += span[l];
+  }
+  const colW = Math.max(150, Math.floor(width / Math.max(cols, 1)));
+  const nodeW = colW - 26, nodeH = 54, gap = 12, top = 34;
+  const columns = Array.from({ length: cols }, () => []);
+  for (const n of GRAPH.nodes) columns[offset[n.layer] + depth.get(n.key)].push(n);
+  // Rows: the first column by route count, then each node next to the median row of the
+  // nodes that lead into it, so most edges run straight across.
+  const pos = new Map(), row = new Map();
+  const preds = new Map(GRAPH.nodes.map(n => [n.key, []]));
+  for (const e of GRAPH.edges) if (preds.has(e.dst)) preds.get(e.dst).push(e.src);
+  columns.forEach((col, c) => {
+    const want = n => {
+      const r = preds.get(n.key).filter(k => row.has(k)).map(k => row.get(k)).sort((a, b) => a - b);
+      return r.length ? r[Math.floor((r.length - 1) / 2)] : -1;
+    };
+    col.sort((a, b) => want(a) - want(b) || b.routes - a.routes || gname(a).localeCompare(gname(b)));
+    let next = 0;
+    for (const n of col) {
+      const r = Math.max(next, want(n));
+      row.set(n.key, r);
+      next = r + 1;
+      pos.set(n.key, { x: c * colW + 2, y: top + r * (nodeH + gap), col: c });
+    }
+  });
+  const rows = Math.max(1, ...[...row.values()].map(r => r + 1));
+  return { pos, colW, nodeW, nodeH, width: cols * colW, height: top + rows * (nodeH + gap), offset, span };
+}
+
+function edgePath(a, b, L) {
+  const y1 = a.y + L.nodeH / 2, y2 = b.y + L.nodeH / 2;
+  if (b.col > a.col) {
+    const x1 = a.x + L.nodeW, x2 = b.x - 6, dx = Math.max(28, (x2 - x1) / 2);
+    return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+  }
+  const x = a.x + L.nodeW, bend = x + 20;
+  return `M${x},${y1} C${bend},${y1} ${bend},${y2} ${b.x + L.nodeW + 6},${y2}`;
+}
+
+function bestFix(f) {
+  return f ? f.fixes.find(x => x.best && x.status === "accepted") : null;
+}
+
+function graphCard(selected) {
+  const card = el("section", { class: "card" });
+  if (!GRAPH.nodes.length) {
+    card.append(el("h2", {}, "Attack graph"), el("p", { class: "empty" }, "No path from any foothold reaches a crown jewel."));
+    return card;
+  }
+  const holder = el("div", { class: "graphwrap", id: "attack-graph" });
+  const fix = STATE.cut ? bestFix(selected) : null;
+  const toolbar = el("div", { class: "toolbar" },
+    el("button", { type: "button", "aria-pressed": String(STATE.cut), disabled: !bestFix(selected),
+      title: selected ? "Mark the hop the best tested fix cuts" : "Select a path first",
+      onclick: () => { location.hash = "graph/" + selected.id + (STATE.cut ? "" : "/fix"); } }, "Show best fix"),
+    selected ? el("a", { class: "chip", href: "#" + selected.id }, "Open " + selected.id + " with its evidence") : null);
+  const routes = GRAPH.edges.length;
+  card.append(...[
+    el("h2", {}, "Attack graph"),
+    el("p", { class: "muted", style: "margin:0" }, selected
+      ? [selected.foothold.name, " reaches ", selected.jewel.name, " in " + plural(selected.hops.length, "hop") + ". Other routes are dimmed."]
+      : "Every relationship on a route from a foothold to a crown jewel (" + plural(routes, "relationship") + "). Heavier outlines carry more routes. Select a path on the left, or a node to list the paths through it."),
+    toolbar, holder,
+    el("div", { class: "legend" },
+      GRAPH.layers.map(l => el("span", { class: "l-" + l }, el("span", { class: "dot" }), l)),
+      el("span", {}, "- - unknown hop"),
+      fix ? el("span", { style: "color:var(--good)" }, "|| hop the fix cuts") : null),
+    fix ? el("div", { style: "margin-top:12px" },
+      el("h3", {}, fix.title),
+      el("div", { class: "sub" }, status(fix.status), el("span", {}, plural(fix.lines_changed, "changed line")),
+        (fix.also_closed || []).length ? [el("span", {}, "also closes"), fix.also_closed.map(id => el("a", { class: "chip", href: "#graph/" + id }, id))] : el("span", {}, "closes this path only"))) : null].filter(Boolean));
+  requestAnimationFrame(() => drawGraph(holder, selected, fix));
+  return card;
+}
+
+function drawGraph(holder, selected, fix) {
+  const L = graphLayout(Math.max(holder.clientWidth - 4, 600));
+  const onRoute = selected ? new Set(selected.hops.map(h => h.id)) : null;
+  const onNodes = selected ? routeKeys(selected) : STATE.node ? new Set([STATE.node]) : null;
+  const cut = new Set(fix && fix.hop ? fix.hop.split(",") : []);
+  const root = svg("svg", { width: L.width, height: L.height, viewBox: `0 0 ${L.width} ${L.height}`, role: "img",
+    "aria-label": "Attack graph: " + GRAPH.nodes.length + " nodes in " + GRAPH.layers.length + " layers", class: onNodes ? "focus" : null });
+  root.append(svg("defs", {}, svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" },
+    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--muted)" }))));
+  for (const l of GRAPH.layers) {
+    const x = L.offset[l] * L.colW + 2;
+    root.append(svg("text", { class: "g-layer", x, y: 14 }, l));
+    root.append(svg("line", { x1: x, x2: x + L.span[l] * L.colW - 26, y1: 22, y2: 22, stroke: "var(--line)" }));
+  }
+  const byKey = new Map(GRAPH.nodes.map(n => [n.key, n]));
+  const edgeLayer = svg("g", {}), cutLines = [];
+  for (const e of GRAPH.edges) {
+    const a = L.pos.get(e.src), b = L.pos.get(e.dst);
+    if (!a || !b) continue;
+    const d = edgePath(a, b, L);
+    const lit = onRoute ? onRoute.has(e.id) : STATE.node ? (e.src === STATE.node || e.dst === STATE.node) : false;
+    const line = svg("path", { d, class: "g-edge" + (e.verdict === "unknown" ? " unknown" : "") + (lit ? " on" : ""), "marker-end": "url(#arrow)" });
+    const label = gname(byKey.get(e.src)) + " " + e.verb + " " + gname(byKey.get(e.dst)) + (e.verdict === "reachable" ? "" : " (" + e.verdict + ")");
+    edgeLayer.append(svg("g", {}, line, svg("path", { d, class: "g-hit" }, svg("title", {}, label))));
+    if (cut.has(e.id)) cutLines.push(line);
+  }
+  root.append(edgeLayer);
+  for (const n of GRAPH.nodes) {
+    const p = L.pos.get(n.key);
+    const on = onNodes ? onNodes.has(n.key) : false;
+    const end = n.foothold || n.crown_jewel;
+    const weight = Math.min(1 + n.routes / 3, 5);
+    const kind = (n.foothold ? "foothold · " : n.crown_jewel ? "crown jewel · " : "") + plural(n.routes, "route");
+    const what = (n.foothold ? "foothold, " : n.crown_jewel ? "crown jewel, " : "") + (KIND[n.label] || n.label) + ", " + plural(n.routes, "route");
+    const g = svg("g", { class: "g-node l-" + n.layer + (end ? " end" : "") + (on ? " on" : "") + (STATE.node === n.key ? " picked" : ""),
+      transform: `translate(${p.x},${p.y})`, tabindex: "0", role: "button", "aria-pressed": String(STATE.node === n.key),
+      "aria-label": gname(n) + ", " + what,
+      onclick: () => { STATE.node = STATE.node === n.key ? null : n.key; if (selected && STATE.node && !routeKeys(selected).has(STATE.node)) location.hash = "graph"; else show(); },
+      onkeydown: ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.currentTarget.dispatchEvent(new MouseEvent("click")); } } },
+      svg("title", {}, gname(n) + " (" + what + ")"),
+      svg("rect", { width: L.nodeW, height: L.nodeH, rx: end ? 16 : 7, "stroke-width": weight }),
+      wrap2(gname(n), Math.floor((L.nodeW - 18) / 7)).map((t, i) => svg("text", { class: "nm", x: 10, y: 17 + i * 15 }, t)),
+      svg("text", { class: "kd", x: 10, y: 46 }, clip(kind, Math.floor((L.nodeW - 18) / 5.6))));
+    root.append(g);
+  }
+  // A cut mark across the middle of each hop the best fix removes.
+  for (const line of cutLines) {
+    const len = line.getTotalLength();
+    const m = line.getPointAtLength(len / 2), q = line.getPointAtLength(Math.min(len, len / 2 + 1));
+    const ang = Math.atan2(q.y - m.y, q.x - m.x) + Math.PI / 2, r = 9;
+    for (const off of [-3, 3]) {
+      const ox = Math.cos(ang - Math.PI / 2) * off, oy = Math.sin(ang - Math.PI / 2) * off;
+      root.append(svg("line", { class: "g-cut", x1: m.x + ox - Math.cos(ang) * r, y1: m.y + oy - Math.sin(ang) * r, x2: m.x + ox + Math.cos(ang) * r, y2: m.y + oy + Math.sin(ang) * r }));
+    }
+  }
+  holder.replaceChildren(root);
+}
+
+// Line breaks before top-level clauses, for reading only; Copy keeps the original text.
+function cypherLines(q) {
+  const keys = ["MATCH ", "WHERE ", "UNWIND ", "WITH ", "RETURN ", "ORDER BY ", "LIMIT "];
+  let out = "", depth = 0, quote = null;
+  for (let i = 0; i < q.length; i++) {
+    const ch = q[i];
+    if (quote) { if (ch === quote) quote = null; }
+    else if (ch === "'" || ch === '"') quote = ch;
+    else if ("([{".includes(ch)) depth++;
+    else if (")]}".includes(ch)) depth--;
+    else if (ch === " " && depth === 0 && i > 0 && keys.some(k => q.startsWith(k, i + 1))) { out += "\n"; continue; }
+    out += ch;
+  }
+  return out;
+}
+
+function queriesCard() {
+  const store = DATA.store || "<store>";
+  const card = el("section", { class: "card" }, el("h2", {}, "Questions the graph answers"),
+    el("p", { class: "muted", style: "margin:0 0 6px" }, "Each answer is one read-only Cypher query over this scan's Relate store, run when the page was built. Copy a query into any Relate client, or rerun it with the command under it."));
+  if (!QUERIES.length) card.append(el("p", { class: "empty" }, "No queries in this page."));
+  for (const q of QUERIES) {
+    const flags = Object.entries(q.params || {}).map(([k, v]) => " --param " + k + "=" + (/^[\w:./@-]+$/.test(v) ? v : JSON.stringify(v))).join("");
+    const copy = el("button", { type: "button", onclick: async () => {
+      try { await navigator.clipboard.writeText(q.cypher); copy.textContent = "Copied"; } catch { copy.textContent = "Copy failed"; }
+      setTimeout(() => { copy.textContent = "Copy Cypher"; }, 1400);
+    } }, "Copy Cypher");
+    const params = Object.entries(q.params || {});
+    card.append(el("div", { class: "query", id: "q-" + q.name },
+      el("h3", {}, q.question),
+      el("div", { class: "sub" }, el("span", { class: "chip mono" }, q.name), el("span", {}, plural(q.total, "row") + (q.total > q.rows.length ? ", first " + q.rows.length + " shown" : "")),
+        params.length ? el("span", {}, "with " + params.map(([k, v]) => k + " = " + v).join(", ")) : null),
+      el("pre", { class: "cy" }, cypherLines(q.cypher)),
+      el("div", { class: "actions" }, copy),
+      q.rows.length ? el("div", { class: "tbl" }, el("table", {},
+        el("thead", {}, el("tr", {}, q.columns.map(c => el("th", {}, c)))),
+        el("tbody", {}, q.rows.map(r => el("tr", {}, r.map(v => el("td", { class: typeof v === "number" ? "num" : null }, v))))))) : el("p", { class: "muted" }, "No rows: nothing in this scan matches."),
+      el("div", { class: "repro" }, "uv run foothold query " + store + " --name " + q.name + flags)));
+  }
+  return card;
+}
+
 function show() {
   const id = current();
   const detail = document.getElementById("detail");
-  const onOverview = id === "overview";
-  document.getElementById("tab-overview").setAttribute("aria-current", onOverview ? "page" : "false");
-  document.getElementById("tab-paths").setAttribute("aria-current", onOverview ? "false" : "page");
-  if (onOverview) {
+  const main = document.querySelector("main.wrap");
+  STATE.mode = id === "overview" ? "overview" : id === "queries" ? "queries" : id === "graph" || id.startsWith("graph/") ? "graph" : "paths";
+  for (const t of ["paths", "overview", "graph", "queries"]) document.getElementById("tab-" + t).setAttribute("aria-current", STATE.mode === t ? "page" : "false");
+  main.classList.toggle("solo", STATE.mode === "queries");
+  main.classList.toggle("wide", STATE.mode === "graph");
+  if (STATE.mode === "overview") {
     nav(null);
     detail.replaceChildren(overview(), remediationQueue() || "", flows() || "");
+    return;
+  }
+  if (STATE.mode === "queries") {
+    detail.replaceChildren(queriesCard());
+    return;
+  }
+  if (STATE.mode === "graph") {
+    const [fid, extra] = id.slice(6).split("/");
+    const selected = DATA.findings.find(x => x.id === fid) || null;
+    STATE.cut = Boolean(selected && extra === "fix");
+    nav(selected && selected.id);
+    detail.replaceChildren(graphCard(selected));
     return;
   }
   const f = DATA.findings.find(x => x.id === id) || DATA.findings.find(matches) || DATA.findings[0];
@@ -393,6 +676,12 @@ function show() {
 
 header();
 filters();
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  if (STATE.mode !== "graph") return;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(show, 150);
+});
 window.addEventListener("hashchange", () => {
   show();
   // In the one-column layout the detail sits below the path list, so bring it into view.
