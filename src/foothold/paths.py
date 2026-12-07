@@ -155,6 +155,7 @@ def write_findings(db: relate.Database, findings: list[Finding]) -> None:
             },
         )
         links.link_finding(db, f)
+    links.link_exceptions(db)
     queries.store_route_counts(db)
 
 

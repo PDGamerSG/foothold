@@ -49,3 +49,18 @@ def scout(cfg: Config, graph: Graph) -> None:
             resource=flow.resource,
             evidence=graph.add_evidence(ev),
         )
+
+    today = cfg.today
+    for exc in cfg.exceptions:
+        ptr = pointer("exceptions", exc.index)
+        ev = _ev(cfg, ptr, f"exception for {exc.finding} until {exc.expires}: {exc.reason}")
+        graph.add_node(
+            "Exception",
+            f"exception:{exc.finding}",
+            finding=exc.finding,
+            reason=exc.reason,
+            approved_by=exc.approved_by,
+            expires=exc.expires.isoformat(),
+            state=exc.state(today),
+            evidence=graph.add_evidence(ev),
+        )

@@ -171,3 +171,110 @@ def test_suggested_fixes_show_the_tested_patch_once(acme, tmp_path):
     assert md.count("```diff") == 1
     assert "Tested fix: Let gha-preview pass only lambda-preview-exec" in md
     assert md.count("the same patch as for") == 3
+
+
+# ---- accepted risk with an expiry date (exceptions: in foothold.yml)
+
+OPENED_BY_PASS_ROLE = ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]
+
+
+def add_exceptions(root, entries):
+    """Append exception entries to root/foothold.yml."""
+    path = root / "foothold.yml"
+    text = path.read_text()
+    if "\nexceptions:" not in text:
+        text = text.rstrip("\n") + "\nexceptions:\n"
+    for e in entries:
+        text += (
+            f"  - finding: {e['finding']}\n"
+            f"    reason: {e.get('reason', 'Reviewed and accepted for now.')}\n"
+            f"    approved_by: {e.get('approved_by', 'security-team')}\n"
+            f'    expires: "{e["expires"]}"\n'
+        )
+    path.write_text(text)
+
+
+def _pass_role_change(acme, tmp_path, expires):
+    before = tmp_path / "before"
+    after = tmp_path / "after"
+    shutil.copytree(acme, before)
+    shutil.copytree(acme, after)
+    authz = before / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    add_exceptions(
+        after,
+        [{"finding": f, "expires": expires.get(f, "2099-01-01")} for f in OPENED_BY_PASS_ROLE],
+    )
+    return before, after
+
+
+def test_active_exception_lets_the_diff_pass_and_is_listed(acme, tmp_path, capsys):
+    before, after = _pass_role_change(acme, tmp_path, {})
+    assert main(["diff", str(before), str(after), "--markdown", "--fail-on-new"]) == 0
+    md = capsys.readouterr().out
+    assert "**Accepted risk**" in md
+    assert "`F-5b7793` accepted until 2099-01-01 (Reviewed and accepted for now.)" in md
+
+
+def test_expired_exception_fails_with_its_date(acme, tmp_path, capsys):
+    before, after = _pass_role_change(acme, tmp_path, {"F-5b7793": "2020-01-31"})
+    assert main(["diff", str(before), str(after), "--markdown", "--fail-on-new"]) == 1
+    assert "exception for F-5b7793 expired on 2020-01-31" in capsys.readouterr().out
+    # An expired exception fails even when nothing else changed.
+    same = tmp_path / "same"
+    shutil.copytree(acme, same)
+    add_exceptions(same, [{"finding": "F-1a552d", "expires": "2020-01-31"}])
+    assert main(["diff", str(same), str(same), "--fail-on-new"]) == 1
+
+
+def test_exception_for_a_missing_finding_is_listed_as_unused(acme, tmp_path, capsys):
+    root = tmp_path / "acme"
+    shutil.copytree(acme, root)
+    add_exceptions(root, [{"finding": "F-000000", "expires": "2099-01-01"}])
+    assert main(["diff", str(acme), str(root), "--markdown", "--fail-on-new"]) == 0
+    assert "unused exception for F-000000" in capsys.readouterr().out
+
+
+def test_route_change_of_an_accepted_path_fails(acme, tmp_path, capsys):
+    base = tmp_path / "base"
+    head = tmp_path / "head"
+    for root in (base, head):
+        shutil.copytree(acme, root)
+        add_exceptions(root, [{"finding": "F-1a552d", "expires": "2099-01-01"}])
+    authz = head / "aws" / "authz.json"
+    data = json.loads(authz.read_text())
+    priya = next(u for u in data["UserDetailList"] if u["UserName"] == "priya")
+    priya["UserPolicyList"][0]["PolicyDocument"]["Statement"][0]["Action"] = ["lambda:GetFunction"]
+    authz.write_text(json.dumps(data, indent=2) + "\n")
+    assert main(["diff", str(base), str(head), "--markdown", "--fail-on-new"]) == 1
+    out = capsys.readouterr().out
+    assert "`F-1a552d`: the route changed since the exception was approved" in out
+
+
+def test_exceptions_are_stored_and_checked(acme, tmp_path):
+    from foothold.config import ConfigError, load_config
+
+    root = tmp_path / "acme"
+    shutil.copytree(acme, root)
+    add_exceptions(
+        root,
+        [
+            {"finding": "F-1a552d", "expires": "2099-01-01"},
+            {"finding": "F-000000", "expires": "2020-01-01"},
+        ],
+    )
+    run_scan(root, tmp_path / "s.rl")
+    with open_store(tmp_path / "s.rl", readonly=True) as db:
+        rows = query(
+            db,
+            "MATCH (x:Exception) OPTIONAL MATCH (x)-[:ACCEPTS]->(f:Finding) "
+            "RETURN x.finding AS id, x.state AS state, f.key AS accepts ORDER BY id",
+        )
+    got = {r["id"]: (r["state"], r["accepts"]) for r in rows}
+    assert got["F-1a552d"] == ("active", "F-1a552d")
+    assert got["F-000000"] == ("expired", None)
+    bad = tmp_path / "bad"
+    shutil.copytree(acme, bad)
+    add_exceptions(bad, [{"finding": "F-1a552d", "expires": "next year"}])
+    with pytest.raises(ConfigError, match="expires"):
+        load_config(bad)

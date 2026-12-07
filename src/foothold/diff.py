@@ -53,6 +53,17 @@ class FlowChange:
 
 
 @dataclass
+class Accepted:
+    """An exception as one side of a diff sees it."""
+
+    finding: str
+    reason: str
+    approved_by: str
+    expires: str
+    state: str  # active or expired, on that side's scan date
+
+
+@dataclass
 class ScanDiff:
     opened: list[FindingChange] = field(default_factory=list)
     closed: list[FindingChange] = field(default_factory=list)
@@ -61,10 +72,20 @@ class ScanDiff:
     flows: list[FlowChange] = field(default_factory=list)
     scope_comparable: bool | None = None
     scope_lost: list[str] = field(default_factory=list)
+    # Exceptions (accepted risk), judged by judge_exceptions.
+    accepted: dict[str, Accepted] = field(default_factory=dict)  # active, route unchanged
+    expired_exceptions: list[Accepted] = field(default_factory=list)
+    rerouted_exceptions: list[Accepted] = field(default_factory=list)
+    unused_exceptions: list[Accepted] = field(default_factory=list)
+    exceptions_changed: list[str] = field(default_factory=list)
 
     @property
     def regressions(self) -> list[FindingChange]:
-        return [c for c in self.opened + self.changed if c.worse]
+        return [c for c in self.opened + self.changed if c.worse and c.id not in self.accepted]
+
+    @property
+    def exception_failures(self) -> list[Accepted]:
+        return self.expired_exceptions + self.rerouted_exceptions
 
     @property
     def broken_flows(self) -> list[FlowChange]:
@@ -107,6 +128,89 @@ def diff_findings(
         if base_flows.get(fid) != head_flows.get(fid):
             out.flows.append(FlowChange(fid, base_flows.get(fid), head_flows.get(fid)))
     return out
+
+
+def judge_exceptions(
+    d: ScanDiff,
+    base: list[Finding],
+    head: list[Finding],
+    base_exceptions: dict[str, Accepted],
+    head_exceptions: dict[str, Accepted],
+) -> ScanDiff:
+    """Apply the head's exceptions to a diff.
+
+    An active exception accepts its finding, so a change to it does not fail the check.
+    It keeps accepting the finding only while the route is the one it was approved
+    for: when the base side already had the exception and the best route changed, the
+    exception no longer applies. An expired exception fails. An exception whose finding
+    is not in the head scan is unused.
+    """
+    b = {f.id: f for f in base}
+    h = {f.id: f for f in head}
+    for fid, e in sorted(head_exceptions.items()):
+        if fid not in h:
+            d.unused_exceptions.append(e)
+        elif e.state != "active":
+            d.expired_exceptions.append(e)
+        elif fid in base_exceptions and fid in b and b[fid].signature != h[fid].signature:
+            d.rerouted_exceptions.append(e)
+        else:
+            d.accepted[fid] = e
+    for fid in sorted(base_exceptions.keys() | head_exceptions.keys()):
+        old, new = base_exceptions.get(fid), head_exceptions.get(fid)
+        same = (
+            old is not None
+            and new is not None
+            and (
+                (old.reason, old.approved_by, old.expires)
+                == (new.reason, new.approved_by, new.expires)
+            )
+        )
+        if same:
+            continue
+        if old is None:
+            d.exceptions_changed.append(f"{fid}: added, until {new.expires}")
+        elif new is None:
+            d.exceptions_changed.append(f"{fid}: removed")
+        else:
+            d.exceptions_changed.append(f"{fid}: changed, now until {new.expires}")
+    return d
+
+
+def _exception_lines(d: ScanDiff) -> list[str]:
+    lines: list[str] = []
+    changed_ids = {c.id for c in d.opened + d.changed}
+    excused = [e for fid, e in sorted(d.accepted.items()) if fid in changed_ids]
+    if excused:
+        lines += ["**Accepted risk**", ""]
+        lines += [
+            f"- `{e.finding}` accepted until {e.expires} ({escape(e.reason)}), approved by "
+            f"{escape(e.approved_by)}"
+            for e in excused
+        ]
+        lines.append("")
+    problems = [
+        f"- exception for {e.finding} expired on {e.expires} ({escape(e.reason)}); "
+        "review it again or remove it"
+        for e in d.expired_exceptions
+    ] + [
+        f"- `{e.finding}`: the route changed since the exception was approved; review it again"
+        for e in d.rerouted_exceptions
+    ]
+    if problems:
+        lines += ["**Exceptions that no longer apply**", "", *problems, ""]
+    if d.unused_exceptions:
+        lines += ["**Unused exceptions**", ""]
+        lines += [
+            f"- unused exception for {e.finding} (no such finding in this scan)"
+            for e in d.unused_exceptions
+        ]
+        lines.append("")
+    if d.exceptions_changed:
+        lines += ["**Exceptions added or changed by this change**", ""]
+        lines += [f"- {escape(x)}" for x in d.exceptions_changed]
+        lines.append("")
+    return lines
 
 
 def _route(f: Finding) -> str:
@@ -223,6 +327,9 @@ def to_markdown(d: ScanDiff, fixes: dict[str, FixPlan] | None = None) -> str:
         lines.append("")
     if d.empty:
         lines.append("No attack path or intended flow changed.")
+        extra = _exception_lines(d)
+        if extra:
+            lines += ["", *extra]
         return "\n".join(lines) + "\n"
     summary = (
         f"**{len(d.opened)} opened**, **{len(d.closed)} closed**, "
@@ -238,6 +345,8 @@ def to_markdown(d: ScanDiff, fixes: dict[str, FixPlan] | None = None) -> str:
             f = c.finding
             mark = {"opened": "**opened**", "closed": "closed", "changed": "changed"}[c.kind]
             verdict = f.verdict if c.kind != "closed" else "closed"
+            if c.id in d.accepted and c.kind != "closed":
+                verdict += ", accepted"
             extra = f" ({'; '.join(c.reasons)})" if c.reasons else ""
             lines.append(
                 f"| {mark} | `{c.id}` | {f.foothold.get('name') or f.foothold['key']} | "
@@ -250,5 +359,17 @@ def to_markdown(d: ScanDiff, fixes: dict[str, FixPlan] | None = None) -> str:
             mark = "**broken**" if fc.broken else "changed"
             lines.append(f"- `{fc.id}`: {fc.base or 'absent'} → {fc.head or 'absent'} ({mark})")
         lines.append("")
+    lines += _exception_lines(d)
     lines += _diagrams(d, fixes)
     return "\n".join(lines)
+
+
+def accepted_from_config(cfg) -> dict[str, Accepted]:
+    """Exceptions declared in a foothold.yml, judged on its scan date."""
+    today = cfg.today
+    return {
+        e.finding: Accepted(
+            e.finding, e.reason, e.approved_by, e.expires.isoformat(), e.state(today)
+        )
+        for e in cfg.exceptions
+    }

@@ -238,6 +238,10 @@ def collect(db: relate.Database) -> dict:
             }
         )
 
+    exceptions = {
+        r["x"]["finding"]: {k: r["x"].get(k) for k in ("state", "expires", "reason", "approved_by")}
+        for r in query(db, "MATCH (x:Exception) RETURN x {.*} AS x")
+    }
     out_findings = []
     for f in findings:
         hops = [
@@ -267,6 +271,7 @@ def collect(db: relate.Database) -> dict:
                 "hops": hops,
                 "fixes": fixes.get(f.id, []),
                 "decision": decisions.get(f.id),
+                "exception": exceptions.get(f.id),
             }
         )
     by_id = {r["id"]: r["ev"] for r in flow_ev}
