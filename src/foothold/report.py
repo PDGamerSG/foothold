@@ -12,6 +12,7 @@ from foothold.vocab import CLI_VERB, verb
 VERDICT_STYLE = {"reachable": "bold red", "unknown": "yellow", "unreachable": "green"}
 LAYER_STYLE = {"identity": "cyan", "ci": "magenta", "cloud": "blue", "data": "red"}
 
+
 def _short(node: dict) -> str:
     name = node.get("name") or node["key"]
     if node.get("label") == "Job":
@@ -254,3 +255,22 @@ def print_decision(console: Console, decision) -> None:
         )
     for note in decision.notes:
         console.print(f"  note: {note}", style="yellow")
+
+
+def _cell(value) -> str:
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return "" if value is None else str(value)
+
+
+def rows_table(rows: list[dict], title: str | None = None, columns: list[str] | None = None):
+    """Any query result as a table, one column per returned name."""
+    cols = columns or (list(rows[0]) if rows else [])
+    table = Table(title=title, title_justify="left", show_lines=False)
+    for c in cols:
+        table.add_column(c, overflow="fold")
+    for r in rows:
+        table.add_row(*(Text(_cell(r.get(c))) for c in cols))
+    return table

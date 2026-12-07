@@ -89,39 +89,29 @@ When a scan has tested fixes, Overview also shows a remediation queue. It groups
 
 ## Inspect the graph with Relate
 
-A finished scan is committed at [`stores/acme.rl`](stores/acme.rl), a single-file Relate store. Query it with the `relate` CLI ([install](https://relatedb.ai/docs/get-started/install/)):
+A finished scan is committed at [`stores/acme.rl`](stores/acme.rl), a single-file Relate store. Evidence, techniques, intended flows, routes and fix results are relationships in it, so most questions are one Cypher pattern. `foothold query` runs them with no other install:
 
 ```bash
-relate --database stores/acme.rl --read-only --mode table \
-  "MATCH (f:Finding) RETURN f.key, f.foothold, f.jewel, f.hop_count ORDER BY f.key"
+uv run foothold query stores/acme.rl --list                # the named queries and what each answers
+uv run foothold choke stores/acme.rl                       # nodes the most routes pass through
+uv run foothold blast stores/acme.rl sam-github            # everything one stolen token reaches, with tested fixes
+uv run foothold reach stores/acme.rl acme-prod-customer-data --format markdown   # who can reach this data
+uv run foothold query stores/acme.rl --name evidence-hotspots                    # input files behind the most paths
 ```
 
-Tested fixes are stored next to the findings they were tested against:
+`foothold choke` puts the preview job and its role first: 12 of the 18 routes from a foothold to a crown jewel pass through `build` and `gha-preview`. Any read-only Cypher works too; the store is opened read-only, so writes are refused:
 
 ```bash
-relate --database stores/acme.rl --read-only --mode table \
-  "MATCH (x:Fix {best: true})-[t:TESTED]->(f:Finding)
-   RETURN f.key, x.title, x.lines_changed, t.keeps_intended ORDER BY f.key"
-```
-
-Evidence, techniques, intended flows and fix results are relationships too, so these questions are one pattern each. Which input files support the most paths, and which tested patch closes the most paths:
-
-```bash
-relate --database stores/acme.rl --read-only --mode table \
-  "MATCH (sf:SourceFile)<-[:IN_FILE]-(:Evidence)<-[:CITES]-(f:Finding)
-   RETURN sf.key AS file, count(DISTINCT f) AS findings ORDER BY findings DESC, file"
-```
-
-```bash
-relate --database stores/acme.rl --read-only --mode table \
+uv run foothold query stores/acme.rl \
   "MATCH (x:Fix {status: 'accepted'})-[:CLOSES]->(f:Finding)
    RETURN x.title AS fix, count(DISTINCT f) AS paths_closed ORDER BY paths_closed DESC LIMIT 5"
 ```
 
+Every named query is bounded, uses `ACYCLIC` routes and no `CALL { }` subquery, so it also runs through Relate's read-only MCP tool. Optionally, the [`relate` CLI](https://relatedb.ai/docs/get-started/install/) reads the same file:
+
 ```bash
-relate --database stores/acme.rl --read-only --mode table \
-  "MATCH p = (:Identity {key: 'github:anyone'})-[:CAN_RUN_CODE_IN|ASSUMES_VIA_OIDC|CAN_ESCALATE_TO|ALLOWED]->{1,6}(r:Resource {crown_jewel: true})
-   RETURN [n IN nodes(p) | coalesce(n.name, n.key)] AS route"
+DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
+  "MATCH (f:Finding {key: 'F-5b7793'})-[s:STEP]->(n) RETURN s.order, labels(n)[0], coalesce(n.name, n.key) ORDER BY s.order"
 ```
 
 ## Commands
@@ -132,6 +122,10 @@ relate --database stores/acme.rl --read-only --mode table \
 | `foothold paths <store> [--to text] [--json]` | List paths, one per foothold and crown jewel |
 | `foothold paths <store> --sarif out.sarif [--uri-base dir/]` | Write paths as SARIF 2.1.0 for GitHub code scanning |
 | `foothold why <store> <finding-id>` | Show every hop with its source evidence |
+| `foothold query <store> --list \| --name NAME [--param k=v] \| "<cypher>"` | Run a named or raw read-only Cypher query |
+| `foothold choke <store> [--edges]` | Nodes (or single facts) that the most routes pass through |
+| `foothold blast <store> <name-or-key>` | Everything one identity, credential, job or role reaches, with tested fixes per crown jewel |
+| `foothold reach <store> <jewel> [--format table\|markdown\|csv]` | Who and what can reach one crown jewel |
 | `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
