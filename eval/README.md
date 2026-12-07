@@ -117,6 +117,30 @@ against another tool's ability to flag individual problems.
 Before the AI agent layer was added (commit `473604e`), the same fixture gave 10
 findings, with 4, 4 and 0 retained in the three reduced scans.
 
+## Independent check of the path engine
+
+Foothold finds routes with one Cypher quantified path pattern inside Relate.
+`scripts/run_oracle.py` checks it with a second implementation that shares no code
+with that query: it reads the flat list of attack relationships from the store, builds
+an adjacency list in Python and enumerates every simple path of at most 12 hops from
+each foothold to each crown jewel with a depth-first search, skipping `unreachable`
+edges. On `stores/acme.rl` both give the same 13 (foothold, crown jewel) pairs and the
+same route count for every pair, 23 routes in all. `tests/test_oracle.py` keeps it so.
+
+```bash
+uv run python scripts/run_oracle.py
+```
+
+## Incident replays
+
+Five small fictional inputs reproduce the configuration shape of documented incidents:
+tj-actions/changed-files, the UNC6426 chain after the Nx compromise, a
+`pull_request_target` Pwn Request, a coding agent in GitHub Actions started by issue
+text, and the postmark-mcp package takeover. Foothold finds each route with file and
+line evidence on every hop and has an accepted tested fix for each. The mapping from
+each real step to a Foothold relationship, sources, and what Foothold would not have
+seen: [incidents/README.md](incidents/README.md).
+
 ## 3. Fixes
 
 For every Acme finding, `foothold fix --all` tested candidate edits by rescanning the

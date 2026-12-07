@@ -1,0 +1,17 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+org: example
+aws_account: "111122223333"
+repos:
+  - full_name: example/mailer
+    path: repos/mailer
+    visibility: private
+crown_jewels:
+  - arn: arn:aws:s3:::example-mailing-list
+    reason: Customer email addresses
+    actions: ["s3:GetObject"]
+intended_flows:
+  - id: kim-reads-mailing-list
+    description: Kim's campaign work reads the mailing list.
+    from: arn:aws:iam::111122223333:user/kim
+    action: s3:GetObject
+    resource: arn:aws:s3:::example-mailing-list/*

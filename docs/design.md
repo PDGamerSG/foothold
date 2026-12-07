@@ -268,7 +268,9 @@ foothold fleet  init | publish <scan.rl> | list | page   aggregate counts to Neo
 Ground truth is never written by the same process that writes the rules.
 
 1. **Cloud layer:** BishopFox IAM Vulnerable scenarios, converted once into authorization-details JSON and held out from development. Metric: escalation paths found out of the labelled set, false alarms, unknowns.
-2. **Joined against separate:** the Acme fixture scanned with all inputs and again with each input layer withheld (identities, workflows, IAM). Metric: full-input findings that survive. This is a development-set measurement; there is no held-out cross-layer set.
-3. **Fixes:** for every finding in the fixtures, whether a tested fix exists that closes it with zero intended flows broken.
+2. **Joined against separate:** the Acme fixture scanned with all inputs and again with each input layer withheld (identities, workflows, IAM, AI agent configuration). Metric: full-input findings that survive. This is a development-set measurement; there is no held-out cross-layer set.
+3. **Fixes:** for every finding in the fixtures, whether a tested fix exists that closes it with zero intended flows broken. A finding whose every closing edit breaks an intended flow is reported as having no fix.
+4. **Independent check:** a depth-first search in Python over the stored attack relationships, sharing no code with the Relate path query, must find the same (foothold, crown jewel) pairs and the same number of routes per pair.
+5. **Incident replays:** fictional inputs with the configuration shape of five documented incidents; each route must be found with evidence on every hop and have an accepted tested fix.
 
 Results and method: `eval/README.md`.

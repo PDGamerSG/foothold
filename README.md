@@ -2,7 +2,7 @@
 
 **Does this pull request widen who can reach production data, and which fix keeps the deployment working?**
 
-Foothold joins three layers that are usually checked separately into one [Relate](https://relatedb.ai) graph:
+Foothold joins four layers that are usually checked separately into one [Relate](https://relatedb.ai) graph:
 
 - **Identities**: which developer or machine holds which credential (declared, never read from disk).
 - **GitHub Actions**: who can run code in which job, and which AWS role each job assumes through OIDC.
@@ -72,6 +72,8 @@ uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html 
 ```
 
 `fixtures/acme` is a fictional company: two repos, five workflows, one repository MCP configuration, an IAM export and a resource inventory. Every name and account number in it is made up.
+
+**Scope and safe use.** Foothold reads exported configuration files and reports configured reachability with file and line evidence, checked before merge. It makes no call to AWS or GitHub during `scan`, `diff`, `fix` or `gate`, runs nothing against a live system, and contains no exploit code. Every fixture, including the incident replays, is fictional.
 
 ## See it
 
@@ -379,6 +381,9 @@ two Foothold bugs; after fixing them, 26 of 28, and 27 of 28 once date condition
 supported. With the service inventories added later, 5 of the 7 scenarios that need
 an optional module are found and the other 2 are reported as unknown. Details, misses and how to rerun it:
 [eval/README.md](eval/README.md).
+
+- **Independent check:** a plain depth-first search over the stored relationships, sharing no code with the Relate path query, finds the same 13 (foothold, crown jewel) pairs and the same 23 routes on `stores/acme.rl` ([scripts/run_oracle.py](scripts/run_oracle.py)).
+- **Incident replays:** five fictional inputs with the configuration shape of tj-actions/changed-files, the UNC6426 chain, a Pwn Request, a coding agent started by issue text, and the postmark-mcp takeover. Each route is found with evidence on every hop and has an accepted tested fix ([eval/incidents/README.md](eval/incidents/README.md)).
 
 ## Inputs
 

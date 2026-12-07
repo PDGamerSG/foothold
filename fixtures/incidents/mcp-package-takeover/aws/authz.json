@@ -1,0 +1,31 @@
+{
+  "UserDetailList": [
+    {
+      "Path": "/",
+      "UserName": "kim",
+      "UserId": "AIDAEXAMPLEKIM000001",
+      "Arn": "arn:aws:iam::111122223333:user/kim",
+      "GroupList": [],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": [
+        {
+          "PolicyName": "mailing",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "ReadMailingList",
+                "Effect": "Allow",
+                "Action": "s3:GetObject",
+                "Resource": "arn:aws:s3:::example-mailing-list/*"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "GroupDetailList": [],
+  "RoleDetailList": [],
+  "Policies": []
+}
