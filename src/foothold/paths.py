@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 
 import relate
 
-from foothold import schema
+from foothold import links, schema
 from foothold.model import Verdict, combine_verdicts
 from foothold.store import query
 from foothold.vocab import LAYER_OF
@@ -145,6 +145,7 @@ def write_findings(db: relate.Database, findings: list[Finding]) -> None:
                 "jewel": f.jewel["key"],
             },
         )
+        links.link_finding(db, f)
 
 
 def load_findings(db: relate.Database) -> list[Finding]:

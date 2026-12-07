@@ -6,6 +6,7 @@ from pathlib import Path
 
 import relate
 
+from foothold import links
 from foothold.fixes.verify import FixPlan, FixResult
 from foothold.scan import input_digest
 from foothold.store import query
@@ -64,6 +65,10 @@ def record_plan(db: relate.Database, plan: FixPlan) -> int:
                 "broken": r.broken_flows,
                 "status": r.status,
             },
+        )
+        closed = ([fid] if r.closes else []) + list(r.also_closed)
+        links.link_fix(
+            db, f"{fid}/{r.candidate.id}", closed, r.broken_flows, links.patched_files(r.diff)
         )
     return len(results)
 
