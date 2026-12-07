@@ -113,3 +113,12 @@ def test_page_draws_a_graph_and_loads_nothing_from_the_network():
     assert 'id="tab-graph"' in html and 'id="tab-queries"' in html
     assert "<script src=" not in html and "<link" not in html
     assert _data(html)["store"] == "stores/acme.rl"
+
+
+def test_overview_shows_the_verified_plan_with_its_patch():
+    with open_store(STORE, readonly=True) as db:
+        data = view.collect(db)
+    plan = data["plan"]
+    assert plan["verified"] and len(plan["closed"]) == 10
+    assert [s["order"] for s in plan["steps"]] == list(range(1, len(plan["steps"]) + 1))
+    assert plan["patch"].startswith("--- ")

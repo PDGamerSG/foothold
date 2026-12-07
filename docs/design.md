@@ -60,6 +60,7 @@ One scan writes one Relate store. Committed demo scans are single `.rl` files. L
 | `SourceFile` | path relative to the input folder | |
 | `Finding` | `F-` plus a hash of foothold and crown jewel | `foothold`, `jewel`, `verdict`, `hop_count`, `alternatives`, `layers`, `signature`, `path_json` |
 | `Fix` | `<finding>/<candidate>` | `candidate`, `title`, `status`, `rank`, `best`, `diff`, `lines_changed`, `needs`, `also_closed`, `broken_flows` |
+| `Plan` | `'plan'` | `steps`, `closed`, `remaining`, `broken_flows`, `opened`, `dropped`, `verified`, `patch`, `lines_changed` |
 
 ### Relationships
 
@@ -103,6 +104,8 @@ Connected context, written after the scan so the store answers by traversal (`sr
 | `CLOSES` | Fix to Finding | every finding the tested edit removed |
 | `BREAKS` | Fix to IntendedFlow | intended flows the edit stopped |
 | `EDITS` | Fix to SourceFile | files the patch changes |
+| `INCLUDES {order}` | Plan to Fix | the tested patches in the remediation plan, in order |
+| `CLOSES` | Plan to Finding | findings the plan closed when all its patches were applied together |
 
 No node in a finished scan is left without a relationship, so questions such as "which source file supports the most paths" or "which tested patch closes the most paths" are one pattern each.
 
@@ -168,6 +171,8 @@ A result is `accepted` when it closes the path, keeps every intended flow and in
 
 When several routes reach the same crown jewel, no single edit may close the finding. Foothold then applies the `partial` edit that removes the most routes, generates candidates for the route that is left, and repeats (three steps at most). The steps are verified again together, from the original inputs, as one combined fix.
 
+**Remediation plan.** `fix --plan` chooses from the recorded results: a greedy cover over `(:Fix {status: 'accepted'})-[:CLOSES]->(:Finding)` takes the patch that closes the most findings not yet covered (ties: fewer changed lines, then id), first among patches with no manual inputs, then among those that need one. The chosen candidates are generated again from the inputs by the same templates, applied in order to one copy, and the copy is scanned once. Only that scan decides what the plan closes, opens or breaks; a candidate whose edits no longer apply after the earlier ones is dropped and reported. The result is stored as `(:Plan {key: 'plan'})-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`.
+
 ### Templates
 
 | Template | Hop it cuts | Edit |
@@ -212,6 +217,11 @@ foothold diff   <base> <head> [--fail-on-new]        paths opened or closed by a
                 [--fail-on-scope-loss] [--markdown-out f]
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
 foothold fix    <input-dir> --all [--store scan.rl]  best tested fix for every path
+foothold fix    <input-dir> --plan [--patch-dir d]   fewest tested patches for every path, verified together
+foothold query  <scan.rl> --list | --name N | CYPHER  named or raw read-only Cypher
+foothold choke  <scan.rl> [--edges]                  where the routes converge
+foothold blast  <scan.rl> <node>                     what one identity, credential, job or role reaches
+foothold reach  <scan.rl> <crown-jewel>              who and what can reach one crown jewel
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold gate   <input-dir> [--print-config]         PreToolUse hook: deny agent edits that open a path
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
