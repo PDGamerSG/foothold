@@ -7,20 +7,10 @@ from rich.table import Table
 from rich.text import Text
 
 from foothold.paths import Finding, Hop
+from foothold.vocab import CLI_VERB, verb
 
 VERDICT_STYLE = {"reachable": "bold red", "unknown": "yellow", "unreachable": "green"}
 LAYER_STYLE = {"identity": "cyan", "ci": "magenta", "cloud": "blue", "data": "red"}
-
-HOP_VERB = {
-    "HOLDS": "holds",
-    "AUTHENTICATES_AS": "signs in as",
-    "CAN_RUN_CODE_IN": "runs code in",
-    "RUNS_ON": "runs on",
-    "ASSUMES_VIA_OIDC": "assumes via OIDC",
-    "CAN_ESCALATE_TO": "escalates to",
-    "ALLOWED": "can read",
-}
-
 
 def _short(node: dict) -> str:
     name = node.get("name") or node["key"]
@@ -54,10 +44,10 @@ def findings_table(findings: list[Finding], title: str = "Attack paths") -> Tabl
 
 
 def hop_line(hop: Hop) -> Text:
-    verb = HOP_VERB.get(hop.type, hop.type)
+    word = verb(CLI_VERB, hop.type)
     text = Text()
     text.append(_short(hop.src), style="bold")
-    text.append(f"  --{verb}-->  ")
+    text.append(f"  --{word}-->  ")
     text.append(_short(hop.dst), style="bold")
     if hop.technique and hop.technique != "already-admin":
         text.append(f"  [{hop.technique}: {hop.technique_name}]", style="dim")

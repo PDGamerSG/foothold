@@ -12,6 +12,7 @@ import hashlib
 
 from foothold import __version__
 from foothold.paths import Finding, Hop
+from foothold.vocab import SARIF_VERB, verb
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/PDGamerSG/foothold"
@@ -80,16 +81,7 @@ def _name(node: dict) -> str:
 
 
 def _step(hop: Hop) -> str:
-    what = {
-        "HOLDS": "holds",
-        "AUTHENTICATES_AS": "signs in as",
-        "CAN_RUN_CODE_IN": "runs code in",
-        "RUNS_ON": "runs on",
-        "ASSUMES_VIA_OIDC": "assumes through OIDC",
-        "CAN_ASSUME": "can assume",
-        "CAN_ESCALATE_TO": "escalates to",
-        "ALLOWED": "is allowed on",
-    }.get(hop.type, hop.type.lower())
+    what = verb(SARIF_VERB, hop.type)
     text = f"{_name(hop.src)} {what} {_name(hop.dst)}"
     if hop.technique:
         text += f" ({hop.technique})"
