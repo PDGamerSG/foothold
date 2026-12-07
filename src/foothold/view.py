@@ -15,17 +15,7 @@ import relate
 from foothold.flows import load_flows
 from foothold.paths import LAYER_OF, evidence_for, load_findings
 from foothold.store import query
-
-VERB = {
-    "HOLDS": "holds",
-    "AUTHENTICATES_AS": "signs in as",
-    "CAN_RUN_CODE_IN": "runs code in",
-    "RUNS_ON": "runs on",
-    "ASSUMES_VIA_OIDC": "assumes through OIDC",
-    "CAN_ASSUME": "can assume",
-    "CAN_ESCALATE_TO": "escalates to",
-    "ALLOWED": "is allowed on",
-}
+from foothold.vocab import VIEW_VERB, verb
 
 
 def _node(node: dict) -> dict:
@@ -125,7 +115,7 @@ def collect(db: relate.Database) -> dict:
             {
                 "id": h.id,
                 "type": h.type,
-                "verb": VERB.get(h.type, h.type.lower()),
+                "verb": verb(VIEW_VERB, h.type),
                 "src": _node(h.src),
                 "dst": _node(h.dst),
                 "verdict": h.verdict,

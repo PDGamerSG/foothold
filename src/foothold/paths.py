@@ -11,6 +11,7 @@ import relate
 from foothold import schema
 from foothold.model import Verdict, combine_verdicts
 from foothold.store import query
+from foothold.vocab import LAYER_OF
 
 MAX_HOPS = 12
 
@@ -24,15 +25,6 @@ _PATH_QUERY = (
     "evidence: r.evidence, technique: r.technique, technique_name: r.technique_name, "
     "detail: coalesce(r.detail, r.via, r.action, '')}] AS rels"
 )
-
-LAYER_OF = {
-    "Identity": "identity",
-    "Credential": "identity",
-    "Job": "ci",
-    "Principal": "cloud",
-    "Resource": "data",
-}
-
 
 @dataclass
 class Hop:
