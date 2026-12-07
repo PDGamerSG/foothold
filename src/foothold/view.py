@@ -193,7 +193,26 @@ def _plan(db: relate.Database) -> dict | None:
     }
 
 
-def collect(db: relate.Database) -> dict:
+def _history(hdb: relate.Database) -> dict:
+    from foothold import history
+
+    revs = history.revisions(hdb)
+    return {
+        "revisions": [
+            {
+                "revision": r["revision"],
+                "at": r["at"],
+                "open": r["open"],
+                "opened": len(r["opened"]),
+                "closed": len(r["closed"]),
+            }
+            for r in revs
+        ],
+        "first_seen": history.first_seen(hdb),
+    }
+
+
+def collect(db: relate.Database, history_db: relate.Database | None = None) -> dict:
     """Everything the page shows, as plain JSON-ready data."""
     scan = query(db, "MATCH (s:Scan {key: 'scan'}) RETURN s {.*} AS s")
     findings = load_findings(db)
@@ -284,11 +303,15 @@ def collect(db: relate.Database) -> dict:
         "evidence": evidence,
         "graph": _graph(db, findings),
         "queries": _queries(db, findings),
+        "history": _history(history_db) if history_db is not None else None,
     }
 
 
-def render(db: relate.Database, store: str = "<store>") -> str:
-    data = {**collect(db), "store": store}
+def render(
+    db: relate.Database, store: str = "<store>", history_db: relate.Database | None = None
+) -> str:
+    payload = collect(db, history_db) if history_db is not None else collect(db)
+    data = {**payload, "store": store}
     blob = json.dumps(data, sort_keys=True).replace("</", "<\\/")
     template = resources.files("foothold.data").joinpath("view.html").read_text()
     title = f"Foothold: {data['scan'].get('input', 'scan')}"

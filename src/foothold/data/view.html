@@ -129,6 +129,13 @@ tr:last-child td { border-bottom: 0; }
 .remediations > li:last-child { padding-bottom: 0; }
 .remediations h3 { overflow-wrap: anywhere; }
 .remediations a.chip { color: inherit; }
+.trend { overflow-x: auto; margin-top: 8px; }
+.trend svg { display: block; font-family: var(--sans); }
+.trend .axis { stroke: var(--line); }
+.trend .tick { font-size: 11px; fill: var(--muted); }
+.trend .val { font-size: 12px; fill: var(--ink); font-weight: 600; }
+.trend .series { fill: none; stroke: var(--cloud); stroke-width: 2; }
+.trend .pt { fill: var(--cloud); stroke: var(--panel); stroke-width: 2; }
 main.wrap.solo { grid-template-columns: minmax(0, 1fr); }
 main.wrap.solo > nav { display: none; }
 main.wrap.wide { max-width: none; grid-template-columns: 210px minmax(0, 1fr); }
@@ -316,6 +323,36 @@ function overview() {
       el("thead", {}, el("tr", {}, el("th", {}, "Foothold"), jewels.map(([, n]) => el("th", { class: "jewel" }, n)))),
       el("tbody", {}, footholds.map(([fk, fn]) => el("tr", {},
         el("td", { class: "who" }, fn), jewels.map(([jk]) => cell(fk, jk))))))));
+}
+
+function historyCard() {
+  const h = DATA.history;
+  if (!h || !h.revisions.length) return null;
+  const revs = h.revisions, W = Math.max(420, 110 * revs.length), H = 170, L = 40, R = 48, T = 18, B = 42;
+  const max = Math.max(1, ...revs.map(r => r.open));
+  const x = i => revs.length === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (revs.length - 1);
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const g = svg("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": "Open attack paths per revision: " + revs.map(r => r.revision + " " + r.open).join(", ") });
+  g.append(svg("line", { class: "axis", x1: L, x2: W - R, y1: y(0), y2: y(0) }));
+  for (const v of [0, max]) g.append(svg("text", { class: "tick", x: L - 6, y: y(v) + 4, "text-anchor": "end" }, v));
+  g.append(svg("path", { class: "series", d: revs.map((r, i) => (i ? "L" : "M") + x(i) + "," + y(r.open)).join(" ") }));
+  revs.forEach((r, i) => {
+    g.append(svg("circle", { class: "pt", cx: x(i), cy: y(r.open), r: 5 },
+      svg("title", {}, r.revision + " (" + r.at.slice(0, 10) + "): " + plural(r.open, "open path") + ", " + r.opened + " first seen, " + r.closed + " closed")));
+    g.append(svg("text", { class: "tick", x: x(i), y: H - B + 18, "text-anchor": "middle" }, r.revision));
+    g.append(svg("text", { class: "tick", x: x(i), y: H - B + 32, "text-anchor": "middle" }, r.at.slice(0, 10)));
+  });
+  const last = revs[revs.length - 1];
+  g.append(svg("text", { class: "val", x: x(revs.length - 1), y: y(last.open) - 10, "text-anchor": "middle" }, last.open));
+  return el("section", { class: "card", "aria-labelledby": "history-title" },
+    el("h2", { id: "history-title" }, "Open paths per revision"),
+    el("p", { class: "muted", style: "margin:0" }, "From the history store: each revision's scan, added with foothold history add."),
+    el("div", { class: "trend" }, g),
+    el("table", { style: "margin-top:10px" },
+      el("thead", {}, el("tr", {}, ["Revision", "Date", "Open", "First seen", "Closed"].map(c => el("th", {}, c)))),
+      el("tbody", {}, revs.map(r => el("tr", {}, el("td", { class: "mono" }, r.revision), el("td", {}, r.at.slice(0, 10)),
+        el("td", {}, r.open), el("td", {}, r.opened), el("td", {}, r.closed))))));
 }
 
 function planCard() {
@@ -675,7 +712,7 @@ function show() {
   main.classList.toggle("wide", STATE.mode === "graph");
   if (STATE.mode === "overview") {
     nav(null);
-    detail.replaceChildren(overview(), planCard() || "", remediationQueue() || "", flows() || "");
+    detail.replaceChildren(overview(), historyCard() || "", planCard() || "", remediationQueue() || "", flows() || "");
     return;
   }
   if (STATE.mode === "queries") {
@@ -697,7 +734,8 @@ function show() {
   detail.replaceChildren(
     el("section", { class: "card" },
       el("h1", {}, f.foothold.name, " reaches ", f.jewel.name),
-      el("div", { class: "sub" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, el("span", {}, plural(f.hops.length, "hop") + others), f.layers.map(layerChip), el("span", { class: "chip" }, f.id)),
+      el("div", { class: "sub" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, el("span", {}, plural(f.hops.length, "hop") + others), f.layers.map(layerChip), el("span", { class: "chip" }, f.id),
+        DATA.history && DATA.history.first_seen[f.id] ? el("span", { class: "chip", title: "from the history store" }, "first seen in " + DATA.history.first_seen[f.id]) : null),
       f.exception ? el("p", { class: "muted", style: "margin:8px 0 0" }, f.exception.state === "active"
         ? "Accepted risk until " + f.exception.expires + ": " + f.exception.reason + " Approved by " + f.exception.approved_by + "."
         : "The exception for this path expired on " + f.exception.expires + ". Review it again or remove it.") : null,

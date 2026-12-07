@@ -101,6 +101,26 @@ The Queries tab shows each named Cypher query from `foothold query --list`, its 
 
 ![Foothold viewer queries: the choke-point query, its Cypher and its result table](docs/img/viewer-queries.png)
 
+## History across revisions
+
+A scan store holds one scan. `foothold history add` copies a scan's findings into a second, append-only store under a revision name, and after each add derives when every finding was first seen, closed and reopened:
+
+```bash
+uv run foothold history add scans/acme.rl --into scans/history.rl --revision "$(git rev-parse --short HEAD)"
+uv run foothold history show stores/acme-history.rl                       # revisions: open paths, first seen, closed
+uv run foothold history show stores/acme-history.rl --finding F-fb6a4f    # first seen, closed, reopened events
+uv run foothold view stores/acme.rl --history stores/acme-history.rl -o scans/acme.html
+```
+
+The history store has its own small schema: `(:Scan {key: REV, at, open})-[:OBSERVED {verdict, signature, hop_count}]->(:Finding)`, `(:Scan)-[:NEXT]->(:Scan)` in time order, and `(:Finding)-[:FIRST_SEEN_IN|CLOSED_IN|REOPENED_IN]->(:Scan)`. Adding a revision again replaces what it observed. "Which revision opened the most paths" is one traversal:
+
+```bash
+uv run foothold query stores/acme-history.rl \
+  "MATCH (s:Scan)<-[:FIRST_SEEN_IN]-(f:Finding) RETURN s.key AS revision, count(f) AS opened ORDER BY opened DESC"
+```
+
+[`stores/acme-history.rl`](stores/acme-history.rl) is built by `scripts/build_history.sh`, which checks out every commit that changed `fixtures/acme` into a temporary worktree, scans it with the current code and adds it (a commit the current code cannot scan is skipped with a note). With `--history`, the viewer shows "first seen in REV" on each path and a line of open paths per revision on the Overview tab.
+
 ## Inspect the graph with Relate
 
 A finished scan is committed at [`stores/acme.rl`](stores/acme.rl), a single-file Relate store. Evidence, techniques, intended flows, routes and fix results are relationships in it, so most questions are one Cypher pattern. `foothold query` runs them with no other install:
@@ -147,7 +167,9 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
-| `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
+| `foothold view <store> [-o page.html] [--history h.rl]` | Write the scan as one self-contained HTML page |
+| `foothold history add <store> --into h.rl --revision REV [--at TIME]` | Record one scan as a revision in an append-only history store |
+| `foothold history show <h.rl> [--finding ID] [--json]` | Open paths per revision, or when one finding was first seen, closed and reopened |
 | `foothold mcp <store> [--input dir] [--print-config]` | Serve Foothold's read-only tools (paths, evidence, choke points, fixes, edit check) over MCP |
 | `foothold fleet publish <store> --project ALIAS --revision REV [--dry-run]` | Publish aggregate scan counts to Neo4j or preview the payload offline |
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
