@@ -389,6 +389,22 @@ an optional module are found and the other 2 are reported as unknown. Details, m
 | `repos/<name>/.github/workflows/*.yml` | GitHub Actions workflows |
 | `aws/authz.json` | Output of `aws iam get-account-authorization-details` |
 | `aws/resources.json` | Resources that run as a role (see below), S3 buckets, secrets |
+| `repos/<name>/.mcp.json` and other agent configs | MCP servers that coding agents start (see [AI agents](#ai-agents)) |
+
+### GitHub OIDC subject format
+
+Repositories created, renamed or transferred on github.com after 2026-07-15, and older ones that opted in, present an immutable OIDC subject, `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/main` instead of `repo:OWNER/REPO:ref:refs/heads/main`. A trust policy written for one format does not match the other. Declare the format per repo in `foothold.yml`:
+
+```yaml
+repos:
+  - full_name: acme/web
+    path: repos/acme-web
+    oidc_subject: immutable     # legacy (default) or immutable
+    owner_id: 123456            # numeric IDs, required for immutable
+    repo_id: 456789             # (gh api repos/acme/web --jq '.owner.id, .id')
+```
+
+With `immutable`, every subject Foothold builds for the repo's jobs (branch, pull request and environment) carries both IDs, and the trust-policy check runs against that subject. A wildcard pattern such as `repo:acme*` matches either format, exactly as AWS would.
 
 ### Deployment environments
 

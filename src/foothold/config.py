@@ -33,6 +33,20 @@ class RepoConfig:
     default_branch: str = "main"
     index: int = 0
     environments: dict[str, Environment] = field(default_factory=dict)
+    # GitHub's OIDC subject: "legacy" (repo:OWNER/REPO:...) or "immutable"
+    # (repo:OWNER@OWNER_ID/REPO@REPO_ID:...), used by repositories created, renamed or
+    # transferred after 2026-07-15 and by repositories that opted in.
+    owner_id: str = ""
+    repo_id: str = ""
+    oidc_subject: str = "legacy"
+
+    @property
+    def oidc_repo(self) -> str:
+        """The repository segment of this repository's OIDC subject claim."""
+        if self.oidc_subject != "immutable":
+            return self.full_name
+        owner, name = self.full_name.split("/", 1)
+        return f"{owner}@{self.owner_id}/{name}@{self.repo_id}"
 
 
 @dataclass
@@ -104,6 +118,13 @@ def load_config(root: Path) -> Config:
     )
     for i, r in enumerate(data.get("repos") or []):
         where = f"foothold.yml{pointer('repos', i)}"
+        subject = str(r.get("oidc_subject", "legacy"))
+        if subject not in ("legacy", "immutable"):
+            raise ConfigError(f"{where}/oidc_subject: must be legacy or immutable, not {subject}")
+        if subject == "immutable":
+            for key in ("owner_id", "repo_id"):
+                if r.get(key) in (None, ""):
+                    raise ConfigError(f"{where}: oidc_subject immutable needs {key}")
         cfg.repos.append(
             RepoConfig(
                 full_name=_require(r, "full_name", where),
@@ -111,6 +132,9 @@ def load_config(root: Path) -> Config:
                 visibility=r.get("visibility", "private"),
                 default_branch=r.get("default_branch", "main"),
                 index=i,
+                owner_id=str(r.get("owner_id") or ""),
+                repo_id=str(r.get("repo_id") or ""),
+                oidc_subject=subject,
                 environments={
                     str(name): Environment(
                         name=str(name),

@@ -98,3 +98,101 @@ def test_acme_edges(acme):
             "arn:aws:iam::111122223333:role/gha-triage",
         ): "reachable",
     }
+
+
+# ---- GitHub's immutable OIDC subject (repositories created, renamed or transferred
+# after 2026-07-15, or opted in): repo:OWNER@OWNER-ID/REPO@REPO-ID:...
+
+IMMUTABLE = "owner_id: 123\nrepo_id: 456\noidc_subject: immutable\n"
+OIDC_JOB = """
+    on:
+      push:
+        branches: [main]
+    permissions:
+      id-token: write
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+            with:
+              role-to-assume: arn:aws:iam::111122223333:role/deploy
+"""
+
+
+def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
+    import json
+
+    from test_actions_rules import write_input
+
+    from foothold.scan import build
+
+    root = write_input(tmp_path, {"deploy.yml": OIDC_JOB}, repo_extra=repo_extra)
+    authz = json.loads((root / "aws" / "authz.json").read_text())
+    authz["RoleDetailList"].append(
+        {
+            "RoleName": "deploy",
+            "Arn": "arn:aws:iam::111122223333:role/deploy",
+            "AssumeRolePolicyDocument": {
+                "Statement": [
+                    {
+                        "Effect": "Allow",
+                        "Principal": {
+                            "Federated": "arn:aws:iam::111122223333:oidc-provider/"
+                            "token.actions.githubusercontent.com"
+                        },
+                        "Action": "sts:AssumeRoleWithWebIdentity",
+                        "Condition": {
+                            "StringLike": {"token.actions.githubusercontent.com:sub": pattern}
+                        },
+                    }
+                ]
+            },
+            "RolePolicyList": [],
+            "AttachedManagedPolicies": [],
+        }
+    )
+    (root / "aws" / "authz.json").write_text(json.dumps(authz, indent=2))
+    b = build(root)
+    return [e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC")]
+
+
+def test_immutable_repo_does_not_match_a_legacy_trust_pattern(tmp_path):
+    assert _oidc_verdicts(tmp_path, "repo:ex/site:*", IMMUTABLE) == []
+
+
+def test_immutable_repo_matches_a_trust_pattern_with_ids(tmp_path):
+    assert _oidc_verdicts(tmp_path, "repo:ex@123/site@456:*", IMMUTABLE) == ["reachable"]
+
+
+def test_legacy_repo_does_not_match_an_immutable_trust_pattern(tmp_path):
+    assert _oidc_verdicts(tmp_path, "repo:ex@123/site@456:*") == []
+
+
+def test_wildcard_pattern_matches_whichever_subject_the_repo_presents(tmp_path):
+    assert _oidc_verdicts(tmp_path / "a", "repo:ex*", IMMUTABLE) == ["reachable"]
+    assert _oidc_verdicts(tmp_path / "b", "repo:ex*") == ["reachable"]
+
+
+def test_immutable_subjects_carry_both_ids_in_every_context():
+    repo = RepoConfig(
+        "acme/web", "r", "public", "main", owner_id="9", repo_id="7", oidc_subject="immutable"
+    )
+    j = JobInfo("k", repo, "wf.yml", "b", {"pull_request": {}, "push": {}}, None, True)
+    assert oidc_subjects(j) == [
+        "repo:acme@9/web@7:pull_request",
+        "repo:acme@9/web@7:ref:refs/heads/*",
+    ]
+    j.environment = "prod"
+    assert oidc_subjects(j) == ["repo:acme@9/web@7:environment:prod"]
+
+
+def test_immutable_without_both_ids_is_a_config_error(tmp_path):
+    import pytest
+    from test_actions_rules import write_input
+
+    from foothold.config import ConfigError
+
+    root = write_input(tmp_path, {"deploy.yml": OIDC_JOB}, repo_extra="oidc_subject: immutable\n")
+    with pytest.raises(ConfigError, match="owner_id"):
+        load_config(root)

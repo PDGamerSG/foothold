@@ -159,9 +159,10 @@ def oidc_subjects(job: JobInfo) -> list[str]:
 
     GitHub sets `repo:<repo>:environment:<env>` when the job uses an environment,
     `repo:<repo>:pull_request` for pull request events, and
-    `repo:<repo>:ref:<ref>` otherwise.
+    `repo:<repo>:ref:<ref>` otherwise. For a repository on the immutable subject format,
+    <repo> is `OWNER@OWNER_ID/REPO@REPO_ID` in every one of these.
     """
-    repo = job.repo.full_name
+    repo = job.repo.oidc_repo
     if job.environment:
         return [f"repo:{repo}:environment:{job.environment}"]
     subs: list[str] = []
