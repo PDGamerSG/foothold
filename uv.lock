@@ -293,7 +293,7 @@ requires-dist = [
     { name = "anthropic", extras = ["mcp"], marker = "extra == 'agent'", specifier = ">=2.15" },
     { name = "neo4j", marker = "extra == 'fleet'", specifier = ">=5.28" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "relate-db", specifier = ">=1.5.0" },
+    { name = "relate-db", specifier = "==1.5.0" },
     { name = "rich", specifier = ">=13.7" },
 ]
 provides-extras = ["agent", "fleet"]

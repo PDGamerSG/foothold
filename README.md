@@ -57,16 +57,16 @@ Built for the Relate by Neo4j Hackathon 2026. Live demo: [foothold-demo.onrender
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/). No AWS account, GitHub token or API key is needed.
+Requires [uv](https://docs.astral.sh/uv/). No AWS account, GitHub token or API key is needed. Relate (`relate-db`) is pinned to 1.5.0.
 
 ```bash
 git clone https://github.com/PDGamerSG/foothold && cd foothold
 uv sync
 uv run foothold scan fixtures/acme --out scans/acme.rl
 uv run foothold why scans/acme.rl F-5b7793
-uv run foothold fix fixtures/acme F-5b7793 --patch best.patch
+uv run foothold fix fixtures/acme F-5b7793 --patch scans/best.patch
 uv run foothold fix fixtures/acme --all
-uv run foothold view stores/acme.rl -o acme.html   # open acme.html in a browser
+uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
 ```
 
 `fixtures/acme` is a fictional company: two repos, four workflows, an IAM export and a resource inventory. Every name and account number in it is made up.

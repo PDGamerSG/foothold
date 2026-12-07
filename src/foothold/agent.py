@@ -18,6 +18,7 @@ edges, findings, flows or fixes). Claims that cite nothing real are dropped.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import tempfile
 from dataclasses import asdict, dataclass, field
@@ -396,6 +397,7 @@ class _Tools:
         params = StdioServerParameters(
             command=relate_command,
             args=["serve", "--database", str(store), "--read-only", "--mcp", "stdio"],
+            env={**os.environ, "DO_NOT_TRACK": "1"},
         )
         read, write = await stack.enter_async_context(stdio_client(params))
         self.session = await stack.enter_async_context(ClientSession(read, write))
