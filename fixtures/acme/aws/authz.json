@@ -85,6 +85,12 @@
                   "arn:aws:s3:::acme-prod-customer-data",
                   "arn:aws:s3:::acme-prod-customer-data/*"
                 ]
+              },
+              {
+                "Sid": "ReadAnySecret",
+                "Effect": "Allow",
+                "Action": "secretsmanager:GetSecretValue",
+                "Resource": "*"
               }
             ]
           }
