@@ -89,7 +89,7 @@ grants more.
 
 ## 2. Joined graph against separate layers
 
-The input-layer comparison runs Foothold four times on copies of the fictional Acme
+The input-layer comparison runs Foothold five times on copies of the fictional Acme
 fixture. Each reduced scan withholds one input layer and holds the rest of the fixture
 fixed. The runner matches findings by their stable foothold and crown-jewel ID.
 
@@ -99,23 +99,33 @@ uv run --locked python scripts/run_cross_layer_eval.py
 
 | Acme scan | Reachable | Unknown | Full-input findings retained |
 |---|---:|---:|---:|
-| All inputs | 10 | 0 | 10 of 10 |
-| Without declared identities | 4 | 0 | 4 of 10 |
-| Without workflow inputs | 4 | 0 | 4 of 10 |
-| Without IAM authorization and inventory | 0 | 0 | 0 of 10 |
+| All inputs | 12 | 1 | 13 of 13 |
+| Without declared identities | 4 | 1 | 5 of 13 |
+| Without workflow inputs | 5 | 0 | 5 of 13 |
+| Without IAM authorization and inventory | 0 | 0 | 0 of 13 |
+| Without AI agent configuration | 11 | 1 | 12 of 13 |
 
-All ten full-input findings crossed three or four layers, and six passed through a
-GitHub Actions job. The differences measure Foothold's dependence on each input
-in this development fixture. The reduced scans still had access to the remaining
-inputs. The experiment gives no cross-layer recall estimate for real organizations
-or comparison against another tool's ability to flag individual problems.
+All thirteen full-input findings crossed three or more layers, and seven passed
+through a GitHub Actions job. The unknown finding is the CI agent route, which depends
+on a model following injected text and is never reported as reachable. "Without
+workflow inputs" also drops the repositories' MCP configuration, which lives in the
+same folders. The differences measure Foothold's dependence on each input in this
+development fixture. The reduced scans still had access to the remaining inputs. The
+experiment gives no cross-layer recall estimate for real organizations or comparison
+against another tool's ability to flag individual problems.
+
+Before the AI agent layer was added (commit `473604e`), the same fixture gave 10
+findings, with 4, 4 and 0 retained in the three reduced scans.
 
 ## 3. Fixes
 
 For every Acme finding, `foothold fix --all` tested candidate edits by rescanning the
-edited inputs. All 10 findings have a best fix with status `accepted`: it closes the
-path and keeps all 7 intended flows working. Two of them need a combined fix of two
-edits.
+edited inputs. 12 of the 13 findings have a best fix with status `accepted`: it closes
+the path and keeps all 8 intended flows working. Two of them need a combined fix of two
+edits. The thirteenth (`F-1df10a`) is Lena's own laptop reaching the customer bucket.
+Her work needs that access (intended flow `lena-reads-customers`), so every edit that
+closes the path is rejected as breaking an intended flow, and Foothold reports the path
+without recommending a fix.
 
 ```bash
 uv run foothold fix --all fixtures/acme --store stores/acme.rl

@@ -10,7 +10,13 @@ from foothold.paths import Finding, Hop
 from foothold.vocab import CLI_VERB, verb
 
 VERDICT_STYLE = {"reachable": "bold red", "unknown": "yellow", "unreachable": "green"}
-LAYER_STYLE = {"identity": "cyan", "ci": "magenta", "cloud": "blue", "data": "red"}
+LAYER_STYLE = {
+    "identity": "cyan",
+    "agent": "green",
+    "ci": "magenta",
+    "cloud": "blue",
+    "data": "red",
+}
 
 
 def _short(node: dict) -> str:
@@ -69,17 +75,23 @@ def print_why(console: Console, finding: Finding, evidence: dict[str, dict]) -> 
     )
     if finding.alternatives:
         console.print(f"  {finding.alternatives} other route(s) reach the same jewel.", style="dim")
+    if finding.model_dependent:
+        console.print(
+            "  Depends on model behaviour: an AI agent on this route acts only if it follows "
+            "text an outsider wrote. Reported as unknown, never as reachable.",
+            style="yellow",
+        )
     for i, hop in enumerate(finding.hops, 1):
         console.print(Text(f"\n{i}. ").append(hop_line(hop)))
         if hop.detail:
-            console.print(f"   {hop.detail}", style="italic")
+            console.print(f"   {hop.detail}", style="italic", markup=False, emoji=False)
         for key in hop.evidence:
             ev = evidence.get(key)
             if ev is None:
                 continue
             where = f"{ev['file']}:{ev['line']}" if ev["line"] and ev["line"] > 0 else ev["file"]
             console.print(Text("   evidence ", style="dim").append(where, style="cyan"))
-            console.print(f"     {ev['excerpt']}", style="dim", markup=False)
+            console.print(f"     {ev['excerpt']}", style="dim", markup=False, emoji=False)
 
 
 # ---- diff ---------------------------------------------------------------------

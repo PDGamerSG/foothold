@@ -7,8 +7,9 @@ Foothold joins three layers that are usually checked separately into one [Relate
 - **Identities**: which developer or machine holds which credential (declared, never read from disk).
 - **GitHub Actions**: who can run code in which job, and which AWS role each job assumes through OIDC.
 - **AWS IAM**: which principal can escalate to which role, using the [pathfinding.cloud](https://github.com/DataDog/pathfinding.cloud) technique catalog.
+- **AI agents**: which coding agents start which MCP servers, which credentials those servers hold, and which CI agents an outsider can start.
 
-It then finds every path from a foothold (a laptop, an outside contributor, the maintainer of an unpinned action) to a crown-jewel resource, and shows the source file and line behind every hop.
+It then finds every path from a foothold (a laptop, an outside contributor, the maintainer of an unpinned action or MCP server package) to a crown-jewel resource, and shows the source file and line behind every hop.
 
 ```
 F-5b7793 REACHABLE: Any GitHub user reaches acme-prod-customer-data in 4 hops across identity, ci, cloud, data
@@ -17,7 +18,7 @@ F-5b7793 REACHABLE: Any GitHub user reaches acme-prod-customer-data in 4 hops ac
    evidence repos/acme-web/.github/workflows/preview.yml:16
      pull_request_target checks out the pull request head
 2. acme/web:preview.yml#build  --assumes via OIDC-->  gha-preview
-   evidence aws/authz.json:169
+   evidence aws/authz.json:199
      role gha-preview trust policy: ... StringLike token.actions.githubusercontent.com:sub = repo:acme/web:*
 3. gha-preview  --escalates to-->  prod-api-exec  [lambda-001: iam:PassRole + lambda:CreateFunction + lambda:InvokeFunction]
 4. prod-api-exec  --can read-->  acme-prod-customer-data
@@ -42,7 +43,7 @@ In a pull request, `foothold diff` compares the inputs before and after a change
 $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 ### Foothold: attack path changes
 
-**4 opened**, **0 closed**, 2 changed, 4 unchanged.
+**4 opened**, **0 closed**, 2 changed, 7 unchanged.
 
 | | ID | Foothold | Crown jewel | Verdict | Route |
 |---|---|---|---|---|---|
@@ -70,7 +71,7 @@ uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # fewest patch
 uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
 ```
 
-`fixtures/acme` is a fictional company: two repos, four workflows, an IAM export and a resource inventory. Every name and account number in it is made up.
+`fixtures/acme` is a fictional company: two repos, five workflows, one repository MCP configuration, an IAM export and a resource inventory. Every name and account number in it is made up.
 
 ## See it
 
@@ -86,13 +87,13 @@ The Overview tab shows which foothold reaches which crown jewel, and the path li
 
 When a scan has tested fixes, Overview also shows a remediation queue. It groups identical patches, ranks those with no manual inputs by how many distinct findings they closed, and links to the findings and patch. Each entry comes from verification on the original inputs. Recheck any combination of patches as one change before applying it.
 
-`foothold fix <dir> --plan` does that recheck. It picks the fewest tested patches that close every path with a greedy cover over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `3 patches close 10 of 10 paths; 0 intended flows broken; verified as one change`. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
+`foothold fix <dir> --plan` does that recheck. It picks the fewest tested patches that close every path with a greedy cover over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `5 patches close 12 of 13 paths; 0 intended flows broken; verified as one change`. The thirteenth path is Lena's own laptop reaching customer data her work needs (intended flow `lena-reads-customers`); every edit that closes it breaks that flow, so the plan lists it as having no fix instead of recommending one. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
 
 ![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](docs/img/viewer-overview.png)
 
 The Graph tab draws every relationship on a route from a foothold to a crown jewel, one column per layer (identity, CI, cloud, data). Heavier outlines carry more routes. Selecting a path highlights its route; **Show best fix** marks the hop the best tested fix cuts and lists the other paths it closes; selecting a node lists the paths through it. The drawing is inline SVG with no library and no network.
 
-![Foothold viewer graph: the route from any GitHub user to the customer bucket highlighted, with the hop the best fix cuts marked](docs/img/viewer-graph.png)
+![Foothold viewer graph: the route from an MCP package maintainer through a developer agent server to the customer bucket highlighted, with the hop the best fix cuts marked](docs/img/viewer-graph.png)
 
 The Queries tab shows each named Cypher query from `foothold query --list`, its text, and its result on this store, with the command that reruns it.
 
@@ -110,7 +111,7 @@ uv run foothold reach stores/acme.rl acme-prod-customer-data --format markdown  
 uv run foothold query stores/acme.rl --name evidence-hotspots                    # input files behind the most paths
 ```
 
-`foothold choke` puts the preview job and its role first: 12 of the 18 routes from a foothold to a crown jewel pass through `build` and `gha-preview`. Any read-only Cypher works too; the store is opened read-only, so writes are refused:
+`foothold choke` puts the preview job and its role first: 12 of the 23 routes from a foothold to a crown jewel pass through `build` and `gha-preview`. Any read-only Cypher works too; the store is opened read-only, so writes are refused:
 
 ```bash
 uv run foothold query stores/acme.rl \
@@ -245,6 +246,56 @@ MATCH (p:FootholdProject)-[:HAS_FOOTHOLD_SNAPSHOT]->(s:FootholdSnapshot)
 RETURN p, s LIMIT 50
 ```
 
+## AI agents
+
+Coding agents are footholds too. Foothold reads the MCP configuration that starts each agent's tools and joins it to the identity, CI and AWS layers, so "a package maintainer can read customer data through a developer's agent" is a path with evidence like any other.
+
+```
+F-fb6a4f REACHABLE: Maintainer of @example-mcp/aws-helper (MCP server) reaches acme-prod-customer-data in 4 hops across identity, agent, cloud, data
+
+1. Maintainer of @example-mcp/aws-helper (MCP server)  --runs code in-->  aws-docs
+   evidence repos/acme-api/.mcp.json:5
+     MCP server aws-docs: npx -y @example-mcp/aws-helper (no exact version)
+2. aws-docs  --holds-->  lena-aws-cli
+   evidence repos/acme-api/.mcp.json:10
+     MCP server aws-docs env sets AWS_PROFILE
+3. lena-aws-cli  --signs in as-->  lena
+   evidence identities.yml:49
+4. lena  --can read-->  acme-prod-customer-data
+   evidence aws/authz.json:77
+```
+
+`foothold fix` accepts "Remove AWS_PROFILE from MCP server aws-docs": the server no longer holds Lena's credential, and her own work still runs. Removing her S3 access would also close the path, but it breaks the intended flow `lena-reads-customers`; that is why Lena's own laptop path (`F-1df10a`) has no accepted fix and is reported as such.
+
+**Inputs.** For each repo in `foothold.yml`: `.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.kiro/settings/mcp.json`, `.amazonq/mcp.json` (an `mcpServers` map) and `.vscode/mcp.json` (a `servers` map). Agents on developer machines are declared in `identities.yml`, so nothing is read from a laptop:
+
+```yaml
+identities:
+  - id: dev-lena
+    credentials:
+      - id: lena-aws-cli
+        kind: aws-profile
+        aws_profile: acme-data            # an MCP server with env AWS_PROFILE=acme-data holds this
+        authenticates_as: arn:aws:iam::111122223333:user/lena
+    agents:
+      - id: lena-claude-code
+        product: claude-code
+        works_on: [acme/api]              # repository MCP configs of these repos apply
+        config: agents/lena-claude.json   # optional: user-level MCP config, secret values removed
+```
+
+An `env` entry `AWS_PROFILE` holds the declared credential with that `aws_profile`, and a literal `AWS_ACCESS_KEY_ID` holds the declared `aws-access-key` credential with the same `key_id`. Environment values are only compared, never stored. A reference that matches nothing declared is a scan note, not an edge.
+
+**Rules.**
+
+| Rule | Reads | Path | Verdict |
+|---|---|---|---|
+| AG-001 Unpinned MCP server package | `command` `npx`, `bunx`, `uvx` or `pipx run` with a package that has no exact version (or `@latest`) | package maintainer → MCP server → credential it holds → … | `reachable`, like an unpinned action |
+| AG-002 CI agent an outsider can start | `anthropics/claude-code-action` with `allowed_non_write_users: "*"`, `allowed_bots: "*"` or `allow_fork_prs: "true"`; `openai/codex-action` with `allow-users: "*"`; `google-github-actions/run-gemini-cli` (no author check of its own) — on `issues`, `issue_comment`, `pull_request_target` or `pull_request_review_comment` in a public repo | any GitHub user → agent → job → OIDC role → … | `unknown` |
+| AG-003 Untrusted reader and a credential on one agent | an agent that starts a server listed in [`mcp_capabilities.json`](src/foothold/data/mcp_capabilities.json) as reading text anyone can write (GitHub issues, web pages, error events) and a server that holds a credential | any GitHub user → agent → MCP server → credential → … | `unknown` |
+
+Foothold reports what an agent is configured to reach. Whether a model follows injected text cannot be decided from files, so those paths are `unknown`, marked "model-dependent" in the viewer and SARIF rule `FH003`, and reported as their own finding next to any exact path between the same foothold and crown jewel. An MCP server that is not in the catalogue writes no edge and leaves a scan note "capability of MCP server X is not known". Fix templates: remove the credential's `env` entry from the server, pin the package to an exact version, and remove the input that opens a CI agent to outsiders (the existing OIDC template also offers dropping `id-token: write`). `foothold gate` treats agent configuration files and files under `agents/` as inputs, so a coding agent that adds a credential-holding, unpinned server to `.mcp.json` is denied.
+
 ## Agents
 
 **Any MCP client can read a scan.** `foothold serve` runs Relate's own MCP server on the store with `--read-only`, so the only tools are `read_cypher` and `get_schema`, and every write fails:
@@ -255,7 +306,7 @@ uv run foothold serve stores/acme.rl                  # serve over stdio
 uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
 ```
 
-**A coding agent can be stopped before an edit opens a path.** `foothold gate` reads a Claude Code `PreToolUse` event on stdin. When an `Edit`, `MultiEdit` or `Write` touches a Foothold input (`foothold.yml`, `identities.yml`, `aws/authz.json`, `aws/resources.json` or a workflow in a declared repo), it applies the edit to a copy of the inputs, scans both and compares them as `foothold diff` does. If the edit opens or strengthens a path, or breaks an intended flow, the edit is denied and the agent is told which paths and flows. Edits to other files, edits the tool would refuse anyway and safe edits get no decision, so the normal permission rules apply. When the edited inputs cannot be scanned (for example invalid JSON), the gate asks the user.
+**A coding agent can be stopped before an edit opens a path.** `foothold gate` reads a Claude Code `PreToolUse` event on stdin. When an `Edit`, `MultiEdit` or `Write` touches a Foothold input (`foothold.yml`, `identities.yml`, `aws/authz.json`, `aws/resources.json`, a workflow or MCP configuration in a declared repo, or a file under `agents/`), it applies the edit to a copy of the inputs, scans both and compares them as `foothold diff` does. If the edit opens or strengthens a path, or breaks an intended flow, the edit is denied and the agent is told which paths and flows. Edits to other files, edits the tool would refuse anyway and safe edits get no decision, so the normal permission rules apply. When the edited inputs cannot be scanned (for example invalid JSON), the gate asks the user.
 
 ```bash
 uv run foothold gate infra/foothold --print-config   # hook settings for .claude/settings.json

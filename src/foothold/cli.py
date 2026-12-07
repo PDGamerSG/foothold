@@ -319,7 +319,8 @@ def _fix_plan(args: argparse.Namespace) -> int:
             with open_store(store, readonly=True) as db:
                 steps, _needs = plan.choose_with_needs(db)
                 closes = plan.closes_of(db)
-            result = plan.verify(root, steps, resolve)
+            expect = sorted({f for step in steps for f in closes.get(step, [])})
+            result = plan.verify(root, steps, resolve, expect)
         except ConfigError as exc:
             console.print(f"[red]config error:[/red] {exc}")
             return 2
@@ -359,6 +360,11 @@ def _fix_plan(args: argparse.Namespace) -> int:
     )
     if result.remaining:
         console.print(f"[yellow]still open:[/yellow] {', '.join(result.remaining)}")
+    if result.uncovered:
+        console.print(
+            f"No tested fix keeps every intended flow for: {', '.join(result.uncovered)} "
+            "(see `foothold fix` for what was tried)"
+        )
     if result.opened:
         console.print(f"[red]opened or strengthened:[/red] {', '.join(result.opened)}")
     if result.broken_flows:

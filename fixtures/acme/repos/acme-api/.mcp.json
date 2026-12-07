@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "aws-docs": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@example-mcp/aws-helper"
+      ],
+      "env": {
+        "AWS_PROFILE": "acme-data"
+      }
+    }
+  }
+}

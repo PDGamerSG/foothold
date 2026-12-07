@@ -26,6 +26,7 @@ _PATH_QUERY = (
     "detail: coalesce(r.detail, r.via, r.action, '')}] AS rels"
 )
 
+
 @dataclass
 class Hop:
     id: str
@@ -48,6 +49,7 @@ class Finding:
     hops: list[Hop]
     alternatives: int = 0
     layers: list[str] = field(default_factory=list)
+    model_dependent: bool = False  # a hop depends on an agent following injected text
 
     @property
     def signature(self) -> str:
@@ -64,11 +66,13 @@ class Finding:
             "layers": self.layers,
             "signature": self.signature,
             "path_json": json.dumps([asdict(h) for h in self.hops]),
+            "model_dependent": self.model_dependent,
         }
 
 
-def finding_id(foothold: str, jewel: str) -> str:
-    return "F-" + hashlib.sha1(f"{foothold}|{jewel}".encode()).hexdigest()[:6]
+def finding_id(foothold: str, jewel: str, model_dependent: bool = False) -> str:
+    text = f"{foothold}|{jewel}" + ("|model-dependent" if model_dependent else "")
+    return "F-" + hashlib.sha1(text.encode()).hexdigest()[:6]
 
 
 def _rank(verdict: Verdict) -> int:
@@ -85,9 +89,14 @@ def _layers(nodes: list[dict]) -> list[str]:
 
 
 def find_paths(db: relate.Database, max_hops: int = MAX_HOPS) -> list[Finding]:
-    """Best path per (foothold, crown jewel) pair, with the count of other routes."""
+    """Best path per (foothold, crown jewel) pair, with the count of other routes.
+
+    Routes through a hop that depends on a model following injected text are grouped
+    into their own finding for the pair, so the exact routes are judged, reported and
+    fixed on their own.
+    """
     rows = query(db, _PATH_QUERY % max_hops)
-    grouped: dict[tuple[str, str], list[tuple]] = {}
+    grouped: dict[tuple[str, str, bool], list[tuple]] = {}
     for row in rows:
         nodes, rels = row["nodes"], row["rels"]
         hops = [
@@ -107,22 +116,24 @@ def find_paths(db: relate.Database, max_hops: int = MAX_HOPS) -> list[Finding]:
         verdict = combine_verdicts(*(h.verdict for h in hops))
         if verdict == "unreachable":
             continue
-        key = (nodes[0]["key"], nodes[-1]["key"])
+        model = any(h.type in schema.MODEL_DEPENDENT for h in hops)
+        key = (nodes[0]["key"], nodes[-1]["key"], model)
         grouped.setdefault(key, []).append((verdict, hops, nodes))
 
     findings = []
-    for (foothold, jewel), routes in grouped.items():
+    for (foothold, jewel, model), routes in grouped.items():
         routes.sort(key=lambda r: (_rank(r[0]), len(r[1]), [h.dst["key"] for h in r[1]]))
         verdict, hops, nodes = routes[0]
         findings.append(
             Finding(
-                id=finding_id(foothold, jewel),
+                id=finding_id(foothold, jewel, model),
                 foothold=nodes[0],
                 jewel=nodes[-1],
                 verdict=verdict,
                 hops=hops,
                 alternatives=len(routes) - 1,
                 layers=_layers(nodes),
+                model_dependent=model,
             )
         )
     findings.sort(key=lambda f: (_rank(f.verdict), -len(f.layers), len(f.hops), f.id))
@@ -152,6 +163,7 @@ def load_findings(db: relate.Database) -> list[Finding]:
         db,
         "MATCH (f:Finding)-[:STARTS_AT]->(s), (f)-[:REACHES]->(t) "
         "RETURN f.key AS id, f.verdict AS verdict, f.alternatives AS alt, f.layers AS layers, "
+        "coalesce(f.model_dependent, false) AS model, "
         "f.path_json AS path, {key: s.key, label: 'Identity', name: s.name} AS s, "
         "{key: t.key, label: 'Resource', name: t.name} AS t",
     )
@@ -159,7 +171,9 @@ def load_findings(db: relate.Database) -> list[Finding]:
     for r in rows:
         hops = [Hop(**h) for h in json.loads(r["path"])]
         out.append(
-            Finding(r["id"], r["s"], r["t"], r["verdict"], hops, r["alt"], list(r["layers"]))
+            Finding(
+                r["id"], r["s"], r["t"], r["verdict"], hops, r["alt"], list(r["layers"]), r["model"]
+            )
         )
     out.sort(key=lambda f: (_rank(f.verdict), -len(f.layers), len(f.hops), f.id))
     return out

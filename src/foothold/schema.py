@@ -22,6 +22,8 @@ LABELS: frozenset[str] = frozenset(
         "Fix",
         "SourceFile",
         "Plan",
+        "Agent",
+        "McpServer",
     }
 )
 
@@ -63,6 +65,11 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "BREAKS",
         "EDITS",
         "INCLUDES",
+        # AI agents
+        "CAN_INSTRUCT",
+        "RUNS_IN",
+        "CONNECTS_TO",
+        "RUNS_AGENT",
     }
 )
 
@@ -76,7 +83,14 @@ ATTACK_RELATIONSHIPS: tuple[str, ...] = (
     "CAN_ASSUME",
     "CAN_ESCALATE_TO",
     "ALLOWED",
+    "CAN_INSTRUCT",
+    "RUNS_IN",
+    "CONNECTS_TO",
 )
+
+# A hop of this type depends on a model following injected text, so it is never
+# reachable for certain; a route through it is reported as its own finding.
+MODEL_DEPENDENT: frozenset[str] = frozenset({"CAN_INSTRUCT"})
 
 UNIQUE_KEY_LABELS: tuple[str, ...] = tuple(sorted(LABELS))
 

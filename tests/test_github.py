@@ -93,4 +93,8 @@ def test_acme_edges(acme):
             "acme/web:.github/workflows/preview.yml#build",
             "arn:aws:iam::111122223333:role/gha-preview",
         ): "reachable",
+        (
+            "acme/web:.github/workflows/triage.yml#triage",
+            "arn:aws:iam::111122223333:role/gha-triage",
+        ): "reachable",
     }

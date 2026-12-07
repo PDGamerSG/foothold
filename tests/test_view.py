@@ -21,8 +21,8 @@ def test_render_embeds_every_finding():
     with open_store(STORE, readonly=True) as db:
         html = view.render(db)
     data = _data(html)
-    assert len(data["findings"]) == 10
-    assert len(data["flows"]) == 7
+    assert len(data["findings"]) == 13
+    assert len(data["flows"]) == 8
     f = next(x for x in data["findings"] if x["id"] == "F-1a552d")
     assert f["foothold"]["name"].startswith("Priya")
     assert [h["type"] for h in f["hops"]][-1] == "ALLOWED"
@@ -38,7 +38,7 @@ def test_remediation_queue_groups_exact_patches_and_ranks_their_verified_impact(
     with open_store(STORE, readonly=True) as db:
         data = _data(view.render(db))
     queue = data["remediations"]
-    assert len(queue) == 5
+    assert len(queue) == 10
     first = queue[0]
     assert first["closed"] == [
         "F-04cdb9", "F-1a552d", "F-5b7793", "F-b45797", "F-cd9f86", "F-f92f3c",
@@ -119,6 +119,7 @@ def test_overview_shows_the_verified_plan_with_its_patch():
     with open_store(STORE, readonly=True) as db:
         data = view.collect(db)
     plan = data["plan"]
-    assert plan["verified"] and len(plan["closed"]) == 10
+    assert plan["verified"] and len(plan["closed"]) == 12
+    assert plan["uncovered"] == ["F-1df10a"]
     assert [s["order"] for s in plan["steps"]] == list(range(1, len(plan["steps"]) + 1))
     assert plan["patch"].startswith("--- ")

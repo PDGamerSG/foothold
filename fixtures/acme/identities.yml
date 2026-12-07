@@ -37,3 +37,19 @@ identities:
         kind: aws-access-key
         scope: static keys in /etc/acme/aws.env
         authenticates_as: arn:aws:iam::111122223333:user/ci-legacy
+
+  - id: dev-lena
+    kind: developer
+    name: Lena (data engineer laptop)
+    credentials:
+      - id: lena-aws-cli
+        kind: aws-profile
+        scope: profile acme-data in ~/.aws/config
+        aws_profile: acme-data
+        authenticates_as: arn:aws:iam::111122223333:user/lena
+    # AI coding agents on this machine. Repository MCP configs of the repos in
+    # works_on apply too; a user-level config would be a copy with secrets removed.
+    agents:
+      - id: lena-claude-code
+        product: claude-code
+        works_on: [acme/api]

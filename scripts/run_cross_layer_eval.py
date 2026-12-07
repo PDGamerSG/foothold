@@ -15,7 +15,18 @@ VARIANTS = (
     ("Without declared identities", ("identities.yml",)),
     ("Without workflow inputs", ("repos",)),
     ("Without IAM authorization and inventory", ("aws",)),
+    ("Without AI agent configuration", ("<agent configs>",)),
 )
+AGENT_FILES = {".mcp.json", ".cursor", ".gemini", ".kiro", ".amazonq", ".vscode"}
+
+
+def _ignore(omitted: tuple[str, ...]):
+    def ignore(path: str, names: list[str]) -> set[str]:
+        if "<agent configs>" in omitted:
+            return {n for n in names if n in AGENT_FILES or (Path(path) == ACME and n == "agents")}
+        return set(omitted) if Path(path) == ACME else set()
+
+    return ignore
 
 
 def evaluate() -> dict[str, list[Finding]]:
@@ -24,10 +35,7 @@ def evaluate() -> dict[str, list[Finding]]:
         root = Path(tmp)
         for i, (label, omitted) in enumerate(VARIANTS):
             inputs = root / f"input-{i}"
-            shutil.copytree(
-                ACME, inputs,
-                ignore=lambda path, _, omitted=omitted: omitted if Path(path) == ACME else (),
-            )
+            shutil.copytree(ACME, inputs, ignore=_ignore(omitted))
             findings[label] = run_scan(inputs, root / f"scan-{i}.rl").findings
     return findings
 

@@ -37,6 +37,7 @@ def test_scan_writes_identities_and_intent(acme, tmp_path):
         flows = query(db, "MATCH (f:IntendedFlow) RETURN f.key AS k, f.verdict AS v ORDER BY k")
         assert [f["k"] for f in flows] == [
             "deploy-api",
+            "lena-reads-customers",
             "preview-exec-role",
             "preview-functions",
             "preview-smoke-test",
@@ -59,6 +60,6 @@ def test_readonly_open_leaves_the_store_bytes_unchanged(acme, tmp_path):
     run_scan(acme, out)
     before = hashlib.sha256(out.read_bytes()).hexdigest()
     with open_store(out, readonly=True) as db:
-        assert query(db, "MATCH (f:Finding) RETURN count(f) AS n")[0]["n"] == 10
+        assert query(db, "MATCH (f:Finding) RETURN count(f) AS n")[0]["n"] == 13
     assert hashlib.sha256(out.read_bytes()).hexdigest() == before
     assert list(tmp_path.iterdir()) == [out]

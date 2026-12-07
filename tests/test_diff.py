@@ -127,6 +127,6 @@ def test_readme_pull_request_example_reproduces():
         timeout=300,
     )
     assert run.returncode == 1, run.stderr
-    assert "**4 opened**, **0 closed**, 2 changed, 4 unchanged." in run.stdout
+    assert "**4 opened**, **0 closed**, 2 changed, 7 unchanged." in run.stdout
     readme = (root / "README.md").read_text()
-    assert "**4 opened**, **0 closed**, 2 changed, 4 unchanged." in readme
+    assert "**4 opened**, **0 closed**, 2 changed, 7 unchanged." in readme

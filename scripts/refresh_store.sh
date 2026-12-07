@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the committed demo store from the Acme fixture: scan, record the tested
-# fixes for every path, then the verified remediation plan. Run it after any change to the scanner, the rules
-# or the fixture; tests/test_committed_store.py fails when the store is stale.
+# fixes for every path, then the verified remediation plan. Run it after any change
+# to the scanner, the rules or the fixture; tests/test_committed_store.py fails
+# when the store is stale.
 set -euo pipefail
 
 store="${1:-stores/acme.rl}"

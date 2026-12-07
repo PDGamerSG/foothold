@@ -1,0 +1,25 @@
+name: triage
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      issues: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::111122223333:role/gha-triage
+          aws-region: us-east-1
+      - uses: anthropics/claude-code-action@8a1c3e5f7b9d2c4e6a8b0d1f3e5c7a9b2d4f6e81 # v1
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          allowed_non_write_users: "*"
+          prompt: Add labels to this issue that match its topic.

@@ -54,9 +54,20 @@ class _Inputs:
         return path.suffix in WORKFLOW_SUFFIXES and path.parent in self.workflow_dirs
 
 
+def _agent_files(root: Path, cfg) -> list[Path]:
+    """Agent configuration a scan reads: each repo's MCP files and declared agent configs."""
+    from foothold.scouts.agents import REPO_CONFIGS
+
+    out = [(root / r.path / rel).resolve() for r in cfg.repos for rel, _, _ in REPO_CONFIGS]
+    agents_dir = root / "agents"
+    if agents_dir.is_dir():
+        out += [p.resolve() for p in sorted(agents_dir.rglob("*")) if p.is_file()]
+    return out
+
+
 def _inputs(root: Path) -> _Inputs:
     cfg = load_config(root)
-    files = [(root / name).resolve() for name in INPUT_FILES]
+    files = [(root / name).resolve() for name in INPUT_FILES] + _agent_files(root, cfg)
     dirs = sorted({(root / r.path / ".github" / "workflows").resolve() for r in cfg.repos})
     return _Inputs(root, files, dirs)
 

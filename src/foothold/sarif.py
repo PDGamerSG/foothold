@@ -32,7 +32,19 @@ RULES = {
         "level": "warning",
         "severity": "6.0",
     },
+    "model_dependent": {
+        "id": "FH003",
+        "name": "AgentInstructedPathToCrownJewel",
+        "short": "Path that depends on an AI agent following injected text",
+        "level": "warning",
+        "severity": "6.0",
+    },
 }
+
+
+def _rule_key(f: Finding) -> str:
+    return "model_dependent" if f.model_dependent else f.verdict
+
 
 HELP = (
     "Foothold joins developer identities, GitHub Actions workflows and AWS IAM into one "
@@ -143,14 +155,14 @@ def to_sarif(
     fixes = fixes or {}
     if uri_base and not uri_base.endswith("/"):
         uri_base += "/"
-    verdicts = sorted({f.verdict for f in findings if f.verdict in RULES}, key=list(RULES).index)
+    verdicts = sorted({_rule_key(f) for f in findings if f.verdict in RULES}, key=list(RULES).index)
     rules = [_rule(v) for v in verdicts]
     index = {r["id"]: i for i, r in enumerate(rules)}
     results = []
     for f in findings:
         if f.verdict not in RULES:
             continue
-        rule = RULES[f.verdict]
+        rule = RULES[_rule_key(f)]
         fix = fixes.get(f.id)
         primary = _primary(f, evidence, fix)
         text, md = _message(f, fix)

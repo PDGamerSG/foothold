@@ -13,6 +13,7 @@
   --line: #e3e0da;
   --soft: #efede8;
   --identity: #6b4fd8;
+  --agent: #0f7c78;
   --ci: #a3620a;
   --cloud: #1f63c6;
   --data: #b8322a;
@@ -26,7 +27,7 @@
   :root {
     --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a29f98;
     --line: #34332f; --soft: #2a2927;
-    --identity: #a08bf5; --ci: #e0a24a; --cloud: #6ea4f2; --data: #f07a6f;
+    --identity: #a08bf5; --agent: #4cc7c0; --ci: #e0a24a; --cloud: #6ea4f2; --data: #f07a6f;
     --bad: #f07a6f; --warn: #e0b44a; --good: #5cc28a;
   }
 }
@@ -57,7 +58,7 @@ h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 .item .row { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
-.l-identity { --c: var(--identity); } .l-ci { --c: var(--ci); } .l-cloud { --c: var(--cloud); } .l-data { --c: var(--data); }
+.l-identity { --c: var(--identity); } .l-agent { --c: var(--agent); } .l-ci { --c: var(--ci); } .l-cloud { --c: var(--cloud); } .l-data { --c: var(--data); }
 .dot { background: var(--c, var(--muted)); }
 .v { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
 .v-reachable { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
@@ -130,7 +131,7 @@ tr:last-child td { border-bottom: 0; }
 .remediations a.chip { color: inherit; }
 main.wrap.solo { grid-template-columns: minmax(0, 1fr); }
 main.wrap.solo > nav { display: none; }
-main.wrap.wide { max-width: none; grid-template-columns: 230px minmax(0, 1fr); }
+main.wrap.wide { max-width: none; grid-template-columns: 210px minmax(0, 1fr); }
 @media (max-width: 900px) { main.wrap.wide { grid-template-columns: minmax(0, 1fr); } }
 .graphwrap { overflow-x: auto; overflow-y: hidden; margin: 12px -6px 0; padding: 0 6px 6px; -webkit-overflow-scrolling: touch; }
 .graphwrap svg { display: block; font-family: var(--sans); }
@@ -186,7 +187,7 @@ svg.focus .g-edge:not(.on) { opacity: 0.12; }
 <script>
 "use strict";
 const DATA = JSON.parse(document.getElementById("data").textContent);
-const KIND = { Identity: "Identity", Credential: "Credential", Job: "GitHub Actions job", Principal: "AWS principal", Resource: "Crown jewel" };
+const KIND = { Identity: "Identity", Credential: "Credential", Agent: "AI agent", McpServer: "MCP server", Job: "GitHub Actions job", Principal: "AWS principal", Resource: "Crown jewel" };
 const STATE = { q: "", verdict: "all", jewel: "all", node: null, cut: false, mode: "paths" };
 const GRAPH = DATA.graph || { layers: [], nodes: [], edges: [] };
 const QUERIES = DATA.queries || [];
@@ -201,6 +202,7 @@ function el(tag, attrs, ...kids) {
   return n;
 }
 const verdict = v => el("span", { class: "v v-" + v }, v);
+const modelChip = () => el("span", { class: "chip", title: "An AI agent on this route acts only if it follows text an outsider wrote" }, "model-dependent");
 const status = s => el("span", { class: "v s-" + s }, s.replace(/-/g, " "));
 const layerChip = l => el("span", { class: "chip l-" + l }, el("span", { class: "dot" }), l);
 const layerStrip = ls => el("span", { class: "chip", title: "layers crossed" },
@@ -286,7 +288,7 @@ function nav(current) {
     el("button", { class: "item", type: "button", "aria-current": f.id === current ? "true" : "false", onclick: () => { location.hash = prefix + f.id; } },
       el("div", { class: "head" }, el("span", { class: "who" }, f.foothold.name), el("span", { class: "id" }, f.id)),
       el("div", { class: "to" }, "reaches " + f.jewel.name),
-      el("div", { class: "row" }, verdict(f.verdict), layerStrip(f.layers))))));
+      el("div", { class: "row" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, layerStrip(f.layers))))));
   if (STATE.mode === "graph" && STATE.node) {
     const n = GRAPH.nodes.find(x => x.key === STATE.node);
     list.prepend(el("li", { class: "through" }, el("span", {}, "Routes through ", el("b", {}, n ? gname(n) : STATE.node)),
@@ -328,6 +330,7 @@ function planCard() {
       el("div", { class: "sub" }, el("span", { class: "chip mono" }, st.candidate), el("span", {}, plural(st.lines_changed, "changed line"))),
       st.needs && st.needs.length ? el("p", { class: "muted" }, "Before applying: ", st.needs.join("; ")) : null))),
     p.remaining.length ? el("p", {}, "Still open: ", p.remaining.join(", ")) : null,
+    (p.uncovered || []).length ? el("p", {}, "No tested fix keeps every intended flow for ", p.uncovered.map(id => el("a", { class: "chip", href: "#" + id }, id)), ". Foothold reports these and does not recommend breaking the access the business needs.") : null,
     p.patch ? [patchActions("plan", p.patch), el("details", { style: "margin-top:10px" },
       el("summary", { class: "muted", style: "cursor:pointer" }, "Show plan.patch (" + plural(p.lines_changed, "changed line") + ")"), diffBlock(p.patch))] : null);
 }
@@ -459,16 +462,20 @@ function wrap2(t, max) {
   return [t.slice(0, at).trimEnd(), clip(t.slice(at).trimStart(), max)];
 }
 
-// Columns: one block per layer, left to right, and inside a layer one column per step
-// along relationships that stay in the layer (identity -> credential, role -> role).
+// Columns: one block per layer, left to right, and inside a block one column per step
+// along relationships that stay in it (identity -> credential, role -> role). Agents and
+// MCP servers share the identity block: a server holds a laptop's credential, so the
+// two sit side by side and every edge still runs left to right.
+const BLOCK = l => l === "agent" ? "identity" : l;
 function graphLayout(width) {
   const byKey = new Map(GRAPH.nodes.map(n => [n.key, n]));
+  const blocks = [...new Set(GRAPH.layers.map(BLOCK))];
   const depth = new Map(GRAPH.nodes.map(n => [n.key, 0]));
   for (let i = 0; i < GRAPH.nodes.length; i++) {
     let moved = false;
     for (const e of GRAPH.edges) {
       const a = byKey.get(e.src), b = byKey.get(e.dst);
-      if (!a || !b || a.layer !== b.layer) continue;
+      if (!a || !b || BLOCK(a.layer) !== BLOCK(b.layer)) continue;
       const d = Math.min(depth.get(e.src) + 1, 6);
       if (d > depth.get(e.dst)) { depth.set(e.dst, d); moved = true; }
     }
@@ -476,16 +483,16 @@ function graphLayout(width) {
   }
   const offset = {}, span = {};
   let cols = 0;
-  for (const l of GRAPH.layers) {
-    const inLayer = GRAPH.nodes.filter(n => n.layer === l);
+  for (const l of blocks) {
+    const inLayer = GRAPH.nodes.filter(n => BLOCK(n.layer) === l);
     span[l] = inLayer.length ? Math.max(...inLayer.map(n => depth.get(n.key))) + 1 : 1;
     offset[l] = cols;
     cols += span[l];
   }
-  const colW = Math.max(150, Math.floor(width / Math.max(cols, 1)));
-  const nodeW = colW - 26, nodeH = 54, gap = 12, top = 34;
+  const colW = Math.max(126, Math.floor(width / Math.max(cols, 1)));
+  const nodeW = colW - 22, nodeH = 54, gap = 12, top = 34;
   const columns = Array.from({ length: cols }, () => []);
-  for (const n of GRAPH.nodes) columns[offset[n.layer] + depth.get(n.key)].push(n);
+  for (const n of GRAPH.nodes) columns[offset[BLOCK(n.layer)] + depth.get(n.key)].push(n);
   // Rows: the first column by route count, then each node next to the median row of the
   // nodes that lead into it, so most edges run straight across.
   const pos = new Map(), row = new Map();
@@ -506,7 +513,7 @@ function graphLayout(width) {
     }
   });
   const rows = Math.max(1, ...[...row.values()].map(r => r + 1));
-  return { pos, colW, nodeW, nodeH, width: cols * colW, height: top + rows * (nodeH + gap), offset, span };
+  return { pos, colW, nodeW, nodeH, width: cols * colW, height: top + rows * (nodeH + gap), offset, span, blocks };
 }
 
 function edgePath(a, b, L) {
@@ -564,10 +571,11 @@ function drawGraph(holder, selected, fix) {
     "aria-label": "Attack graph: " + GRAPH.nodes.length + " nodes in " + GRAPH.layers.length + " layers", class: onNodes ? "focus" : null });
   root.append(svg("defs", {}, svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" },
     svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--muted)" }))));
-  for (const l of GRAPH.layers) {
+  for (const l of L.blocks) {
     const x = L.offset[l] * L.colW + 2;
-    root.append(svg("text", { class: "g-layer", x, y: 14 }, l));
-    root.append(svg("line", { x1: x, x2: x + L.span[l] * L.colW - 26, y1: 22, y2: 22, stroke: "var(--line)" }));
+    const title = l === "identity" && GRAPH.layers.includes("agent") ? "identity · agent" : l;
+    root.append(svg("text", { class: "g-layer", x, y: 14 }, title));
+    root.append(svg("line", { x1: x, x2: x + L.span[l] * L.colW - 22, y1: 22, y2: 22, stroke: "var(--line)" }));
   }
   const byKey = new Map(GRAPH.nodes.map(n => [n.key, n]));
   const edgeLayer = svg("g", {}), cutLines = [];
@@ -687,7 +695,8 @@ function show() {
   detail.replaceChildren(
     el("section", { class: "card" },
       el("h1", {}, f.foothold.name, " reaches ", f.jewel.name),
-      el("div", { class: "sub" }, verdict(f.verdict), el("span", {}, plural(f.hops.length, "hop") + others), f.layers.map(layerChip), el("span", { class: "chip" }, f.id)),
+      el("div", { class: "sub" }, verdict(f.verdict), f.model_dependent ? modelChip() : null, el("span", {}, plural(f.hops.length, "hop") + others), f.layers.map(layerChip), el("span", { class: "chip" }, f.id)),
+      f.model_dependent ? el("p", { class: "muted", style: "margin:8px 0 0" }, "Depends on model behaviour: the agent on this route acts only if it follows text an outsider wrote. Foothold reports what the agent is configured to reach and keeps the verdict unknown.") : null,
       route(f)),
     fixCard(f), candidates(f), flows());
 }

@@ -17,7 +17,8 @@ Each layer already has its own scanner. Secret scanners see laptops, workflow li
 
 | Layer | Input | Notes |
 |---|---|---|
-| Identities | `identities.yml`: declared developers and machines, the credentials they hold (kind and scope only) and which AWS profile or role each credential maps to | Declared, not discovered. No secret values are read or stored. |
+| Identities | `identities.yml`: declared developers and machines, the credentials they hold (kind and scope only), which AWS profile or role each credential maps to, and the AI agents each one runs | Declared, not discovered. No secret values are read or stored. |
+| AI agents | MCP configuration files in each repo (`.mcp.json`, `.cursor/mcp.json`, `.gemini/settings.json`, `.kiro/settings/mcp.json`, `.amazonq/mcp.json`, `.vscode/mcp.json`) and optional user-level copies under the input folder | Environment values are compared with declared credentials, never stored |
 | CI | GitHub Actions workflow YAML in each repo | Triggers, job permissions, `uses:` refs, secrets, environments, OIDC role assumption through `aws-actions/configure-aws-credentials` |
 | Cloud | AWS `get-account-authorization-details` JSON, plus `resources.json` (resources that run as a role: Lambda, EC2, Glue, SageMaker, CloudFormation, CodeBuild, Step Functions, ECS, App Runner, Batch, CodeDeploy, Bedrock AgentCore; Cognito identity pools; S3 buckets with tags) | One account. IAM comes from the authorization-details JSON, or from `terraform show -json` through `foothold import terraform`. Resources can come from saved AWS CLI output through `foothold import aws`. |
 | Intent | `foothold.yml`: crown jewels and intended flows | Every declared identity in `identities.yml` is a foothold, as are any GitHub user (for public repos) and the maintainer of each unpinned third-party action. Intended flows are what must keep working after a fix |
@@ -59,6 +60,8 @@ One scan writes one Relate store. Committed demo scans are single `.rl` files. L
 | `Evidence` | hash of file, pointer and excerpt | `file`, `pointer`, `line`, `excerpt` |
 | `SourceFile` | path relative to the input folder | |
 | `Finding` | `F-` plus a hash of foothold and crown jewel | `foothold`, `jewel`, `verdict`, `hop_count`, `alternatives`, `layers`, `signature`, `path_json` |
+| `Agent` | `agent:<identity>:<id>`, `agent:repo:<repo>:<file>` or `agent:ci:<job>:<action>` | `name`, `product`, `surface`, `evidence` |
+| `McpServer` | `mcp:<scope>:<owner>:<file>#<name>` | `name`, `transport`, `command`, `package`, `pinned`, `scope`, `file`, `pointer` |
 | `Fix` | `<finding>/<candidate>` | `candidate`, `title`, `status`, `rank`, `best`, `diff`, `lines_changed`, `needs`, `also_closed`, `broken_flows` |
 | `Plan` | `'plan'` | `steps`, `closed`, `remaining`, `broken_flows`, `opened`, `dropped`, `verified`, `patch`, `lines_changed` |
 
@@ -83,7 +86,7 @@ Derived attack edges, written by the rule engine:
 - `(:Identity|Credential)-[:CAN_RUN_CODE_IN {via}]->(:Job)`: an outsider through an untrusted trigger, a maintainer through an unpinned action, or a developer through a push to a branch that runs a workflow. On a public repo, a fork pull request on a self-hosted runner also gives `github:anyone` this edge to the runner machine's `Identity`
 - `(:Principal)-[:CAN_ESCALATE_TO {technique, technique_name, detail}]->(:Principal)`. Role assumption is an escalation with technique `sts-001`.
 
-`HOLDS`, `AUTHENTICATES_AS`, `CAN_RUN_CODE_IN`, `RUNS_ON`, `ASSUMES_VIA_OIDC`, `CAN_ASSUME`, `CAN_ESCALATE_TO` and `ALLOWED` are the attack relationships. Paths are found with one Cypher quantified path pattern over them, from `(:Identity {foothold: true})` to `(:Resource {crown_jewel: true})`, at most 12 hops.
+`HOLDS`, `AUTHENTICATES_AS`, `CAN_RUN_CODE_IN`, `RUNS_ON`, `ASSUMES_VIA_OIDC`, `CAN_ASSUME`, `CAN_ESCALATE_TO`, `ALLOWED`, `CAN_INSTRUCT`, `RUNS_IN` and `CONNECTS_TO` are the attack relationships. Paths are found with one Cypher quantified path pattern over them, from `(:Identity {foothold: true})` to `(:Resource {crown_jewel: true})`, at most 12 hops.
 
 Connected context, written after the scan so the store answers by traversal (`src/foothold/links.py`):
 
@@ -108,6 +111,20 @@ Connected context, written after the scan so the store answers by traversal (`sr
 | `CLOSES` | Plan to Finding | findings the plan closed when all its patches were applied together |
 
 No node in a finished scan is left without a relationship, so questions such as "which source file supports the most paths" or "which tested patch closes the most paths" are one pattern each.
+
+### AI agent layer
+
+Labels `Agent {product, surface}` and `McpServer {name, transport, command, package, pinned, scope}`; relationships `(:Identity)-[:RUNS_AGENT]->(:Agent)` (not an attack step), `(:Agent)-[:CONNECTS_TO]->(:McpServer)`, `(:McpServer)-[:HOLDS]->(:Credential)`, `(:Identity)-[:CAN_RUN_CODE_IN]->(:McpServer)` for an unpinned package's maintainer, `(:Agent)-[:RUNS_IN]->(:Job)` for a CI agent, and `(:Identity)-[:CAN_INSTRUCT]->(:Agent)`. `CAN_INSTRUCT`, `RUNS_IN` and `CONNECTS_TO` are attack relationships. Agents and MCP servers are the `agent` layer, between identity and CI.
+
+Three rules, each resting on a public source:
+
+1. **AG-001 Unpinned MCP server package.** A server started with `npx`, `bunx`, `uvx` or `pipx run` and a package without an exact version runs whatever its maintainer publishes next, with the server's environment. Source: an MCP package that turned malicious in a later release ([The Register, postmark-mcp](https://www.theregister.com/2025/09/29/postmark_mcp_server_code_hijacked/)); stdio servers inherit the developer's environment, including cloud credentials ([Wiz](https://wiz.io/blog/amazon-q-vulnerability)). Verdict `reachable`, as for an unpinned action.
+2. **AG-002 CI agent an outsider can start.** `anthropics/claude-code-action` runs only for users with write access unless `allowed_non_write_users`, `allowed_bots` or `allow_fork_prs` opens it ([security docs](https://github.com/anthropics/claude-code-action/blob/main/docs/security.md)); `openai/codex-action` likewise unless `allow-users` is `*` ([README](https://github.com/openai/codex-action)); `google-github-actions/run-gemini-cli` has no author check of its own ([README](https://github.com/google-github-actions/run-gemini-cli)). On `issues`, `issue_comment`, `pull_request_target` or `pull_request_review_comment` in a public repo, any GitHub user can put text in front of the agent ([Aikido, PromptPwnd](https://www.aikido.dev/blog/promptpwnd-github-actions-ai-agents)). A workflow `if:` that checks `author_association` counts as a gate for run-gemini-cli.
+3. **AG-003 Untrusted reader and a credential on one agent.** An agent that starts a server whose tools return text anyone can write, and a server that holds a credential, has the "lethal trifecta" shape ([Simon Willison](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/); [Invariant Labs, GitHub MCP](https://invariantlabs.ai/blog/mcp-github-vulnerability)). Which servers read untrusted text comes from a small cited catalogue, `src/foothold/data/mcp_capabilities.json`; an uncatalogued server writes no edge and leaves a scan note.
+
+Whether a model follows injected text cannot be decided from files, so `CAN_INSTRUCT` is always `unknown`. A route through it is grouped into its own finding (its ID hashes the foothold, the crown jewel and "model-dependent"), with `model_dependent: true`, so fixes for the exact routes between the same foothold and crown jewel are judged on those routes alone. SARIF reports these findings under rule `FH003`.
+
+Credentials: an MCP server's `env` entry `AWS_PROFILE` matches the declared credential with that `aws_profile`, held by an identity whose agent starts the server; a literal `AWS_ACCESS_KEY_ID` matches the declared `aws-access-key` credential with that `key_id`. Values are compared, never stored.
 
 ## 5. IAM evaluation (the hard part)
 
@@ -186,6 +203,9 @@ When several routes reach the same crown jewel, no single edit may close the fin
 | `scope-passrole` | escalation that needs `iam:PassRole` | replace a broad PassRole grant with one limited to the roles (and `iam:PassedToService` values) that intended flows pass |
 | `remove-action` | escalation or crown-jewel read | remove one required action from the statements that grant it |
 | `detach-admin` | principal that is already administrator | detach the managed policy that grants `*` on `*` |
+| `remove-mcp-env` | MCP server holds a credential (or an agent with an untrusted reader starts it) | remove the `env` entry that names the credential |
+| `pin-mcp` | maintainer runs code in an MCP server | pin the package to an exact version (placeholder, listed as a manual input) |
+| `agent-gate` | outsider can instruct a CI agent | remove the input that opens the agent to users without write access |
 
 Templates skip what they cannot edit exactly (a multi-line `run:` block, an action granted through a wildcard, an AWS-managed policy) instead of guessing. Credentials in `identities.yml` are never edited: revoking a laptop key is an operational step, not a code change. An optional agent (section 9) can propose extra candidates. Every candidate goes through the same verifier.
 

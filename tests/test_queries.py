@@ -95,7 +95,7 @@ def test_query_runs_a_named_query_as_json(capsys):
 
 def test_query_runs_raw_cypher_and_refuses_writes(capsys):
     assert main(["query", str(STORE), "MATCH (f:Finding) RETURN count(f) AS n", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out) == [{"n": 10}]
+    assert json.loads(capsys.readouterr().out) == [{"n": 13}]
     assert main(["query", str(STORE), "CREATE (:Finding {key: 'x'})"]) == 2
 
 
