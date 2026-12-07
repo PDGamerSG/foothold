@@ -19,7 +19,7 @@ from foothold.store import query
 A = "|".join(schema.ATTACK_RELATIONSHIPS)
 MAX_HOPS = 12
 
-_ROUTES = (
+ROUTES = (
     f"MATCH p = ACYCLIC (s:Identity {{foothold: true}})-[:{A}]->{{1,{MAX_HOPS}}}"
     "(t:Resource {crown_jewel: true}) "
     "WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') "
@@ -38,14 +38,14 @@ _QUERIES = [
     NamedQuery(
         "choke-points",
         "Which nodes do the most routes pass through?",
-        _ROUTES + "UNWIND nodes(p)[1..-1] AS n WITH n, count(DISTINCT p) AS routes "
+        ROUTES + "UNWIND nodes(p)[1..-1] AS n WITH n, count(DISTINCT p) AS routes "
         "RETURN labels(n)[0] AS kind, coalesce(n.name, n.key) AS node, n.key AS key, routes "
         "ORDER BY routes DESC, node LIMIT 15",
     ),
     NamedQuery(
         "choke-edges",
         "Which single facts carry the most routes?",
-        _ROUTES + "UNWIND relationships(p) AS r WITH r, count(DISTINCT p) AS routes "
+        ROUTES + "UNWIND relationships(p) AS r WITH r, count(DISTINCT p) AS routes "
         "RETURN type(r) AS type, coalesce(startNode(r).name, startNode(r).key) AS src, "
         "coalesce(endNode(r).name, endNode(r).key) AS dst, r.id AS edge, routes "
         "ORDER BY routes DESC, type, src, dst LIMIT 15",
@@ -160,7 +160,7 @@ def store_route_counts(db: relate.Database) -> None:
     """Set routes_through on every node that lies inside a route, as choke-points counts it."""
     db.execute("MATCH (n) WHERE n.routes_through IS NOT NULL REMOVE n.routes_through")
     db.execute(
-        _ROUTES + "UNWIND nodes(p)[1..-1] AS n WITH n, count(DISTINCT p) AS routes "
+        ROUTES + "UNWIND nodes(p)[1..-1] AS n WITH n, count(DISTINCT p) AS routes "
         "SET n.routes_through = routes"
     )
 

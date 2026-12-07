@@ -12,10 +12,11 @@ from importlib import resources
 
 import relate
 
+from foothold import queries
 from foothold.flows import load_flows
-from foothold.paths import LAYER_OF, evidence_for, load_findings
+from foothold.paths import evidence_for, load_findings
 from foothold.store import query
-from foothold.vocab import VIEW_VERB, verb
+from foothold.vocab import LAYER_OF, LAYER_ORDER, VIEW_VERB, verb
 
 
 def _node(node: dict) -> dict:
@@ -51,18 +52,120 @@ def _remediations(db: relate.Database, findings: set[str]) -> list[dict]:
         for proof in proofs:
             closed.update(proof["also_closed"] or [])
             needs.update(proof["needs"] or [])
-        queue.append({
-            "id": "patch-" + hashlib.sha256(patch.encode()).hexdigest()[:12],
-            "title": first["title"],
-            "source_finding": first["finding"],
-            "candidate": first["candidate"],
-            "lines_changed": first["lines_changed"],
-            "closed": sorted(closed & findings),
-            "needs": sorted(needs),
-        })
+        queue.append(
+            {
+                "id": "patch-" + hashlib.sha256(patch.encode()).hexdigest()[:12],
+                "title": first["title"],
+                "source_finding": first["finding"],
+                "candidate": first["candidate"],
+                "lines_changed": first["lines_changed"],
+                "closed": sorted(closed & findings),
+                "needs": sorted(needs),
+            }
+        )
     return sorted(
         queue, key=lambda x: (bool(x["needs"]), -len(x["closed"]), x["lines_changed"], x["id"])
     )
+
+
+_GRAPH_QUERY = (
+    queries.ROUTES + "UNWIND relationships(p) AS r WITH DISTINCT r "
+    "WITH r, startNode(r) AS a, endNode(r) AS b "
+    "RETURN r.id AS id, type(r) AS type, coalesce(r.verdict, 'reachable') AS verdict, "
+    "a.key AS src, b.key AS dst, labels(a)[0] AS src_label, labels(b)[0] AS dst_label, "
+    "coalesce(a.name, a.key) AS src_name, coalesce(b.name, b.key) AS dst_name, "
+    "coalesce(a.routes_through, 0) AS src_routes, coalesce(b.routes_through, 0) AS dst_routes, "
+    "coalesce(a.foothold, false) AS src_foothold, coalesce(b.crown_jewel, false) AS dst_jewel "
+    "ORDER BY id"
+)
+
+
+def _graph(db: relate.Database, findings: list) -> dict:
+    """Every relationship on a route from a foothold to a crown jewel, and its nodes."""
+    nodes: dict[str, dict] = {}
+    edges = []
+    for r in query(db, _GRAPH_QUERY):
+        for side in ("src", "dst"):
+            key, label = r[side], r[f"{side}_label"]
+            node = nodes.setdefault(
+                key,
+                {
+                    "key": key,
+                    "label": label,
+                    "name": r[f"{side}_name"],
+                    "layer": LAYER_OF.get(label, "cloud"),
+                    "routes": r[f"{side}_routes"],
+                    "foothold": False,
+                    "crown_jewel": False,
+                },
+            )
+            if side == "src" and r["src_foothold"]:
+                node["foothold"] = True
+            if side == "dst" and r["dst_jewel"]:
+                node["crown_jewel"] = True
+        edges.append(
+            {
+                "id": r["id"],
+                "src": r["src"],
+                "dst": r["dst"],
+                "type": r["type"],
+                "verb": verb(VIEW_VERB, r["type"]),
+                "verdict": r["verdict"],
+            }
+        )
+    # Footholds and crown jewels are route ends, so count the routes that start or end there.
+    for f in findings:
+        for end in (f.foothold["key"], f.jewel["key"]):
+            if end in nodes and (nodes[end]["foothold"] or nodes[end]["crown_jewel"]):
+                nodes[end]["routes"] += f.alternatives + 1
+    present = {n["layer"] for n in nodes.values()}
+    return {
+        "layers": [layer for layer in LAYER_ORDER if layer in present],
+        "nodes": sorted(nodes.values(), key=lambda n: n["key"]),
+        "edges": edges,
+    }
+
+
+def _value(v: object) -> str | int | float:
+    if isinstance(v, bool):
+        return "yes" if v else "no"
+    if isinstance(v, int | float):
+        return v
+    if isinstance(v, list):
+        return ", ".join(str(x) for x in v)
+    return "" if v is None else str(v)
+
+
+def _queries(db: relate.Database, findings: list) -> list[dict]:
+    """Each named query with its result on this store, at most 25 rows."""
+    sample: dict[str, str] = {}
+    if findings:
+        first = findings[0]
+        sample = {
+            "key": first.foothold["key"],
+            "foothold": first.foothold["key"],
+            "jewel": first.jewel["key"],
+            "text": "PassRole",
+        }
+    out = []
+    for q in queries.CATALOG.values():
+        if q.name == "search-evidence" or any(p not in sample for p in q.params):
+            continue
+        params = {p: sample[p] for p in q.params}
+        result = db.execute(q.cypher, params)
+        rows, columns = list(result.data), list(result.columns)
+        out.append(
+            {
+                "name": q.name,
+                "question": q.question,
+                "cypher": q.cypher,
+                "params": params,
+                "columns": columns,
+                "rows": [[_value(r[c]) for c in columns] for r in rows[:25]],
+                "total": len(rows),
+            }
+        )
+    return out
 
 
 def collect(db: relate.Database) -> dict:
@@ -105,6 +208,7 @@ def collect(db: relate.Database) -> dict:
                     "broken_flows",
                     "needs",
                     "error",
+                    "hop",
                 )
             }
         )
@@ -146,11 +250,13 @@ def collect(db: relate.Database) -> dict:
         "remediations": _remediations(db, {f.id for f in findings}),
         "flows": [{**v, "evidence": by_id.get(k)} for k, v in sorted(flows.items())],
         "evidence": evidence,
+        "graph": _graph(db, findings),
+        "queries": _queries(db, findings),
     }
 
 
-def render(db: relate.Database) -> str:
-    data = collect(db)
+def render(db: relate.Database, store: str = "<store>") -> str:
+    data = {**collect(db), "store": store}
     blob = json.dumps(data, sort_keys=True).replace("</", "<\\/")
     template = resources.files("foothold.data").joinpath("view.html").read_text()
     title = f"Foothold: {data['scan'].get('input', 'scan')}"

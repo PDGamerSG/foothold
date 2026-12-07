@@ -73,7 +73,7 @@ uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html 
 
 ## See it
 
-`foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, and the intended flows a fix must keep.
+`foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, the intended flows a fix must keep, a drawing of the attack graph and the named Cypher queries with their results.
 
 Select **Download patch** on an accepted fix to save it as a `.patch` file, including from a viewer opened offline. From the folder you scanned, run `git apply --check` with the downloaded file to check that it still applies.
 
@@ -86,6 +86,14 @@ The Overview tab shows which foothold reaches which crown jewel, and the path li
 When a scan has tested fixes, Overview also shows a remediation queue. It groups identical patches, ranks those with no manual inputs by how many distinct findings they closed, and links to the findings and patch. Each entry comes from verification on the original inputs. Recheck any combination of patches as one change before applying it.
 
 ![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](docs/img/viewer-overview.png)
+
+The Graph tab draws every relationship on a route from a foothold to a crown jewel, one column per layer (identity, CI, cloud, data). Heavier outlines carry more routes. Selecting a path highlights its route; **Show best fix** marks the hop the best tested fix cuts and lists the other paths it closes; selecting a node lists the paths through it. The drawing is inline SVG with no library and no network.
+
+![Foothold viewer graph: the route from any GitHub user to the customer bucket highlighted, with the hop the best fix cuts marked](docs/img/viewer-graph.png)
+
+The Queries tab shows each named Cypher query from `foothold query --list`, its text, and its result on this store, with the command that reruns it.
+
+![Foothold viewer queries: the choke-point query, its Cypher and its result table](docs/img/viewer-queries.png)
 
 ## Inspect the graph with Relate
 

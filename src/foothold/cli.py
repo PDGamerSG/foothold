@@ -636,7 +636,7 @@ def cmd_view(args: argparse.Namespace) -> int:
     if ctx is None:
         return 2
     with ctx as db:
-        html = render(db)
+        html = render(db, args.store)
     out = Path(args.out or Path(args.store).with_suffix(".html").name)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)

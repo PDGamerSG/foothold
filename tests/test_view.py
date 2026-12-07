@@ -83,3 +83,33 @@ def test_page_has_the_overview_and_filters_and_builds_text_safely():
         assert piece in html, piece
     # Page text is built with createTextNode and textContent only, never as HTML.
     assert "innerHTML" not in script and "insertAdjacentHTML" not in script
+
+
+def test_payload_holds_the_whole_attack_graph():
+    with open_store(STORE, readonly=True) as db:
+        data = view.collect(db)
+    edge_ids = {e["id"] for e in data["graph"]["edges"]}
+    for finding in data["findings"]:
+        for hop in finding["hops"]:
+            assert hop["id"] in edge_ids
+    keys = {n["key"] for n in data["graph"]["nodes"]}
+    assert all(e["src"] in keys and e["dst"] in keys for e in data["graph"]["edges"])
+    assert data["graph"]["layers"][0] == "identity" and data["graph"]["layers"][-1] == "data"
+
+
+def test_payload_holds_named_queries_with_results():
+    with open_store(STORE, readonly=True) as db:
+        data = view.collect(db)
+    names = {q["name"] for q in data["queries"]}
+    assert {"choke-points", "fix-coverage", "evidence-hotspots"} <= names
+    assert all(q["cypher"] and q["columns"] for q in data["queries"])
+    assert all(len(r) == len(q["columns"]) for q in data["queries"] for r in q["rows"])
+
+
+def test_page_draws_a_graph_and_loads_nothing_from_the_network():
+    with open_store(STORE, readonly=True) as db:
+        html = view.render(db, "stores/acme.rl")
+    assert 'id: "attack-graph"' in html and "function drawGraph(" in html
+    assert 'id="tab-graph"' in html and 'id="tab-queries"' in html
+    assert "<script src=" not in html and "<link" not in html
+    assert _data(html)["store"] == "stores/acme.rl"
