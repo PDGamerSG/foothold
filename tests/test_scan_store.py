@@ -1,3 +1,5 @@
+import hashlib
+
 from foothold.scan import run_scan
 from foothold.store import open_store, query
 
@@ -50,3 +52,13 @@ def test_rescan_replaces_store(acme, tmp_path):
     first = run_scan(acme, out).counts
     second = run_scan(acme, out).counts
     assert first == second
+
+
+def test_readonly_open_leaves_the_store_bytes_unchanged(acme, tmp_path):
+    out = tmp_path / "acme.rl"
+    run_scan(acme, out)
+    before = hashlib.sha256(out.read_bytes()).hexdigest()
+    with open_store(out, readonly=True) as db:
+        assert query(db, "MATCH (f:Finding) RETURN count(f) AS n")[0]["n"] == 10
+    assert hashlib.sha256(out.read_bytes()).hexdigest() == before
+    assert list(tmp_path.iterdir()) == [out]

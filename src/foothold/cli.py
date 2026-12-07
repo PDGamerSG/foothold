@@ -450,6 +450,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
         return 2
     # stdout belongs to the MCP protocol when serving over stdio; talk on stderr.
     err.print(f"[dim]Serving {store} read-only: tools read_cypher and get_schema only.[/dim]")
+    os.environ["DO_NOT_TRACK"] = "1"
     os.execv(relate, [relate, *argv])
     return 0  # not reached
 
