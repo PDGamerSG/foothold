@@ -4,6 +4,9 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 from foothold.cli import main
 from foothold.diff import diff_findings, to_markdown
@@ -12,6 +15,10 @@ from foothold.store import open_store, query
 
 OUTSIDER = {"F-5b7793", "F-b45797"}
 SAM = {"F-04cdb9", "F-f92f3c"}
+
+
+PASS_ROLE = '"lambda:InvokeFunction",\n                  "iam:PassRole"\n'
+NO_PASS_ROLE = '"lambda:InvokeFunction"\n'
 
 
 def _scoped_passrole(root):
@@ -116,7 +123,8 @@ def test_legacy_store_cannot_pass_required_scope_check(acme, tmp_path, capsys):
     assert main([*args, "--fail-on-scope-loss"]) == 1
 
 
-def test_readme_pull_request_example_reproduces():
+@pytest.fixture(scope="module")
+def readme_example():
     root = Path(__file__).resolve().parents[1]
     run = subprocess.run(
         ["bash", "scripts/demo_diff.sh"],
@@ -126,7 +134,40 @@ def test_readme_pull_request_example_reproduces():
         text=True,
         timeout=300,
     )
+    return SimpleNamespace(run=run, markdown=run.stdout, root=root)
+
+
+def test_readme_pull_request_example_reproduces(readme_example):
+    run, root = readme_example.run, readme_example.root
     assert run.returncode == 1, run.stderr
     assert "**4 opened**, **0 closed**, 2 changed, 7 unchanged." in run.stdout
     readme = (root / "README.md").read_text()
     assert "**4 opened**, **0 closed**, 2 changed, 7 unchanged." in readme
+
+
+def test_markdown_report_draws_each_opened_path(readme_example):
+    md = readme_example.markdown
+    assert md.count("```mermaid") == 4
+    assert "flowchart LR" in md
+    assert '"Any GitHub user"' in md
+
+
+def test_mermaid_labels_cannot_break_out_of_their_quotes():
+    from foothold.diff import _mermaid_label
+
+    assert _mermaid_label('a"b]c') == "a'b)c"
+    assert _mermaid_label("x[`y`]\nz|w") == "x(y) z/w"
+
+
+def test_suggested_fixes_show_the_tested_patch_once(acme, tmp_path):
+    before = tmp_path / "before"
+    shutil.copytree(acme, before)
+    authz = before / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    out = tmp_path / "report.md"
+    args = ["diff", str(before), str(acme), "--markdown-out", str(out), "--suggest-fixes"]
+    assert main(args) == 0
+    md = out.read_text()
+    assert md.count("```diff") == 1
+    assert "Tested fix: Let gha-preview pass only lambda-preview-exec" in md
+    assert md.count("the same patch as for") == 3

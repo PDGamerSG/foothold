@@ -186,7 +186,11 @@ jobs:
 | `fail-on-scope-loss` | `false` | Fail when the head loses part of the scan scope |
 | `comment` | `true` | Post or update one pull request comment |
 | `report-artifact` | empty | Upload the Markdown and JSON reports as a workflow artifact with this name |
+| `suggest-fixes` | `true` | Test fixes for each opened path on the pull request's inputs and put the best tested patch in the comment |
+| `store-artifact` | empty | Upload the head commit's Relate store (`foothold.rl`) and its viewer page (`foothold.html`) as an artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
+
+The comment draws each opened path (up to five) as a Mermaid diagram, which GitHub renders, and, with `suggest-fixes`, adds the best fix tested on the pull request's own inputs as a `diff` block, or the list of what was tried when no fix keeps every intended flow. `foothold diff <base> <head-folder> --markdown --suggest-fixes` writes the same comment locally.
 
 Outputs: `opened`, `broken-flows`, `report` (path to the Markdown), and `json-report` (path to the JSON). An optional report artifact is uploaded before the regression gate runs, so it remains available when the gate fails. Reports can contain infrastructure names and identifiers. Use workflow artifact access and retention settings appropriate for your inputs. Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](.github/workflows/foothold.yml).
 
