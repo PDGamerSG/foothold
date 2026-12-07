@@ -90,6 +90,8 @@ def _scan_scope(b: Build) -> list[str]:
         entries.add(f"IAM authorization for account {b.aws.account.account_id} (aws/authz.json)")
         if (b.root / "aws" / "resources.json").is_file():
             entries.add("AWS resource inventory (aws/resources.json)")
+        if (b.root / "aws" / "resource-policies.json").is_file():
+            entries.add("AWS resource policies (aws/resource-policies.json)")
         entries.update(f"AWS inventory kind {kind}" for kind in b.aws.inventory.items)
     return sorted(entries)
 

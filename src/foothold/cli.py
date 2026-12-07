@@ -836,6 +836,7 @@ def cmd_history(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps({"revisions": revs}, indent=2))
         return 0
+
     def ids(found: list[str]) -> str:
         return ", ".join(found) if len(found) <= 3 else f"{len(found)} paths"
 
@@ -1000,6 +1001,17 @@ def cmd_import_aws(args: argparse.Namespace) -> int:
         console.print(f"  {line}")
     kinds = ", ".join(f"{len(v)} {k}" for k, v in sorted(collected.inventory.items()))
     console.print(f"Wrote {out}: {kinds or 'nothing collected'}")
+    if collected.policies:
+        pout = (
+            Path(args.policies_out)
+            if args.policies_out
+            else out.with_name("resource-policies.json")
+        )
+        pbase = json.loads(pout.read_text()) if pout.exists() else {}
+        pout.write_text(
+            json.dumps({**pbase, **collected.policies}, indent=2, sort_keys=True) + "\n"
+        )
+        console.print(f"Wrote {pout}: {len(collected.policies)} resource policies")
     for note in collected.notes:
         console.print(f"[yellow]note:[/yellow] {note}")
     if collected.ssm_online is None and collected.inventory.get("ec2_instances"):
@@ -1163,6 +1175,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     awscli.add_argument(
         "-o", "--out", required=True, help="resources.json to write; other keys are kept"
+    )
+    awscli.add_argument(
+        "--policies-out",
+        help="resource-policies.json to write bucket and secret policies to (default: next to -o)",
     )
     awscli.set_defaults(func=cmd_import_aws)
 

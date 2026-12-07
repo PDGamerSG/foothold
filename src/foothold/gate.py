@@ -21,7 +21,13 @@ from foothold.diff import ScanDiff, _route, accepted_from_config, diff_findings,
 
 EDIT_TOOLS = ("Edit", "MultiEdit", "Write")
 WORKFLOW_SUFFIXES = (".yml", ".yaml")
-INPUT_FILES = ("foothold.yml", "identities.yml", "aws/authz.json", "aws/resources.json")
+INPUT_FILES = (
+    "foothold.yml",
+    "identities.yml",
+    "aws/authz.json",
+    "aws/resources.json",
+    "aws/resource-policies.json",
+)
 
 
 @dataclass

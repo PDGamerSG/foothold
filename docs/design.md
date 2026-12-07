@@ -145,6 +145,8 @@ Supported, following the AWS evaluation order:
 7. Time keys: `aws:CurrentTime`, `aws:EpochTime` and `aws:TokenIssueTime` with the `Date...` and `Numeric...` operators. Requests are evaluated at the scan time, or at `as_of` in `foothold.yml` for a reproducible answer. A role's session counts as freshly issued. A user may call with long-term keys (no token time) or a `GetSessionToken` session; when the two give different answers the result is `unknown`.
 8. Non-default managed policy versions are kept for the `iam:SetDefaultPolicyVersion` check (section 6).
 
+9. Resource policies (`aws/resource-policies.json`, S3 buckets and Secrets Manager secrets) for access to crown jewels. Inside one account an Allow in the identity policy or the resource policy is enough and an explicit Deny in either wins. A resource-policy grant naming a role ARN is still limited by the role's permissions boundary; a grant naming a user ARN or a role session ARN is not ([AWS evaluation logic](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html)). A grant to the account root delegates to identity policies and adds nothing. Principals of other accounts are noted, not modelled. An administrator's edge is not limited, because an administrator can rewrite the resource policy.
+
 Any other condition key makes the statement's effect `unknown`. A permission boundary on a principal makes its allowed set `unknown` unless the boundary is a plain managed policy with no conditions, in which case Foothold intersects it.
 
 ## 6. Escalation rules
@@ -215,6 +217,7 @@ When several routes reach the same crown jewel, no single edit may close the fin
 | `scope-passrole` | escalation that needs `iam:PassRole` | replace a broad PassRole grant with one limited to the roles (and `iam:PassedToService` values) that intended flows pass |
 | `remove-action` | escalation or crown-jewel read | remove one required action from the statements that grant it |
 | `detach-admin` | principal that is already administrator | detach the managed policy that grants `*` on `*` |
+| `remove-policy-principal` | crown-jewel read granted by a resource policy | take the principal out of the resource-policy statement (or drop the statement when it names no one else) |
 | `remove-mcp-env` | MCP server holds a credential (or an agent with an untrusted reader starts it) | remove the `env` entry that names the credential |
 | `pin-mcp` | maintainer runs code in an MCP server | pin the package to an exact version (placeholder, listed as a manual input) |
 | `agent-gate` | outsider can instruct a CI agent | remove the input that opens the agent to users without write access |
