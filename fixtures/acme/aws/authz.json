@@ -60,6 +60,36 @@
           }
         }
       ]
+    },
+    {
+      "Path": "/",
+      "UserName": "lena",
+      "UserId": "AIDAEXAMPLELENA00001",
+      "Arn": "arn:aws:iam::111122223333:user/lena",
+      "GroupList": [],
+      "AttachedManagedPolicies": [],
+      "UserPolicyList": [
+        {
+          "PolicyName": "read-customer-exports",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "ReadCustomerExports",
+                "Effect": "Allow",
+                "Action": [
+                  "s3:GetObject",
+                  "s3:ListBucket"
+                ],
+                "Resource": [
+                  "arn:aws:s3:::acme-prod-customer-data",
+                  "arn:aws:s3:::acme-prod-customer-data/*"
+                ]
+              }
+            ]
+          }
+        }
+      ]
     }
   ],
   "GroupDetailList": [
@@ -369,6 +399,49 @@
                   "logs:PutLogEvents"
                 ],
                 "Resource": "arn:aws:logs:us-east-1:111122223333:log-group:/aws/lambda/preview-*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "Path": "/",
+      "RoleName": "gha-triage",
+      "RoleId": "AROAEXAMPLETRIAGE001",
+      "Arn": "arn:aws:iam::111122223333:role/gha-triage",
+      "AssumeRolePolicyDocument": {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Principal": {
+              "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+              "StringEquals": {
+                "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+              },
+              "StringLike": {
+                "token.actions.githubusercontent.com:sub": "repo:acme/web:*"
+              }
+            }
+          }
+        ]
+      },
+      "AttachedManagedPolicies": [],
+      "RolePolicyList": [
+        {
+          "PolicyName": "triage-lookup",
+          "PolicyDocument": {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Sid": "ReadDatabasePassword",
+                "Effect": "Allow",
+                "Action": "secretsmanager:GetSecretValue",
+                "Resource": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password"
               }
             ]
           }

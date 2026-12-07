@@ -60,3 +60,8 @@ intended_flows:
     from: arn:aws:iam::111122223333:role/prod-api-exec
     action: secretsmanager:GetSecretValue
     resource: arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password
+  - id: lena-reads-customers
+    description: Lena's data engineering work reads customer exports.
+    from: arn:aws:iam::111122223333:user/lena
+    action: s3:GetObject
+    resource: arn:aws:s3:::acme-prod-customer-data/*

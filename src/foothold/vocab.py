@@ -6,13 +6,15 @@ from __future__ import annotations
 LAYER_OF: dict[str, str] = {
     "Identity": "identity",
     "Credential": "identity",
+    "Agent": "agent",
+    "McpServer": "agent",
     "Job": "ci",
     "Principal": "cloud",
     "Resource": "data",
 }
 
 # Left-to-right order of the layers, from a foothold to a crown jewel.
-LAYER_ORDER: tuple[str, ...] = ("identity", "ci", "cloud", "data")
+LAYER_ORDER: tuple[str, ...] = ("identity", "agent", "ci", "cloud", "data")
 
 # Wording of each attack relationship, per surface.
 VIEW_VERB: dict[str, str] = {
@@ -24,6 +26,9 @@ VIEW_VERB: dict[str, str] = {
     "CAN_ASSUME": "can assume",
     "CAN_ESCALATE_TO": "escalates to",
     "ALLOWED": "is allowed on",
+    "CAN_INSTRUCT": "can instruct",
+    "RUNS_IN": "runs in",
+    "CONNECTS_TO": "starts",
 }
 
 SARIF_VERB: dict[str, str] = dict(VIEW_VERB)
@@ -37,6 +42,9 @@ CLI_VERB: dict[str, str] = {
     "CAN_ASSUME": "can assume",
     "CAN_ESCALATE_TO": "escalates to",
     "ALLOWED": "can read",
+    "CAN_INSTRUCT": "can instruct",
+    "RUNS_IN": "runs in",
+    "CONNECTS_TO": "starts",
 }
 
 

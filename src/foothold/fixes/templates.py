@@ -13,6 +13,7 @@ import copy
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from foothold.fixes.edits import Edit, JsonEdit, LineEdit
@@ -262,7 +263,119 @@ def _runs_on(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidat
     return _hosted_runner(b, edge, job) if job else []
 
 
+# ---- AI agents: MCP servers and CI agents ---------------------------------------
+
+PLACEHOLDER_VERSION = "0.0.0"
+
+
+def _remove_server_env(b: Build, server_key: str) -> list[Candidate]:
+    """Take a credential away from an MCP server by removing the env entry that names it."""
+    server = b.agents.servers.get(server_key)
+    if server is None:
+        return []
+    out = []
+    for e in b.graph.edges_of("HOLDS"):
+        var = e.props.get("env_var")
+        if e.src != ("McpServer", server_key) or not var:
+            continue
+        out.append(
+            Candidate(
+                id=f"remove-mcp-env:{var}@{server.name}",
+                template="remove-mcp-env",
+                title=f"Remove {var} from MCP server {server.name}",
+                rationale=(
+                    f"MCP server {server.name} starts with {var} set, so it runs with "
+                    f"{e.dst[1]}. Without it the server, and whatever code its package runs, "
+                    "holds no cloud credential. Tools that need AWS then ask the user."
+                ),
+                edits=[JsonEdit(server.file, f"{server.pointer}/env/{var}", remove=True)],
+                hop=e.key,
+            )
+        )
+    return out
+
+
+def _pin_mcp(b: Build, edge: Edge) -> list[Candidate]:
+    server = b.agents.servers.get(edge.dst[1])
+    if server is None or not server.package:
+        return []
+    doc = b.agents.docs.get(server.file)
+    spec = _resolve(doc.data, server.pointer) if doc else None
+    args = list((spec or {}).get("args") or [])
+    idx = next((i for i, a in enumerate(args) if str(a).startswith(server.package)), None)
+    if idx is None:
+        return []
+    runner = Path(server.command.split(" ", 1)[0]).name
+    sep = "==" if runner in {"uvx", "pipx"} else "@"
+    pinned = f"{server.package}{sep}{PLACEHOLDER_VERSION}"
+    return [
+        Candidate(
+            id=f"pin-mcp:{server.package}@{server.name}",
+            template="pin-mcp",
+            title=f"Pin {server.package} to an exact version in MCP server {server.name}",
+            rationale=(
+                f"Without a version, {Path(server.command.split(' ', 1)[0]).name} fetches "
+                f"whatever {server.package} its maintainer published last, every time the "
+                "server starts. An exact version runs only the code you reviewed."
+            ),
+            edits=[JsonEdit(server.file, f"{server.pointer}/args/{idx}", pinned)],
+            hop=edge.key,
+            needs=[
+                f"replace {PLACEHOLDER_VERSION} with the exact version of {server.package} "
+                "you have reviewed"
+            ],
+        )
+    ]
+
+
+def _unpinned_mcp(b: Build, edge: Edge) -> list[Candidate]:
+    return _remove_server_env(b, edge.dst[1]) + _pin_mcp(b, edge)
+
+
+def _instruct(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    agent = edge.dst[1]
+    if edge.discriminator == "toxic-flow":
+        return [
+            c for key in b.agents.agent_servers.get(agent, []) for c in _remove_server_env(b, key)
+        ]
+    if edge.discriminator != "ci-agent":
+        return []
+    gate_input = edge.props.get("gate_input")
+    job_key = next(
+        (e.dst[1] for e in b.graph.edges_of("RUNS_IN") if e.src == ("Agent", agent)), None
+    )
+    job = _job(b, job_key) if job_key else None
+    if job is None or not gate_input:
+        return []
+    doc = _job_doc(b, job)
+    out = []
+    for action, opened_by, sptr in job.agents:
+        if opened_by != gate_input or not agent.endswith(f":{action}"):
+            continue
+        line = doc.line(f"{sptr}/with/{gate_input}")
+        text = _text_lines(b, doc.path)[line - 1] if line else ""
+        if f"{gate_input}:" not in text:
+            continue
+        out.append(
+            Candidate(
+                id=f"agent-gate:{gate_input}@{_short_job(job)}",
+                template="agent-gate",
+                title=f"Remove {gate_input} from {action} in {_short_job(job)}",
+                rationale=(
+                    f"With {gate_input} set, anyone who can open an issue or comment can "
+                    f"start {action} and put text in front of it. Without it, only users "
+                    "with write access can start the agent."
+                ),
+                edits=[LineEdit(doc.path, line, (text,), ())],
+                hop=edge.key,
+            )
+        )
+    return out
+
+
 def _code_in(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    if edge.discriminator == "unpinned-mcp":
+        return _unpinned_mcp(b, edge)
     if edge.discriminator.startswith("fork-pr:"):
         job = _job(b, edge.discriminator.removeprefix("fork-pr:"))
         return _hosted_runner(b, edge, job) if job else []
@@ -649,6 +762,7 @@ GENERATORS: dict[str, Callable[[Build, Edge, ShaResolver | None], list[Candidate
     "ASSUMES_VIA_OIDC": _oidc,
     "CAN_ESCALATE_TO": _escalate,
     "ALLOWED": _allowed,
+    "CAN_INSTRUCT": _instruct,
 }
 
 

@@ -24,16 +24,20 @@ def test_one_result_per_finding_with_rule_and_location():
     log = to_sarif(findings, evidence, fixes)
     assert log["version"] == "2.1.0"
     run = log["runs"][0]
-    assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["FH001"]
+    assert [r["id"] for r in run["tool"]["driver"]["rules"]] == ["FH001", "FH003"]
     results = run["results"]
-    assert len(results) == len(findings) == 10
-    for r in results:
-        assert r["ruleId"] == "FH001" and r["level"] == "error"
+    assert len(results) == len(findings) == 13
+    model = {f.id for f in findings if f.model_dependent}
+    for r, f in zip(results, findings, strict=True):
+        if f.id in model:
+            assert r["ruleId"] == "FH003" and r["level"] == "warning"
+        else:
+            assert r["ruleId"] == "FH001" and r["level"] == "error"
         loc = r["locations"][0]["physicalLocation"]
         assert loc["region"]["startLine"] >= 1
         assert not loc["artifactLocation"]["uri"].startswith("/")
     fps = {r["partialFingerprints"]["footholdRoute/v1"] for r in results}
-    assert len(fps) == 10
+    assert len(fps) == 13
 
 
 def test_primary_location_is_the_line_the_fix_changes():

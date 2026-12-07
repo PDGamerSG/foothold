@@ -72,7 +72,8 @@ def choose(db: relate.Database) -> list[str]:
 class PlanResult:
     steps: list[str]
     closed: list[str] = field(default_factory=list)
-    remaining: list[str] = field(default_factory=list)
+    remaining: list[str] = field(default_factory=list)  # expected to close, still open
+    uncovered: list[str] = field(default_factory=list)  # no chosen patch was meant to close
     broken_flows: list[str] = field(default_factory=list)
     opened: list[str] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)  # chosen, but could not be applied
@@ -94,6 +95,7 @@ class PlanResult:
             ],
             "closed": self.closed,
             "remaining": self.remaining,
+            "uncovered": self.uncovered,
             "broken_flows": self.broken_flows,
             "opened": self.opened,
             "dropped": self.dropped,
@@ -124,13 +126,18 @@ def _parts(cid: str, known: dict[str, Candidate]) -> list[Candidate] | None:
 
 
 def verify(
-    root: str | Path, candidates: list[str], resolve: ShaResolver | None = None
+    root: str | Path,
+    candidates: list[str],
+    resolve: ShaResolver | None = None,
+    expect: list[str] | None = None,
 ) -> PlanResult:
     """Apply every chosen candidate to one copy of the inputs and scan it once.
 
     Candidates are generated again from the inputs by the same templates `fix` uses.
     A candidate that cannot be regenerated, or whose edits no longer apply after the
-    earlier ones, is dropped and reported; nothing is guessed.
+    earlier ones, is dropped and reported; nothing is guessed. expect names the
+    findings the plan is meant to close (all of them when None): one of those still
+    open is `remaining`, any other open finding is `uncovered`.
     """
     root = Path(root).resolve()
     result = PlanResult(list(candidates))
@@ -178,7 +185,10 @@ def verify(
         )
         result.broken_flows = sorted(c.id for c in changes.broken_flows)
         still = {f.id for f in after.findings}
-        result.remaining = sorted(f.id for f in original.findings if f.id in still)
+        open_ = sorted(f.id for f in original.findings if f.id in still)
+        meant = set(expect) if expect is not None else set(open_)
+        result.remaining = [f for f in open_ if f in meant]
+        result.uncovered = [f for f in open_ if f not in meant]
     result.steps = [s for s in candidates if s not in result.dropped]
     return result
 
@@ -193,6 +203,7 @@ def record(db: relate.Database, result: PlanResult) -> None:
                 "steps": result.steps,
                 "closed": result.closed,
                 "remaining": result.remaining,
+                "uncovered": result.uncovered,
                 "broken_flows": result.broken_flows,
                 "opened": result.opened,
                 "dropped": result.dropped,

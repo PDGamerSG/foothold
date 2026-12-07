@@ -52,6 +52,7 @@ def scout(cfg: Config, graph: Graph) -> int:
                 kind=cred.get("kind", "unknown"),
                 scope=cred.get("scope", ""),
                 fingerprint=fingerprint,
+                aws_profile=cred.get("aws_profile"),
             )
             graph.add_edge(
                 "HOLDS",

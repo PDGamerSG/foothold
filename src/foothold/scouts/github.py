@@ -37,6 +37,27 @@ ARTIFACT_ACTIONS = {"actions/download-artifact", "dawidd6/action-download-artifa
 
 ANYONE = "github:anyone"
 
+# AG-002: coding agents that run as a workflow step. By default each one runs only for
+# users with write access; these inputs (from each action's documentation) remove that
+# gate. run-gemini-cli has no such gate at all, so any trigger can start it.
+AGENT_ACTIONS: dict[str, dict[str, str]] = {
+    "anthropics/claude-code-action": {
+        "allowed_non_write_users": "*",
+        "allowed_bots": "*",
+        "allow_fork_prs": "true",
+    },
+    "openai/codex-action": {"allow-users": "*"},
+    "google-github-actions/run-gemini-cli": {},
+}
+# Triggers that a user without write access can fire on a public repository.
+OUTSIDER_TRIGGERS = {
+    "issues",
+    "issue_comment",
+    "pull_request_target",
+    "pull_request_review_comment",
+}
+INSTRUCT_DETAIL = "reachable if the agent follows injected text"
+
 
 @dataclass
 class JobInfo:
@@ -58,6 +79,8 @@ class JobInfo:
     # (kind, reason, pointer), kind is checkout, inject or artifact.
     run_inputs: list[tuple[str, str, str]] = field(default_factory=list)
     maybe_untrusted: list[tuple[str, str]] = field(default_factory=list)  # (reason, pointer)
+    # CI agents an outsider can start: (action, gate input or "", pointer)
+    agents: list[tuple[str, str, str]] = field(default_factory=list)
 
 
 def _triggers(raw) -> dict:
@@ -234,6 +257,9 @@ def _parse_workflow(
                         )
                 if name == OIDC_ACTION and with_.get("role-to-assume"):
                     info.roles.append((str(with_["role-to-assume"]), sptr + "/with/role-to-assume"))
+            gate = _agent_gate(uses, with_, step, job, triggers)
+            if gate is not None:
+                info.agents.append((uses.split("@", 1)[0], gate, sptr))
             run = _expand(str(step.get("run") or ""), inputs)
             if "workflow_run" in triggers:
                 _workflow_run_inputs(info, uses, with_, run, sptr)
@@ -247,6 +273,32 @@ def _parse_workflow(
                     )
         jobs.append(info)
     return jobs
+
+
+def _agent_gate(uses: str, with_: dict, step: dict, job: dict, triggers: dict) -> str | None:
+    """For a coding-agent step an outsider can start, the input that opens it to them
+    ("" when the action has no gate); None when outsiders cannot start it."""
+    name = uses.split("@", 1)[0]
+    if name not in AGENT_ACTIONS or not set(triggers) & OUTSIDER_TRIGGERS:
+        return None
+    gates = AGENT_ACTIONS[name]
+    if not gates:
+        # No input restricts the action; a workflow can still check the author.
+        cond = " ".join(str(x.get("if") or "") for x in (step, job))
+        return None if "author_association" in cond else ""
+    for key, opened in gates.items():
+        value = str(with_.get(key) or "").strip().lower()
+        if not value:
+            continue
+        if opened == "*" and "*" in [v.strip() for v in value.split(",")]:
+            return key
+        if opened != "*" and value == opened:
+            if key == "allow_fork_prs" and not {"pull_request", "pull_request_target"} & set(
+                triggers
+            ):
+                continue
+            return key
+    return None
 
 
 @dataclass
@@ -415,6 +467,47 @@ def scout(cfg: Config, graph: Graph, aws: AwsLayer | None) -> GithubLayer:
                 discriminator=disc,
                 via=f"{via}; {gate}" if gate else via,
             )
+
+        # AG-002: a coding agent in the job that an outsider can start and instruct.
+        if job.agents and job.repo.visibility == "public":
+            gate_verdict, gate, gate_ev = outsider_gate
+            if gate_verdict != "unreachable":
+                anyone = graph.add_node(
+                    "Identity", ANYONE, name="Any GitHub user", kind="external", foothold=True
+                )
+                for action, opened_by, sptr in job.agents:
+                    agent_ref = graph.add_node(
+                        "Agent",
+                        f"agent:ci:{job.key}:{action}",
+                        name=f"{action.rsplit('/', 1)[-1]} in {job.job_id}",
+                        product=action.rsplit("/", 1)[-1],
+                        surface="ci",
+                        evidence=f"{doc.path}:{doc.line(sptr)}",
+                    )
+                    graph.add_edge(
+                        "RUNS_IN",
+                        agent_ref,
+                        job_ref,
+                        evidence=[_ev(doc, sptr + "/uses", f"uses: {action}")],
+                    )
+                    triggers = ", ".join(sorted(set(job.triggers) & OUTSIDER_TRIGGERS))
+                    if opened_by:
+                        ptr = f"{sptr}/with/{opened_by}"
+                        why = f"{action} with {opened_by} set, on {triggers}"
+                    else:
+                        ptr = sptr + "/uses"
+                        why = f"{action} checks no author, on {triggers}"
+                    graph.add_edge(
+                        "CAN_INSTRUCT",
+                        anyone,
+                        agent_ref,
+                        verdict="unknown",
+                        evidence=[_ev(doc, ptr, why), *gate_ev],
+                        discriminator="ci-agent",
+                        detail=INSTRUCT_DETAIL,
+                        via=f"{why}; {gate}" if gate else why,
+                        gate_input=opened_by,
+                    )
 
         # Third-party action maintainers, through tags they can move.
         for uses, ptr in job.unpinned:

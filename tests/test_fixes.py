@@ -25,11 +25,27 @@ def plans(request):
     return {p.finding.id: p for p in plan_fixes(acme)}
 
 
+# Lena's own laptop reaches the customer bucket because her work needs it (intended flow
+# lena-reads-customers). Every candidate that closes the path breaks that flow, so the
+# honest answer is "no fix", not a fix that breaks the business.
+NO_FIX_KEEPS_FLOWS = {"F-1df10a"}
+
+
 def test_every_acme_path_has_a_tested_fix(plans):
-    assert len(plans) == 10
+    assert len(plans) == 13
     for plan in plans.values():
+        if plan.finding.id in NO_FIX_KEEPS_FLOWS:
+            assert plan.best is None
+            continue
         assert plan.best is not None, plan.finding.id
         assert plan.best.closes and plan.best.keeps_intended and not plan.best.opened
+
+
+def test_the_path_without_a_fix_is_only_closed_by_breaking_lenas_work(plans):
+    plan = plans["F-1df10a"]
+    closing = [r for r in plan.results if r.routes_after < r.routes_before]
+    assert closing
+    assert all(r.status != "accepted" for r in plan.results)
 
 
 def test_verifier_rejects_strengthening_an_existing_finding(acme, tmp_path, monkeypatch):

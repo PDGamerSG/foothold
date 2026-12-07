@@ -12,7 +12,7 @@ from foothold.config import Config, load_config
 from foothold.flows import FlowResult, check_flows
 from foothold.model import Graph
 from foothold.paths import Finding, find_paths, write_findings
-from foothold.scouts import aws, github, identities, intent
+from foothold.scouts import agents, aws, github, identities, intent
 from foothold.store import open_store, write_graph
 
 
@@ -26,6 +26,7 @@ class Build:
     notes: list[str]
     aws: aws.AwsLayer | None
     github: github.GithubLayer
+    agents: agents.AgentLayer = field(default_factory=agents.AgentLayer)
 
 
 @dataclass
@@ -63,6 +64,8 @@ def build(root: str | Path) -> Build:
     notes: list[str] = []
     intent.scout(cfg, graph)
     identities.scout(cfg, graph)
+    agent_layer = agents.scout(cfg, graph)
+    notes.extend(agent_layer.notes)
     aws_layer = aws.scout(cfg, graph)
     if aws_layer is None:
         notes.append("no aws/authz.json; AWS layer skipped")
@@ -70,7 +73,7 @@ def build(root: str | Path) -> Build:
         notes.extend(aws_layer.notes)
     gh_layer = github.scout(cfg, graph, aws_layer)
     notes.extend(gh_layer.notes)
-    return Build(root, cfg, graph, notes, aws_layer, gh_layer)
+    return Build(root, cfg, graph, notes, aws_layer, gh_layer, agent_layer)
 
 
 def _scan_scope(b: Build) -> list[str]:
@@ -82,6 +85,7 @@ def _scan_scope(b: Build) -> list[str]:
     )
     if (b.root / "identities.yml").is_file():
         entries.add("Declared identities (identities.yml)")
+    entries.update(f"AI agent configuration {f}" for f in b.agents.files)
     if b.aws is not None:
         entries.add(f"IAM authorization for account {b.aws.account.account_id} (aws/authz.json)")
         if (b.root / "aws" / "resources.json").is_file():

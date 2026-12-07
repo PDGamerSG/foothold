@@ -39,3 +39,14 @@ def test_json_edit_keeps_indent_and_supports_append_and_remove(tmp_path):
     assert text.endswith("\n") and '\n    "S"' in text
     with pytest.raises(EditError):
         JsonEdit("a.json", "/S/9", remove=True).apply(tmp_path)
+
+
+def test_a_small_edit_to_a_long_json_file_stays_a_small_patch(tmp_path):
+    import json
+
+    from foothold.fixes.edits import JsonEdit, apply_edits, changed_lines, unified_diff
+
+    doc = {"Items": [{"Name": f"item-{i}", "Tags": {"a": 1}, "List": [1, 2]} for i in range(60)]}
+    (tmp_path / "big.json").write_text(json.dumps(doc, indent=2) + "\n")
+    changes = apply_edits(tmp_path, [JsonEdit("big.json", "/Items/30/Name", "renamed")])
+    assert changed_lines(unified_diff(changes)) == 2

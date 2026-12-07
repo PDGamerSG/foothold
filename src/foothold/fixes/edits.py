@@ -106,17 +106,46 @@ def apply_edits(root: Path, edits: list[Edit]) -> dict[str, tuple[str, str]]:
     return {f: (text, (root / f).read_text()) for f, text in before.items()}
 
 
+def _range(start: int, stop: int) -> str:
+    """A hunk range in unified diff notation (as difflib writes it)."""
+    length = stop - start
+    first = start + 1 if length else start
+    return str(first) if length == 1 else f"{first},{length}"
+
+
+def _hunks(a: list[str], b: list[str], fromfile: str, tofile: str, n: int = 3) -> list[str]:
+    """Unified diff lines. Unlike difflib.unified_diff, this turns off the "popular line"
+    heuristic, which on JSON files over 200 lines treats lines such as `},` as noise and
+    reports a small edit as a rewrite of most of the file."""
+    matcher = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    out: list[str] = []
+    for group in matcher.get_grouped_opcodes(n):
+        if not out:
+            out += [f"--- {fromfile}\n", f"+++ {tofile}\n"]
+        first, last = group[0], group[-1]
+        out.append(f"@@ -{_range(first[1], last[2])} +{_range(first[3], last[4])} @@\n")
+        for tag, i1, i2, j1, j2 in group:
+            if tag == "equal":
+                out += [" " + line for line in a[i1:i2]]
+                continue
+            if tag in ("replace", "delete"):
+                out += ["-" + line for line in a[i1:i2]]
+            if tag in ("replace", "insert"):
+                out += ["+" + line for line in b[j1:j2]]
+    return out
+
+
 def unified_diff(changes: dict[str, tuple[str, str]]) -> str:
     """A patch that `git apply` accepts from inside the input folder."""
     out: list[str] = []
     for file in sorted(changes):
         old, new = changes[file]
         out.extend(
-            difflib.unified_diff(
+            _hunks(
                 old.splitlines(keepends=True),
                 new.splitlines(keepends=True),
-                fromfile=f"a/{file}",
-                tofile=f"b/{file}",
+                f"a/{file}",
+                f"b/{file}",
             )
         )
     return "".join(line if line.endswith("\n") else line + "\n" for line in out)

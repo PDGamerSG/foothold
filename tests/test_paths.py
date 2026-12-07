@@ -21,8 +21,11 @@ def test_expected_footholds_reach_customer_data(acme, tmp_path):
         "dev-priya",
         "dev-sam",
         "build-runner",
+        "dev-lena",
+        "maintainer:mcp:@example-mcp/aws-helper",
     }
-    assert all(f.verdict == "reachable" for f in result.findings)
+    exact = [f for f in result.findings if not f.model_dependent]
+    assert all(f.verdict == "reachable" for f in exact)
 
 
 def test_outsider_path_crosses_every_layer(acme, tmp_path):

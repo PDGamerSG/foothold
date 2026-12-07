@@ -16,10 +16,10 @@ def test_dry_run_emits_only_aliases_and_counts(capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out) == {
         "project": "acme-demo",
         "revision": "demo-v1",
-        "reachable_findings": 10,
-        "unknown_findings": 0,
-        "findings_with_accepted_fixes": 10,
-        "passing_flows": 7,
+        "reachable_findings": 12,
+        "unknown_findings": 1,
+        "findings_with_accepted_fixes": 12,
+        "passing_flows": 8,
         "unknown_flows": 0,
         "broken_flows": 0,
     }
