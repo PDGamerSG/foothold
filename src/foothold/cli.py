@@ -728,6 +728,34 @@ def cmd_reach(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_mcp(args: argparse.Namespace) -> int:
+    import json
+    import os
+
+    store = Path(args.store).resolve()
+    argv = ["-m", "foothold", "mcp", str(store)]
+    if args.input:
+        argv += ["--input", str(Path(args.input).resolve())]
+    if args.print_config:
+        config = {"mcpServers": {"foothold": {"command": sys.executable, "args": argv}}}
+        print(json.dumps(config, indent=2))
+        return 0
+    err = Console(stderr=True)
+    if not store.exists():
+        err.print(f"[red]no store at {store}[/red] (run `foothold scan` first)")
+        return 2
+    try:
+        from foothold.mcp_server import serve
+    except ImportError:
+        err.print("[red]the MCP server needs the optional extra:[/red] uv sync --extra mcp")
+        return 2
+    os.environ["DO_NOT_TRACK"] = "1"
+    # stdout belongs to the MCP protocol; talk on stderr.
+    err.print(f"[dim]Serving Foothold tools for {store} read-only over stdio.[/dim]")
+    serve(store, args.input)
+    return 0
+
+
 def cmd_view(args: argparse.Namespace) -> int:
     from foothold.view import render
 
@@ -1061,6 +1089,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="print Claude Code hook settings for this folder and exit",
     )
     gate.set_defaults(func=cmd_gate)
+
+    mcp = sub.add_parser("mcp", help="serve Foothold's own read-only tools over MCP (stdio)")
+    mcp.add_argument("store", help="Relate store written by `foothold scan`")
+    mcp.add_argument(
+        "--input", help="input folder the store was scanned from; adds the check_edit tool"
+    )
+    mcp.add_argument(
+        "--print-config", action="store_true", help="print an MCP client config and exit"
+    )
+    mcp.set_defaults(func=cmd_mcp)
 
     serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")
     serve.add_argument("store", help="Relate store written by `foothold scan`")

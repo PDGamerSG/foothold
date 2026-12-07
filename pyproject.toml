@@ -16,6 +16,7 @@ agent = [
     "anthropic[mcp]>=2.15",
 ]
 fleet = ["neo4j>=5.28"]
+mcp = ["mcp>=2.3"]
 
 [project.scripts]
 foothold = "foothold.cli:main"

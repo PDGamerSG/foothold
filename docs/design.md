@@ -243,6 +243,7 @@ foothold choke  <scan.rl> [--edges]                  where the routes converge
 foothold blast  <scan.rl> <node>                     what one identity, credential, job or role reaches
 foothold reach  <scan.rl> <crown-jewel>              who and what can reach one crown jewel
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
+foothold mcp    <scan.rl> [--input dir]              Foothold's own read-only MCP tools
 foothold gate   <input-dir> [--print-config]         PreToolUse hook: deny agent edits that open a path
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 foothold import terraform <plan.json> -o authz.json  IAM from Terraform JSON output
