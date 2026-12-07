@@ -5,8 +5,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from html import escape
+from typing import TYPE_CHECKING
 
 from foothold.paths import Finding
+from foothold.vocab import VIEW_VERB, verb
+
+if TYPE_CHECKING:
+    from foothold.fixes.verify import FixPlan
 
 _RANK = {"reachable": 0, "unknown": 1, "unreachable": 2}
 SCOPE_UNAVAILABLE = "Scan scope cannot be compared. Re-scan both inputs to record their scope."
@@ -110,8 +115,103 @@ def _route(f: Finding) -> str:
     return " → ".join(str(n) for n in names)
 
 
-def to_markdown(d: ScanDiff) -> str:
-    """A pull-request comment body."""
+MAX_DIAGRAMS = 5
+
+
+def _mermaid_label(text: str) -> str:
+    """Text that cannot close the quotes, brackets or edge label it sits in."""
+    out = str(text).replace('"', "'").replace("]", ")").replace("[", "(").replace("|", "/")
+    return " ".join(out.replace("`", "").splitlines())
+
+
+def _node_name(node: dict) -> str:
+    if node.get("label") == "Job":
+        return node["key"].replace(".github/workflows/", "")
+    return str(node.get("name") or node["key"])
+
+
+def mermaid(f: Finding) -> str:
+    """One finding's route as a left-to-right Mermaid flowchart."""
+    nodes = [f.hops[0].src] + [h.dst for h in f.hops]
+    lines = ["flowchart LR"]
+    lines += [f'  n{i}["{_mermaid_label(_node_name(n))}"]' for i, n in enumerate(nodes)]
+    for i, h in enumerate(f.hops):
+        label = verb(VIEW_VERB, h.type) + ("" if h.verdict == "reachable" else f" ({h.verdict})")
+        arrow = "-->" if h.verdict == "reachable" else "-.->"
+        lines.append(f"  n{i} {arrow}|{_mermaid_label(label)}| n{i + 1}")
+    return "\n".join(lines)
+
+
+def _fix_block(fid: str, plan: FixPlan | None, shown: dict[str, str]) -> list[str]:
+    if plan is None:
+        return []
+    best = plan.best
+    if best is not None and best.diff in shown:
+        return [
+            f"Tested fix: {escape(best.candidate.title)} ({best.status}), the same patch as "
+            f"for `{shown[best.diff]}`.",
+            "",
+        ]
+    if best is not None:
+        shown[best.diff] = fid
+        also = (
+            f" Also closes {', '.join(f'`{x}`' for x in best.also_closed)}."
+            if best.also_closed
+            else ""
+        )
+        needs = "".join(f"\n\nBefore applying: {escape(n)}" for n in best.candidate.needs)
+        return [
+            "<details><summary>Tested fix: "
+            + escape(best.candidate.title)
+            + f" ({best.status}, keeps every intended flow)</summary>",
+            "",
+            f"Applied to a copy of this pull request's inputs and scanned again: it closes "
+            f"`{fid}`.{also}{needs}",
+            "",
+            "```diff",
+            best.diff.rstrip("\n"),
+            "```",
+            "",
+            "</details>",
+            "",
+        ]
+    tried = [f"- {escape(r.candidate.title)}: {escape(r.summary())}" for r in plan.results]
+    return [
+        "<details><summary>No tested fix closes this path and keeps every intended flow</summary>",
+        "",
+        *(tried or ["- no candidate edit applies to this route"]),
+        "",
+        "</details>",
+        "",
+    ]
+
+
+def _diagrams(d: ScanDiff, fixes: dict[str, FixPlan] | None) -> list[str]:
+    opened = list(d.opened)
+    if not opened:
+        return []
+    lines = ["**Opened paths**", ""]
+    shown: dict[str, str] = {}
+    for c in opened[:MAX_DIAGRAMS]:
+        f = c.finding
+        lines += [
+            f"`{c.id}` {escape(_node_name(f.foothold))} reaches {escape(_node_name(f.jewel))} "
+            f"({f.verdict})",
+            "",
+            "```mermaid",
+            mermaid(f),
+            "```",
+            "",
+        ]
+        if fixes is not None:
+            lines += _fix_block(c.id, fixes.get(c.id), shown)
+    if len(opened) > MAX_DIAGRAMS:
+        lines += [f"and {len(opened) - MAX_DIAGRAMS} more.", ""]
+    return lines
+
+
+def to_markdown(d: ScanDiff, fixes: dict[str, FixPlan] | None = None) -> str:
+    """A pull-request comment body. fixes: tested fix plans for opened findings."""
     lines = ["### Foothold: attack path changes", ""]
     if d.scope_comparable is False:
         lines += [SCOPE_UNAVAILABLE, ""]
@@ -150,4 +250,5 @@ def to_markdown(d: ScanDiff) -> str:
             mark = "**broken**" if fc.broken else "changed"
             lines.append(f"- `{fc.id}`: {fc.base or 'absent'} → {fc.head or 'absent'} ({mark})")
         lines.append("")
+    lines += _diagrams(d, fixes)
     return "\n".join(lines)

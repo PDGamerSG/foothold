@@ -27,6 +27,16 @@ inputs:
   report-artifact:
     description: Name of an optional artifact containing the Markdown and JSON reports.
     default: ""
+  suggest-fixes:
+    description: >-
+      For each opened path, test fixes on the pull request's inputs and put the best
+      tested patch in the comment.
+    default: "true"
+  store-artifact:
+    description: >-
+      Name of an optional artifact with the head commit's Relate store (foothold.rl) and
+      the viewer page built from it (foothold.html).
+    default: ""
   sarif:
     description: Upload the head commit's paths to GitHub code scanning.
     default: "false"
@@ -84,12 +94,16 @@ runs:
       env:
         INPUT_DIR: ${{ inputs.input }}
         BASE_DIR: ${{ steps.base.outputs.dir }}
+        SUGGEST_FIXES: ${{ inputs.suggest-fixes }}
       run: |
         set -euo pipefail
         dir="$(mktemp -d "$RUNNER_TEMP/foothold-reports.XXXXXX")"
         report="$dir/foothold-report.md"
         json="$dir/foothold-diff.json"
-        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --json --markdown-out "$report" > "$json"
+        extra=()
+        if [ "$SUGGEST_FIXES" = true ]; then extra+=(--suggest-fixes); fi
+        foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --json --markdown-out "$report" \
+          "${extra[@]}" > "$json"
         cat "$report" >> "$GITHUB_STEP_SUMMARY"
         python3 - "$json" >> "$GITHUB_OUTPUT" <<'PY'
         import json, sys
@@ -132,6 +146,29 @@ runs:
         path: |
           ${{ steps.diff.outputs.report }}
           ${{ steps.diff.outputs.json_report }}
+        if-no-files-found: error
+
+    - name: Build the head store and viewer
+      if: inputs.store-artifact != ''
+      id: store
+      shell: bash
+      env:
+        INPUT_DIR: ${{ inputs.input }}
+      run: |
+        set -euo pipefail
+        dir="$(mktemp -d "$RUNNER_TEMP/foothold-store.XXXXXX")"
+        foothold scan "$INPUT_DIR" --out "$dir/foothold.rl" > /dev/null
+        foothold view "$dir/foothold.rl" -o "$dir/foothold.html" > /dev/null
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+    - name: Upload store and viewer
+      if: inputs.store-artifact != ''
+      uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      with:
+        name: ${{ inputs.store-artifact }}
+        path: |
+          ${{ steps.store.outputs.dir }}/foothold.rl
+          ${{ steps.store.outputs.dir }}/foothold.html
         if-no-files-found: error
 
     - name: Write SARIF

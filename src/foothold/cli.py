@@ -168,9 +168,19 @@ def cmd_diff(args: argparse.Namespace) -> int:
     d.scope_comparable = base_scope is not None and head_scope is not None
     if base_scope is not None and head_scope is not None:
         d.scope_lost = sorted(set(base_scope).difference(head_scope))
+    fixes = None
+    if args.suggest_fixes:
+        head_dir = Path(args.head)
+        if not (head_dir.is_dir() and (head_dir / "foothold.yml").exists()):
+            print("--suggest-fixes needs the head side to be an input folder", file=sys.stderr)
+            return 2
+        from foothold.fixes.verify import plan_fixes
+
+        ids = [c.id for c in d.opened[:5]]
+        fixes = {p.finding.id: p for p in plan_fixes(head_dir, ids)} if ids else {}
     if args.markdown_out:
         try:
-            Path(args.markdown_out).write_text(to_markdown(d), encoding="utf-8")
+            Path(args.markdown_out).write_text(to_markdown(d, fixes), encoding="utf-8")
         except OSError as exc:
             print(f"Could not write Markdown report: {exc}", file=sys.stderr)
             return 2
@@ -180,7 +190,7 @@ def cmd_diff(args: argparse.Namespace) -> int:
         out["broken_flows"] = [f.id for f in d.broken_flows]
         print(json.dumps(out, indent=2))
     elif args.markdown:
-        print(to_markdown(d), end="")
+        print(to_markdown(d, fixes), end="")
     else:
         print_diff(console, d)
     if args.fail_on_new and (d.regressions or d.broken_flows):
@@ -976,6 +986,11 @@ def build_parser() -> argparse.ArgumentParser:
     fmt.add_argument("--json", action="store_true", help="print JSON")
     fmt.add_argument("--markdown", action="store_true", help="print a pull request comment")
     diff.add_argument("--markdown-out", metavar="FILE", help="also write the Markdown report")
+    diff.add_argument(
+        "--suggest-fixes",
+        action="store_true",
+        help="test fixes for each opened path on the head inputs and add them to the Markdown",
+    )
     diff.add_argument(
         "--fail-on-scope-loss",
         action="store_true",
