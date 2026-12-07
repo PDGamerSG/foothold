@@ -66,6 +66,7 @@ uv run foothold scan fixtures/acme --out scans/acme.rl
 uv run foothold why scans/acme.rl F-5b7793
 uv run foothold fix fixtures/acme F-5b7793 --patch scans/best.patch
 uv run foothold fix fixtures/acme --all
+uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # fewest patches for every path, proven together
 uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
 ```
 
@@ -84,6 +85,8 @@ Select **Download patch** on an accepted fix to save it as a `.patch` file, incl
 The Overview tab shows which foothold reaches which crown jewel, and the path list filters by name, ID, technique, verdict and crown jewel.
 
 When a scan has tested fixes, Overview also shows a remediation queue. It groups identical patches, ranks those with no manual inputs by how many distinct findings they closed, and links to the findings and patch. Each entry comes from verification on the original inputs. Recheck any combination of patches as one change before applying it.
+
+`foothold fix <dir> --plan` does that recheck. It picks the fewest tested patches that close every path with a greedy cover over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `3 patches close 10 of 10 paths; 0 intended flows broken; verified as one change`. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
 
 ![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](docs/img/viewer-overview.png)
 
@@ -137,6 +140,7 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
 | `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
+| `foothold fix <dir> --plan [--patch-dir DIR]` | The fewest tested patches that close every path, applied together and verified as one change |
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |

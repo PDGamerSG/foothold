@@ -198,8 +198,10 @@ def cmd_fix(args: argparse.Namespace) -> int:
     from foothold.report import plans_table, print_decision, print_plan
     from foothold.scan import run_scan
 
+    if args.plan:
+        return _fix_plan(args)
     if not args.all and not args.finding:
-        console.print("[red]give a finding ID, or --all[/red]")
+        console.print("[red]give a finding ID, --all or --plan[/red]")
         return 2
     root = Path(args.input)
     resolve = None
@@ -278,6 +280,97 @@ def cmd_fix(args: argparse.Namespace) -> int:
                 "results not recorded (run `foothold scan` again)[/yellow]"
             )
     return 0
+
+
+def _fix_plan(args: argparse.Namespace) -> int:
+    """fix --plan: the fewest tested patches that close every path, proven together."""
+    import json
+    import re
+    import tempfile
+
+    from foothold import plan
+    from foothold.fixes.record import record_plan
+    from foothold.fixes.verify import plan_fixes
+    from foothold.scan import run_scan
+    from foothold.store import open_store, query
+
+    root = Path(args.input)
+    resolve = None
+    if args.resolve_shas:
+        from foothold.fixes.refs import resolve_sha
+
+        resolve = resolve_sha
+    store = Path(args.store) if args.store else Path("scans") / f"{root.resolve().name}.rl"
+    say = (lambda *a: None) if args.json else console.print
+    with tempfile.TemporaryDirectory(prefix="foothold-plan-store-") as tmp:
+        try:
+            keep = _store_for(store, root)
+            if not keep:
+                store = Path(tmp) / "scan.rl"
+                run_scan(root, store)
+            with open_store(store, readonly=True) as db:
+                tested = query(db, "MATCH (x:Fix) RETURN count(x) AS n")[0]["n"]
+            if not tested:
+                say("[dim]No tested fixes recorded yet; testing fixes for every path...[/dim]")
+                plans = plan_fixes(root, None, resolve=resolve, max_steps=args.max_steps)
+                with open_store(store) as db:
+                    for p in plans:
+                        record_plan(db, p)
+            with open_store(store, readonly=True) as db:
+                steps, _needs = plan.choose_with_needs(db)
+                closes = plan.closes_of(db)
+            result = plan.verify(root, steps, resolve)
+        except ConfigError as exc:
+            console.print(f"[red]config error:[/red] {exc}")
+            return 2
+        if keep:
+            with open_store(store) as db:
+                plan.record(db, result)
+
+    if args.patch_dir:
+        out = Path(args.patch_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        for i, cid in enumerate(result.steps, 1):
+            slug = re.sub(r"[^A-Za-z0-9]+", "-", cid).strip("-")[:60]
+            (out / f"{i:02d}-{slug}.patch").write_text(result.step_patches[cid])
+        (out / "plan.patch").write_text(result.patch)
+    if args.patch:
+        Path(args.patch).write_text(result.patch)
+
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2))
+        return 0 if result.verified else 1
+    console.print(f"[bold]Remediation plan for {escape(str(root))}[/bold]")
+    for i, cid in enumerate(result.steps, 1):
+        console.print(f"{i}. [bold]{escape(result.titles.get(cid, cid))}[/bold]")
+        console.print(f"   [dim]{escape(cid)}[/dim]")
+        if closes.get(cid):
+            console.print(f"   closed on its own: {', '.join(closes[cid])}")
+        for need in result.needs.get(cid, []):
+            console.print(f"   [yellow]before applying:[/yellow] {escape(need)}")
+    for cid in result.dropped:
+        console.print(f"[yellow]dropped {escape(cid)}: its edits could not be applied[/yellow]")
+    n = len(result.steps)
+    flows = len(result.broken_flows)
+    status = "verified as one change" if result.verified else "NOT verified"
+    console.print(
+        f"{n} patch{'' if n == 1 else 'es'} close {len(result.closed)} of {result.total} "
+        f"paths; {flows} intended flow{'' if flows == 1 else 's'} broken; {status}"
+    )
+    if result.remaining:
+        console.print(f"[yellow]still open:[/yellow] {', '.join(result.remaining)}")
+    if result.opened:
+        console.print(f"[red]opened or strengthened:[/red] {', '.join(result.opened)}")
+    if result.broken_flows:
+        console.print(f"[red]broken intended flows:[/red] {', '.join(result.broken_flows)}")
+    if args.patch_dir:
+        console.print(
+            f"[dim]Wrote {n} step patch{'' if n == 1 else 'es'} (apply in order) and "
+            f"plan.patch to {escape(args.patch_dir)}[/dim]"
+        )
+    if keep:
+        console.print(f"[dim]Recorded the plan in {escape(str(store))}.[/dim]")
+    return 0 if result.verified else 1
 
 
 def _results(plan, decision) -> list:
@@ -865,6 +958,12 @@ def build_parser() -> argparse.ArgumentParser:
     fix.add_argument("input", help="folder containing foothold.yml")
     fix.add_argument("finding", nargs="?", help="finding ID, for example F-1a2b3c")
     fix.add_argument("--all", action="store_true", help="find the best fix for every path")
+    fix.add_argument(
+        "--plan",
+        action="store_true",
+        help="the fewest tested patches that close every path, verified as one change",
+    )
+    fix.add_argument("--patch-dir", help="with --plan: write one patch per step and plan.patch")
     fix.add_argument("--store", help="store to record results in (default: scans/<name>.rl)")
     fix.add_argument("--patch", help="write the best fix as a patch file")
     fix.add_argument("--json", action="store_true", help="print JSON")

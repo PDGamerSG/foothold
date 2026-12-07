@@ -314,6 +314,24 @@ function overview() {
         el("td", { class: "who" }, fn), jewels.map(([jk]) => cell(fk, jk))))))));
 }
 
+function planCard() {
+  const p = DATA.plan;
+  if (!p || !p.steps.length) return null;
+  const total = DATA.findings.length;
+  return el("section", { class: "card", "aria-labelledby": "plan-title" },
+    el("h2", { id: "plan-title" }, "Remediation plan"),
+    el("p", { style: "margin:0 0 4px" }, el("b", {}, p.steps.length + (p.steps.length === 1 ? " patch" : " patches") + " close " + p.closed.length + " of " + total + " paths"),
+      "; " + plural(p.broken_flows.length, "intended flow") + " broken; ", p.verified ? "verified as one change." : "not verified as one change."),
+    el("p", { class: "muted" }, "Chosen from the tested fixes by a greedy cover over (:Fix)-[:CLOSES]->(:Finding), then applied together to one copy of the inputs and scanned again."),
+    el("ol", { class: "remediations" }, p.steps.map(st => el("li", {},
+      el("h3", {}, st.title),
+      el("div", { class: "sub" }, el("span", { class: "chip mono" }, st.candidate), el("span", {}, plural(st.lines_changed, "changed line"))),
+      st.needs && st.needs.length ? el("p", { class: "muted" }, "Before applying: ", st.needs.join("; ")) : null))),
+    p.remaining.length ? el("p", {}, "Still open: ", p.remaining.join(", ")) : null,
+    p.patch ? [patchActions("plan", p.patch), el("details", { style: "margin-top:10px" },
+      el("summary", { class: "muted", style: "cursor:pointer" }, "Show plan.patch (" + plural(p.lines_changed, "changed line") + ")"), diffBlock(p.patch))] : null);
+}
+
 function remediationQueue() {
   if (!DATA.remediations.length) return null;
   return el("section", { class: "card", "aria-labelledby": "remediation-title" },
@@ -381,12 +399,12 @@ function patchActions(id, patch) {
   } }, "Copy patch");
   const download = el("button", { type: "button", onclick: () => {
     const url = URL.createObjectURL(new Blob([patch], { type: "text/plain;charset=utf-8" }));
-    const link = el("a", { href: url, download: "foothold-" + id + ".patch", hidden: true });
+    const link = el("a", { href: url, download: id === "plan" ? "plan.patch" : "foothold-" + id + ".patch", hidden: true });
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } }, "Download patch");
+  } }, id === "plan" ? "Download plan.patch" : "Download patch");
   return el("div", { class: "actions" }, copy, download);
 }
 
@@ -647,7 +665,7 @@ function show() {
   main.classList.toggle("wide", STATE.mode === "graph");
   if (STATE.mode === "overview") {
     nav(null);
-    detail.replaceChildren(overview(), remediationQueue() || "", flows() || "");
+    detail.replaceChildren(overview(), planCard() || "", remediationQueue() || "", flows() || "");
     return;
   }
   if (STATE.mode === "queries") {

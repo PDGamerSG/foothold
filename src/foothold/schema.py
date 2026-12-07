@@ -21,6 +21,7 @@ LABELS: frozenset[str] = frozenset(
         "Finding",
         "Fix",
         "SourceFile",
+        "Plan",
     }
 )
 
@@ -61,6 +62,7 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "CLOSES",
         "BREAKS",
         "EDITS",
+        "INCLUDES",
     }
 )
 

@@ -168,6 +168,30 @@ def _queries(db: relate.Database, findings: list) -> list[dict]:
     return out
 
 
+def _plan(db: relate.Database) -> dict | None:
+    """The recorded remediation plan, if `fix --plan` ran on this store."""
+    rows = query(db, "MATCH (p:Plan {key: 'plan'}) RETURN p {.*} AS p")
+    if not rows:
+        return None
+    p = rows[0]["p"]
+    steps = query(
+        db,
+        "MATCH (:Plan {key: 'plan'})-[i:INCLUDES]->(x:Fix) "
+        "RETURN i.order AS order, x.candidate AS candidate, x.title AS title, "
+        "x.needs AS needs, x.lines_changed AS lines_changed ORDER BY order",
+    )
+    return {
+        "steps": steps,
+        "closed": p.get("closed") or [],
+        "remaining": p.get("remaining") or [],
+        "broken_flows": p.get("broken_flows") or [],
+        "opened": p.get("opened") or [],
+        "verified": bool(p.get("verified")),
+        "lines_changed": p.get("lines_changed", 0),
+        "patch": p.get("patch", ""),
+    }
+
+
 def collect(db: relate.Database) -> dict:
     """Everything the page shows, as plain JSON-ready data."""
     scan = query(db, "MATCH (s:Scan {key: 'scan'}) RETURN s {.*} AS s")
@@ -248,6 +272,7 @@ def collect(db: relate.Database) -> dict:
         "scan": scan[0]["s"] if scan else {},
         "findings": out_findings,
         "remediations": _remediations(db, {f.id for f in findings}),
+        "plan": _plan(db),
         "flows": [{**v, "evidence": by_id.get(k)} for k, v in sorted(flows.items())],
         "evidence": evidence,
         "graph": _graph(db, findings),
