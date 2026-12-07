@@ -90,11 +90,34 @@ def _scan_scope(b: Build) -> list[str]:
     return sorted(entries)
 
 
+def _link_flows(b: Build) -> None:
+    """IntendedFlow -> the job or principal it starts at, and -> the resource it expects."""
+    for flow in b.cfg.intended_flows:
+        ref = ("IntendedFlow", flow.id)
+        source = next(
+            (
+                (label, flow.from_)
+                for label in ("Job", "Principal")
+                if b.graph.node(label, flow.from_) is not None
+            ),
+            None,
+        )
+        if source is None:
+            b.notes.append(f"intended flow {flow.id} starts at {flow.from_}, which is not scanned")
+        else:
+            b.graph.add_edge("FLOW_FROM", ref, source)
+        for key in dict.fromkeys((flow.resource, flow.resource.removesuffix("/*"))):
+            if b.graph.node("Resource", key) is not None:
+                b.graph.add_edge("EXPECTS", ref, ("Resource", key))
+                break
+
+
 def run_scan(root: str | Path, out: str | Path) -> ScanResult:
     b = build(root)
     flows = check_flows(b)
     for flow in flows:
         b.graph.add_node("IntendedFlow", flow.id, verdict=flow.verdict, via=flow.via)
+    _link_flows(b)
     scope = _scan_scope(b)
     counts = write_graph(
         b.graph,
@@ -111,4 +134,5 @@ def run_scan(root: str | Path, out: str | Path) -> ScanResult:
     with open_store(out) as db:
         findings = find_paths(db)
         write_findings(db, findings)
+        counts = {"nodes": db.node_count(), "relationships": db.relationship_count()}
     return ScanResult(Path(out), b, counts, findings, flows, scope)

@@ -104,6 +104,20 @@ relate --database stores/acme.rl --read-only --mode table \
    RETURN f.key, x.title, x.lines_changed, t.keeps_intended ORDER BY f.key"
 ```
 
+Evidence, techniques, intended flows and fix results are relationships too, so these questions are one pattern each. Which input files support the most paths, and which tested patch closes the most paths:
+
+```bash
+relate --database stores/acme.rl --read-only --mode table \
+  "MATCH (sf:SourceFile)<-[:IN_FILE]-(:Evidence)<-[:CITES]-(f:Finding)
+   RETURN sf.key AS file, count(DISTINCT f) AS findings ORDER BY findings DESC, file"
+```
+
+```bash
+relate --database stores/acme.rl --read-only --mode table \
+  "MATCH (x:Fix {status: 'accepted'})-[:CLOSES]->(f:Finding)
+   RETURN x.title AS fix, count(DISTINCT f) AS paths_closed ORDER BY paths_closed DESC LIMIT 5"
+```
+
 ```bash
 relate --database stores/acme.rl --read-only --mode table \
   "MATCH p = (:Identity {key: 'github:anyone'})-[:CAN_RUN_CODE_IN|ASSUMES_VIA_OIDC|CAN_ESCALATE_TO|ALLOWED]->{1,6}(r:Resource {crown_jewel: true})

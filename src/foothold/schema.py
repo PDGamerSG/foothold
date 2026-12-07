@@ -15,12 +15,12 @@ LABELS: frozenset[str] = frozenset(
         "Principal",
         "Policy",
         "Resource",
-        "Service",
         "Evidence",
         "Technique",
         "IntendedFlow",
         "Finding",
         "Fix",
+        "SourceFile",
     }
 )
 
@@ -33,7 +33,6 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "HAS_WORKFLOW",
         "HAS_JOB",
         "USES",
-        "TRIGGERS",
         "ASSUMES_VIA_OIDC",
         "MEMBER_OF",
         "ATTACHED",
@@ -49,6 +48,19 @@ RELATIONSHIPS: frozenset[str] = frozenset(
         "STARTS_AT",
         "REACHES",
         "TESTED",
+        # connected context: evidence, techniques, flows and fix results as relationships
+        "IN_FILE",
+        "EVIDENCED_BY",
+        "CAN_USE",
+        "FLOW_FROM",
+        "READ",
+        "OBSERVED",
+        "STEP",
+        "CITES",
+        "USES_TECHNIQUE",
+        "CLOSES",
+        "BREAKS",
+        "EDITS",
     }
 )
 

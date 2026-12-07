@@ -11,7 +11,7 @@ from typing import Any
 
 import relate
 
-from foothold import schema
+from foothold import links, schema
 from foothold.model import Graph
 
 _BATCH = 500
@@ -99,4 +99,6 @@ def write_graph(graph: Graph, path: str | Path, scan_props: dict[str, Any]) -> d
                     {"rows": chunk},
                 )
 
+        links.link_evidence(db)
+        links.link_techniques(db)
         return {"nodes": db.node_count(), "relationships": db.relationship_count()}

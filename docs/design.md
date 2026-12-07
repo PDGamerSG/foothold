@@ -1,6 +1,6 @@
 # Foothold design
 
-Status: v1, as built. First written 2026-12-01, updated 2026-12-06. Built for the Relate by Neo4j Hackathon 2026.
+Status: as built. First written 2026-12-01, updated 2026-12-08. Built for the Relate by Neo4j Hackathon 2026.
 
 ## 1. The question Foothold answers
 
@@ -20,7 +20,7 @@ Each layer already has its own scanner. Secret scanners see laptops, workflow li
 | Identities | `identities.yml`: declared developers and machines, the credentials they hold (kind and scope only) and which AWS profile or role each credential maps to | Declared, not discovered. No secret values are read or stored. |
 | CI | GitHub Actions workflow YAML in each repo | Triggers, job permissions, `uses:` refs, secrets, environments, OIDC role assumption through `aws-actions/configure-aws-credentials` |
 | Cloud | AWS `get-account-authorization-details` JSON, plus `resources.json` (resources that run as a role: Lambda, EC2, Glue, SageMaker, CloudFormation, CodeBuild, Step Functions, ECS, App Runner, Batch, CodeDeploy, Bedrock AgentCore; Cognito identity pools; S3 buckets with tags) | One account. IAM comes from the authorization-details JSON, or from `terraform show -json` through `foothold import terraform`. Resources can come from saved AWS CLI output through `foothold import aws`. |
-| Intent | `foothold.yml`: crown jewels, footholds (who counts as an attacker start) and intended flows | Intended flows are what must keep working after a fix |
+| Intent | `foothold.yml`: crown jewels and intended flows | Every declared identity in `identities.yml` is a foothold, as are any GitHub user (for public repos) and the maintainer of each unpinned third-party action. Intended flows are what must keep working after a fix |
 
 ### Out of scope (v1)
 
@@ -38,47 +38,73 @@ Foothold never upgrades `unknown` to `reachable` or `unreachable`. This is how i
 
 ## 4. Graph model (Relate)
 
-One scan writes one Relate store. Committed demo scans are single `.rl` files.
+One scan writes one Relate store. Committed demo scans are single `.rl` files. Labels and relationship types are a closed set (`src/foothold/schema.py`); every label has a uniqueness constraint on `key`.
 
 ### Nodes
 
 | Label | Key | Main properties |
 |---|---|---|
-| `Identity` | `id` | `kind` (developer, machine), `name` |
-| `Credential` | `id` | `kind` (aws-profile, github-token, npm-token), `scope`, `fingerprint` |
-| `Repo` | `full_name` | `default_branch` |
-| `Workflow` | `id` (`repo:path`) | `name`, `triggers` |
-| `Job` | `id` (`workflow#job`) | `permissions`, `environment`, `runs_untrusted_code` |
-| `Action` | `ref` | `owner`, `name`, `version`, `pinned` |
-| `Principal` | `arn` | `type` (user, role, group), `name`, `is_admin` |
-| `Policy` | `arn` or `id` | `name`, `managed` |
-| `Resource` | `arn` | `type`, `tags`, `crown_jewel` |
-| `Service` | `name` | AWS service principal, for example `lambda.amazonaws.com` |
-| `Evidence` | `id` | `file`, `line`, `pointer` (JSON pointer or YAML path), `excerpt`, `sha256` |
-| `Technique` | `id` | `name`, `category`, `source` (for example a pathfinding.cloud ID) |
-| `Finding` | `id` | `verdict`, `summary`, `first_seen_scan` |
+| `Scan` | `'scan'` (one per store) | `input`, `input_sha256`, `foothold_version`, `scanned_at`, `as_of`, `scope` |
+| `Identity` | declared id, `github:anyone`, or `maintainer:<action>` | `name`, `kind`, `foothold` |
+| `Credential` | declared id | `kind`, `scope`, `fingerprint` |
+| `Repo` | `owner/name` | `full_name`, `visibility`, `default_branch` |
+| `Workflow` | `owner/name:.github/workflows/file.yml` | `name`, `path`, `triggers` |
+| `Job` | `<workflow>#<job>` | `name`, `workflow`, `environment`, `id_token`, `runs_untrusted_code`, `called_by` |
+| `Action` | `owner/action@ref` | `name`, `ref`, `pinned` |
+| `Principal` | ARN (or `admin:<account>` for "account administrator") | `arn`, `name`, `type`, `in_account`, `has_boundary` |
+| `Policy` | ARN or inline policy id | `arn`, `name`, `managed` |
+| `Resource` | ARN | `name`, `service`, `tags`, `crown_jewel`, `jewel_reason`, `jewel_actions`, `jewel_evidence` |
+| `Technique` | pathfinding.cloud id | `name`, `category`, `summary`, `recommendation`, `url` |
+| `IntendedFlow` | id from `foothold.yml` | `description`, `source`, `action`, `resource`, `evidence`, `verdict`, `via` |
+| `Evidence` | hash of file, pointer and excerpt | `file`, `pointer`, `line`, `excerpt` |
+| `SourceFile` | path relative to the input folder | |
+| `Finding` | `F-` plus a hash of foothold and crown jewel | `foothold`, `jewel`, `verdict`, `hop_count`, `alternatives`, `layers`, `signature`, `path_json` |
+| `Fix` | `<finding>/<candidate>` | `candidate`, `title`, `status`, `rank`, `best`, `diff`, `lines_changed`, `needs`, `also_closed`, `broken_flows` |
 
 ### Relationships
 
-Observed facts, written by scouts. Every one has `evidence: [Evidence.id]` and a `verdict`.
+Observed facts, written by scouts. Each has an `id`, a `verdict` and `evidence: [Evidence.key]`.
 
 - `(:Identity)-[:HOLDS]->(:Credential)`
 - `(:Credential)-[:AUTHENTICATES_AS]->(:Principal)`
-- `(:Credential)-[:CAN_PUSH_TO {branch}]->(:Repo)`
+- `(:Credential)-[:CAN_PUSH_TO {branches}]->(:Repo)`
 - `(:Repo)-[:HAS_WORKFLOW]->(:Workflow)-[:HAS_JOB]->(:Job)`
 - `(:Job)-[:USES]->(:Action)`
-- `(:Job)-[:ASSUMES_VIA_OIDC]->(:Principal)` when the role's trust policy accepts the job's OIDC subject
+- `(:Job)-[:ASSUMES_VIA_OIDC {subjects}]->(:Principal)` when the role's trust policy accepts the job's OIDC subject
+- `(:Job)-[:RUNS_ON]->(:Identity)` for a self-hosted runner machine declared in `identities.yml`
 - `(:Principal)-[:MEMBER_OF]->(:Principal)` for user to group
-- `(:Principal)-[:CAN_ASSUME]->(:Principal)` when both the caller's policy and the target's trust policy allow it
+- `(:Principal)-[:ATTACHED]->(:Policy)`
+- `(:Resource)-[:RUNS_AS]->(:Principal)` for resources that run as a role
 - `(:Principal)-[:ALLOWED {action}]->(:Resource)` for data actions on crown jewels
 
-Derived attack edges, written by the rule engine. Each cites a `Technique`.
+Derived attack edges, written by the rule engine:
 
-- `(:Principal)-[:CAN_ESCALATE_TO {technique}]->(:Principal)`
-- `(:Job)-[:TRIGGERABLE_BY {trigger}]->(:Identity)` (for example any GitHub user, through `pull_request_target`)
-- `(:Action)-[:CAN_RUN_IN]->(:Job)` for unpinned third-party actions
+- `(:Identity|Credential)-[:CAN_RUN_CODE_IN {via}]->(:Job)`: an outsider through an untrusted trigger, a maintainer through an unpinned action, or a developer through a push to a branch that runs a workflow. On a public repo, a fork pull request on a self-hosted runner also gives `github:anyone` this edge to the runner machine's `Identity`
+- `(:Principal)-[:CAN_ESCALATE_TO {technique, technique_name, detail}]->(:Principal)`. Role assumption is an escalation with technique `sts-001`.
 
-Paths are found with Cypher quantified path patterns from footholds to crown jewels.
+`HOLDS`, `AUTHENTICATES_AS`, `CAN_RUN_CODE_IN`, `RUNS_ON`, `ASSUMES_VIA_OIDC`, `CAN_ASSUME`, `CAN_ESCALATE_TO` and `ALLOWED` are the attack relationships. Paths are found with one Cypher quantified path pattern over them, from `(:Identity {foothold: true})` to `(:Resource {crown_jewel: true})`, at most 12 hops.
+
+Connected context, written after the scan so the store answers by traversal (`src/foothold/links.py`):
+
+| Relationship | From and to | Meaning |
+|---|---|---|
+| `IN_FILE` | Evidence to SourceFile | the file an evidence line is in |
+| `EVIDENCED_BY {edge}` | any node to Evidence | the evidence behind a fact that starts at the node; `edge` is the fact's `id` |
+| `CAN_USE {edge}` | Principal to Technique | an escalation technique the principal can use |
+| `FLOW_FROM` | IntendedFlow to Job or Principal | where the intended flow starts |
+| `EXPECTS` | IntendedFlow to Resource | the resource the flow needs, when it is a node |
+| `READ` | Scan to SourceFile | the input files the scan read |
+| `OBSERVED` | Scan to Finding | findings of this scan |
+| `STARTS_AT`, `REACHES` | Finding to Identity, Finding to Resource | the foothold and the crown jewel |
+| `STEP {order, edge, type}` | Finding to each node of its best route | the route as relationships, in order |
+| `CITES` | Finding to Evidence | every evidence line on the best route |
+| `USES_TECHNIQUE` | Finding to Technique | escalation techniques on the best route |
+| `TESTED {closes, keeps_intended, broken_flows, status}` | Fix to Finding | the finding the fix was tested against |
+| `CLOSES` | Fix to Finding | every finding the tested edit removed |
+| `BREAKS` | Fix to IntendedFlow | intended flows the edit stopped |
+| `EDITS` | Fix to SourceFile | files the patch changes |
+
+No node in a finished scan is left without a relationship, so questions such as "which source file supports the most paths" or "which tested patch closes the most paths" are one pattern each.
 
 ## 5. IAM evaluation (the hard part)
 
@@ -117,7 +143,6 @@ A curated list of service principals per technique lives in the code, and `footh
 | `${{ github.event.* }}` expansion of attacker-controlled fields inside `run:`, under a trigger that runs with secrets (`pull_request_target`, `workflow_run`, `issue_comment`, `issues`) | Same, via template injection. Under plain `pull_request`, fork code already runs without secrets or an OIDC token, so the expansion gives an outsider nothing new |
 | Third-party action pinned to a tag or branch instead of a full SHA | The action's maintainer (or whoever compromises it) runs code in the job |
 | OIDC trust with a wildcard `sub` (for example `repo:acme/*` or `repo:acme/api:*`) | Any branch, PR or repo in the wildcard can assume the role |
-| `permissions: write-all` or missing `permissions` with a privileged trigger | Job token can push to the repo |
 | `runs-on` labels that a self-hosted runner declared in `identities.yml` has | `RUNS_ON` from the job to the runner machine, so code in the job reaches what the machine holds. On a public repo, a `pull_request` job on that runner also gives any GitHub user code execution on the machine |
 | Job-level `uses: ./.github/workflows/x.yml` (reusable workflow) | The called workflow's jobs run on the caller's trigger, with at most the caller's permissions, and with the caller's `with:` inputs substituted into checkout refs and `run:` scripts |
 | Job-level `uses:` of another repo's reusable workflow pinned to a tag | Same as an unpinned third-party action |
@@ -212,16 +237,3 @@ Ground truth is never written by the same process that writes the rules.
 3. **Fixes:** for every finding in the fixtures, whether a tested fix exists that closes it with zero intended flows broken.
 
 Results and method: `eval/README.md`.
-
-## 12. Milestones
-
-| Day | Milestone |
-|---|---|
-| Dec 2 | Graph schema, store writer, fixture company, IAM parser |
-| Dec 3 | **Checkpoint:** one end-to-end finding from the fixture inputs, with evidence on every hop |
-| Dec 4–5 | IAM evaluation and escalation rules, CI rules, path engine, `paths` and `why` |
-| Dec 6–7 | `diff`, fix verifier, `fix` |
-| Dec 8 | Agent, MCP serve, held-out evaluation |
-| Dec 9 | Viewer, README, clean-clone test |
-| Dec 10 | Freeze, demo video |
-| Dec 11 | Submit (before 6 PM Pacific) |
