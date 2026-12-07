@@ -146,6 +146,7 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
 | `foothold view <store> [-o page.html]` | Write the scan as one self-contained HTML page |
+| `foothold mcp <store> [--input dir] [--print-config]` | Serve Foothold's read-only tools (paths, evidence, choke points, fixes, edit check) over MCP |
 | `foothold fleet publish <store> --project ALIAS --revision REV [--dry-run]` | Publish aggregate scan counts to Neo4j or preview the payload offline |
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
@@ -304,6 +305,36 @@ Foothold reports what an agent is configured to reach. Whether a model follows i
 uv run foothold serve stores/acme.rl --print-config   # MCP client config (stdio)
 uv run foothold serve stores/acme.rl                  # serve over stdio
 uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
+```
+
+**Foothold's own tools over MCP.** `foothold mcp` serves eight read-only tools on one scan store over stdio (needs `uv sync --extra mcp`), so any MCP client can ask security questions without writing Cypher:
+
+| Tool | Answers |
+|---|---|
+| `list_paths(to)` | Every finding: verdict, foothold, crown jewel, route, model-dependent or not |
+| `explain_path(finding_id)` | Every hop with its verdict, technique and the file, line and text behind it |
+| `choke_points(limit)` | Nodes that the most routes pass through |
+| `blast_radius(node)` | Everything one identity, credential, job or role reaches |
+| `who_can_reach(jewel)` | Every identity, credential, job and role with a route to one crown jewel |
+| `tested_fixes(finding_id)` | Fixes tested on a copy of the inputs: status, findings closed, flows broken, patch |
+| `run_cypher(cypher)` | Rows of any read-only Cypher query; the store is opened read-only, so writes fail |
+| `check_edit(file_path, new_content)` | With `--input`: would this edit open a path or break an intended flow (`deny`, `ask` or `none`, with the reason) |
+
+```bash
+uv run foothold mcp stores/acme.rl --input fixtures/acme --print-config
+```
+
+prints a client configuration such as:
+
+```json
+{
+  "mcpServers": {
+    "foothold": {
+      "command": "/path/to/foothold/.venv/bin/python3",
+      "args": ["-m", "foothold", "mcp", "/path/to/foothold/stores/acme.rl", "--input", "/path/to/foothold/fixtures/acme"]
+    }
+  }
+}
 ```
 
 **A coding agent can be stopped before an edit opens a path.** `foothold gate` reads a Claude Code `PreToolUse` event on stdin. When an `Edit`, `MultiEdit` or `Write` touches a Foothold input (`foothold.yml`, `identities.yml`, `aws/authz.json`, `aws/resources.json`, a workflow or MCP configuration in a declared repo, or a file under `agents/`), it applies the edit to a copy of the inputs, scans both and compares them as `foothold diff` does. If the edit opens or strengthens a path, or breaks an intended flow, the edit is denied and the agent is told which paths and flows. Edits to other files, edits the tool would refuse anyway and safe edits get no decision, so the normal permission rules apply. When the edited inputs cannot be scanned (for example invalid JSON), the gate asks the user.
