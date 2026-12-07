@@ -51,6 +51,7 @@ Nothing here calls AWS.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -67,6 +68,7 @@ class Collected:
     ssm_online: set[str] | None = None  # instance IDs with a registered, online agent
     read: list[str] = field(default_factory=list)  # "<file>: <what>"
     notes: list[str] = field(default_factory=list)
+    policies: dict[str, dict] = field(default_factory=dict)  # resource ARN -> policy
 
 
 ZONE = re.compile(r"^([a-z]{2}(?:-[a-z]+)+-\d+)[a-z]$")
@@ -408,6 +410,38 @@ LABELS = {
 }
 
 
+def _policy_document(raw: Any, name: str) -> dict:
+    """A resource policy as printed by the AWS CLI: a JSON string, or already an object."""
+    if isinstance(raw, dict):
+        return raw
+    try:
+        doc = json.loads(raw or "{}")
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise AwsCliError(f"{name}: the policy is not JSON") from exc
+    if not isinstance(doc, dict):
+        raise AwsCliError(f"{name}: the policy is not a JSON object")
+    return doc
+
+
+def _policy_resource(policy: dict, name: str) -> str:
+    """The bucket a bucket policy belongs to. get-bucket-policy does not print the bucket
+    name, but every statement must name the bucket or its objects."""
+    stmts = policy.get("Statement") or []
+    stmts = [stmts] if isinstance(stmts, dict) else stmts
+    found = set()
+    for stmt in stmts:
+        res = stmt.get("Resource") or []
+        for r in [res] if isinstance(res, str) else res:
+            if str(r).startswith("arn:aws:s3:::"):
+                found.add(str(r).split("/", 1)[0])
+    if len(found) != 1:
+        raise AwsCliError(
+            f"{name}: cannot tell which bucket this policy belongs to "
+            f"(it names {len(found)} buckets)"
+        )
+    return found.pop()
+
+
 def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1") -> Collected:
     """Read each (file name, parsed JSON) pair into resources.json kinds."""
     ctx = {"account": account, "region": region}
@@ -435,6 +469,16 @@ def collect(files: list[tuple[str, Any]], account: str, region: str = "us-east-1
                 f"{name}: resourcegroupstaggingapi get-resources, "
                 f"{len(doc['ResourceTagMappingList'] or [])} tagged"
             )
+            continue
+        if "ResourcePolicy" in doc and "ARN" in doc:
+            out.policies[doc["ARN"]] = _policy_document(doc["ResourcePolicy"], name)
+            out.read.append(f"{name}: secretsmanager get-resource-policy for {doc['ARN']}")
+            continue
+        if set(doc) == {"Policy"}:
+            policy = _policy_document(doc["Policy"], name)
+            arn = _policy_resource(policy, name)
+            out.policies[arn] = policy
+            out.read.append(f"{name}: s3api get-bucket-policy for {arn}")
             continue
         if "taskDefinition" in doc:
             td = doc["taskDefinition"] or {}

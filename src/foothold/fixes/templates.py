@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from foothold.fixes.edits import Edit, JsonEdit, LineEdit
 from foothold.iam.policy import Statement, wildcard_match
+from foothold.iam.resource_policy import _label as resource_policy_label
 from foothold.iam.rules import Technique, techniques
 from foothold.model import Edge
 from foothold.paths import Finding
@@ -552,7 +553,7 @@ def _remove_action(
         stmts = []
         for key in ev_keys:
             ev = b.graph.evidence.get(key)
-            if ev is None or ev.pointer not in index:
+            if ev is None or ev.file != b.aws.account.doc.path or ev.pointer not in index:
                 continue
             stmt, owner = index[ev.pointer]
             if stmt.effect == "Allow" and stmt.matches_action(action):
@@ -747,13 +748,68 @@ def _escalate(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candida
     return out
 
 
+def _remove_policy_principal(b: Build, edge: Edge) -> list[Candidate]:
+    """Take one principal out of the resource-policy statements that grant it access."""
+    rp = b.aws.resource_policies
+    p = b.aws.account.principals.get(edge.src[1])
+    if rp.doc is None or p is None:
+        return []
+    session = f"arn:aws:sts::{b.aws.account.account_id}:assumed-role/{p.name}/"
+    out = []
+    for key in edge.evidence:
+        ev = b.graph.evidence.get(key)
+        if ev is None or ev.file != rp.doc.path:
+            continue
+        try:
+            raw = _resolve(rp.doc.data, ev.pointer)
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue  # the policy is stored as a JSON string; no pointer reaches it
+        if not isinstance(raw, dict) or raw.get("Effect") != "Allow":
+            continue
+        principal = raw.get("Principal")
+        if not isinstance(principal, dict) or "AWS" not in principal:
+            continue  # Principal "*" names everyone; removing one principal is not possible
+        values = principal["AWS"] if isinstance(principal["AWS"], list) else [principal["AWS"]]
+        keep = [v for v in values if v != p.arn and not str(v).startswith(session)]
+        if len(keep) == len(values):
+            continue
+        others = {k: v for k, v in principal.items() if k != "AWS"}
+        if keep or others:
+            new = copy.deepcopy(raw)
+            new["Principal"] = {
+                **others,
+                **({"AWS": keep if len(keep) > 1 else keep[0]} if keep else {}),
+            }
+            edit: Edit = JsonEdit(rp.doc.path, ev.pointer, new)
+        else:
+            edit = JsonEdit(rp.doc.path, ev.pointer, remove=True)
+        arn = ev.pointer.split("/")[1].replace("~1", "/").replace("~0", "~")
+        label = f"{resource_policy_label(arn)}" + (f" (Sid {raw['Sid']})" if raw.get("Sid") else "")
+        out.append(
+            Candidate(
+                id=f"remove-policy-principal:{p.name}@{ev.pointer}",
+                template="remove-policy-principal",
+                title=f"Remove {p.name} from the {label}",
+                rationale=(
+                    f"The {label} names {p.name} directly, so it grants access whatever "
+                    f"{p.name}'s own policies say. Every other principal it names keeps access."
+                ),
+                edits=[edit],
+                hop=edge.key,
+            )
+        )
+    return out
+
+
 def _allowed(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
     if b.aws is None or edge.src[1].startswith("admin:"):
         return []
     action = edge.props.get("action")
     if not action:
         return []
-    return _remove_action(b, edge, edge.src[1], [action], edge.evidence)
+    return _remove_action(b, edge, edge.src[1], [action], edge.evidence) + _remove_policy_principal(
+        b, edge
+    )
 
 
 GENERATORS: dict[str, Callable[[Build, Edge, ShaResolver | None], list[Candidate]]] = {
