@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 
 import relate
 
-from foothold import links, schema
+from foothold import links, queries, schema
 from foothold.model import Verdict, combine_verdicts
 from foothold.store import query
 from foothold.vocab import LAYER_OF
@@ -16,7 +16,7 @@ from foothold.vocab import LAYER_OF
 MAX_HOPS = 12
 
 _PATH_QUERY = (
-    "MATCH p = (s:Identity {foothold: true})-[:"
+    "MATCH p = ACYCLIC (s:Identity {foothold: true})-[:"
     + "|".join(schema.ATTACK_RELATIONSHIPS)
     + "]->{1,%d}(t:Resource {crown_jewel: true}) "
     "RETURN [n IN nodes(p) | {key: n.key, label: labels(n)[0], "
@@ -90,8 +90,6 @@ def find_paths(db: relate.Database, max_hops: int = MAX_HOPS) -> list[Finding]:
     grouped: dict[tuple[str, str], list[tuple]] = {}
     for row in rows:
         nodes, rels = row["nodes"], row["rels"]
-        if len({n["key"] for n in nodes}) != len(nodes):
-            continue  # skip routes that loop back through a node
         hops = [
             Hop(
                 id=r["id"],
@@ -146,6 +144,7 @@ def write_findings(db: relate.Database, findings: list[Finding]) -> None:
             },
         )
         links.link_finding(db, f)
+    queries.store_route_counts(db)
 
 
 def load_findings(db: relate.Database) -> list[Finding]:

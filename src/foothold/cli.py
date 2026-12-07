@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 
 from foothold import __version__
 from foothold.config import ConfigError
@@ -455,6 +456,179 @@ def cmd_serve(args: argparse.Namespace) -> int:
     return 0  # not reached
 
 
+def _print_rows(rows: list[dict], as_json: bool, title: str | None = None) -> None:
+    import json
+
+    from foothold.queries import plain
+    from foothold.report import rows_table
+
+    if as_json:
+        print(json.dumps(plain(rows), indent=2))
+    elif not rows:
+        console.print("[dim]no rows[/dim]")
+    else:
+        console.print(rows_table(plain(rows), title))
+
+
+def cmd_query(args: argparse.Namespace) -> int:
+    from foothold import queries
+
+    if args.list:
+        rows = [
+            {"name": q.name, "parameters": ", ".join(q.params), "question": q.question}
+            for q in queries.CATALOG.values()
+        ]
+        _print_rows(rows, args.json, "Named queries")
+        return 0
+    if bool(args.name) == bool(args.cypher):
+        console.print("[red]give either a Cypher query or --name NAME (or --list)[/red]")
+        return 2
+    params: dict[str, str] = {}
+    for item in args.param or []:
+        key, sep, value = item.partition("=")
+        if not sep:
+            console.print(f"[red]--param needs key=value, got {item!r}[/red]")
+            return 2
+        params[key] = value
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        try:
+            if args.name:
+                rows = queries.run(db, args.name, **params)
+            else:
+                from foothold.store import query
+
+                rows = query(db, args.cypher, params)
+        except KeyError:
+            console.print(f"[red]no query named {args.name}[/red]; see `foothold query --list`")
+            return 2
+        except TypeError as exc:
+            console.print(f"[red]{exc}[/red] (pass --param name=value)")
+            return 2
+        except RuntimeError as exc:
+            Console(stderr=True).print(f"[red]query failed:[/red] {exc}")
+            return 2
+    _print_rows(rows, args.json, args.name)
+    return 0
+
+
+def cmd_choke(args: argparse.Namespace) -> int:
+    from foothold import queries
+
+    name = "choke-edges" if args.edges else "choke-points"
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        rows = queries.run(db, name)
+    if not args.json:  # ids are for scripts; the table keeps to what a reader needs
+        rows = [{k: v for k, v in r.items() if k not in ("key", "edge")} for r in rows]
+    _print_rows(rows, args.json, queries.CATALOG[name].question)
+    return 0
+
+
+def _resolve(db, text: str, labels: tuple[str, ...] = ()) -> dict | None:
+    from foothold.queries import resolve_node
+
+    matches = resolve_node(db, text, labels)
+    if len(matches) == 1:
+        return matches[0]
+    if not matches:
+        console.print(f"[red]no node with key or name {escape(repr(text))}[/red]")
+    else:
+        console.print(
+            f"[red]{escape(repr(text))} matches {len(matches)} nodes;[/red] give one key:"
+        )
+        for m in matches:
+            console.print(f"  {m['kind']:<12} {escape(m['key'])}")
+    return None
+
+
+def cmd_blast(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold import queries
+    from foothold.store import query
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        start = _resolve(db, args.node)
+        if start is None:
+            return 2
+        rows = queries.run(db, "blast-radius", key=start["key"])
+        for r in rows:
+            if not r["crown_jewel"]:
+                continue
+            fixes = query(
+                db,
+                "MATCH (x:Fix {status: 'accepted'})-[:CLOSES]->(f:Finding)-[:REACHES]->"
+                "(:Resource {key: $jewel}) WHERE EXISTS { (f)-[:STEP]->({key: $start}) } "
+                "RETURN DISTINCT x.title AS fix ORDER BY fix",
+                {"jewel": r["key"], "start": start["key"]},
+            )
+            r["fixes"] = [f["fix"] for f in fixes]
+    if args.json:
+        print(json.dumps({"start": start, "reach": queries.plain(rows)}, indent=2))
+        return 0
+    console.print(
+        f"[bold]{escape(start['name'])}[/bold] ({start['kind']}) reaches {len(rows)} node(s)"
+    )
+    table = [{k: v for k, v in r.items() if k not in ("fixes", "key")} for r in rows]
+    _print_rows(table, False, "Blast radius")
+    for r in rows:
+        if r.get("fixes"):
+            console.print(f"Tested fixes that close a path to [bold]{escape(r['node'])}[/bold]:")
+            for title in r["fixes"]:
+                console.print(f"  - {escape(title)}")
+    return 0
+
+
+def cmd_reach(args: argparse.Namespace) -> int:
+    import csv
+    import io
+
+    from foothold import queries
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        jewel = _resolve(db, args.jewel, ("Resource",))
+        if jewel is None:
+            return 2
+        rows = queries.run(db, "who-can-reach", jewel=jewel["key"])
+    rows.sort(key=lambda r: (r["kind"], r["hops"], r["node"]))
+    cols = ["kind", "node", "key", "hops", "routes"]
+    if args.format == "csv":
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=cols, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows({c: r[c] for c in cols} for r in rows)
+        print(buf.getvalue(), end="")
+        return 0
+    if args.format == "markdown":
+        print(f"# Who can reach {jewel['name']}\n")
+        print(f"`{jewel['key']}`: {len(rows)} node(s).\n")
+        for kind in sorted({r["kind"] for r in rows}):
+            print(f"## {kind}\n")
+            print("| Node | Key | Hops | Routes |\n|---|---|---:|---:|")
+            for r in rows:
+                if r["kind"] == kind:
+                    print(f"| {r['node']} | `{r['key']}` | {r['hops']} | {r['routes']} |")
+            print()
+        return 0
+    console.print(
+        f"[bold]{len(rows)}[/bold] node(s) can reach [bold]{escape(jewel['name'])}[/bold]"
+    )
+    for kind in sorted({r["kind"] for r in rows}):
+        _print_rows([{c: r[c] for c in cols[1:]} for r in rows if r["kind"] == kind], False, kind)
+    return 0
+
+
 def cmd_view(args: argparse.Namespace) -> int:
     from foothold.view import render
 
@@ -636,6 +810,37 @@ def build_parser() -> argparse.ArgumentParser:
     why.add_argument("store", help="Relate store written by `foothold scan`")
     why.add_argument("finding", help="finding ID, for example F-1a2b3c")
     why.set_defaults(func=cmd_why)
+
+    q = sub.add_parser("query", help="run a named or raw read-only Cypher query on a scan")
+    q.add_argument("store", help="Relate store written by `foothold scan`")
+    q.add_argument("cypher", nargs="?", help="a read-only Cypher query")
+    q.add_argument("--list", action="store_true", help="list the named queries")
+    q.add_argument("--name", help="run the named query NAME")
+    q.add_argument(
+        "--param", action="append", metavar="KEY=VALUE", help="query parameter (repeatable)"
+    )
+    q.add_argument("--json", action="store_true", help="print JSON")
+    q.set_defaults(func=cmd_query)
+
+    choke = sub.add_parser("choke", help="nodes (or facts) that the most routes pass through")
+    choke.add_argument("store", help="Relate store written by `foothold scan`")
+    choke.add_argument("--edges", action="store_true", help="rank single facts instead of nodes")
+    choke.add_argument("--json", action="store_true", help="print JSON")
+    choke.set_defaults(func=cmd_choke)
+
+    blast = sub.add_parser("blast", help="everything one identity, credential, job or role reaches")
+    blast.add_argument("store", help="Relate store written by `foothold scan`")
+    blast.add_argument("node", help="node key or name, for example sam-github or gha-preview")
+    blast.add_argument("--json", action="store_true", help="print JSON")
+    blast.set_defaults(func=cmd_blast)
+
+    reach = sub.add_parser("reach", help="who and what can reach one crown jewel")
+    reach.add_argument("store", help="Relate store written by `foothold scan`")
+    reach.add_argument("jewel", help="crown jewel name or ARN")
+    reach.add_argument(
+        "--format", choices=["table", "markdown", "csv"], default="table", help="output format"
+    )
+    reach.set_defaults(func=cmd_reach)
 
     diff = sub.add_parser("diff", help="paths a change opens or closes, and flows it breaks")
     diff.add_argument("base", help="store or input folder before the change")
