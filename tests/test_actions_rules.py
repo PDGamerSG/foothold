@@ -379,3 +379,47 @@ def test_outsider_runs_on_the_base_branch_under_pull_request_target(tmp_path):
             if e.type == "CAN_RUN_CODE_IN" and e.src[1] == "github:anyone"
         ]
         assert [e.verdict for e in edges] == expected, branches
+
+
+# ---- pull_request_target since 2025-12-08 (GitHub changelog 2025-11-07)
+
+PR_TARGET_NO_CHECKOUT = """
+    on: pull_request_target
+    permissions:
+      id-token: write
+    jobs:
+      label:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+          - run: ./label.sh
+    """
+
+
+def test_pull_request_target_runs_the_default_branch_workflow(tmp_path):
+    # The workflow file and checkout come from the default branch, so a pusher who
+    # opens a pull request runs nothing of theirs in the job.
+    root = write_input(tmp_path, {"label.yml": PR_TARGET_NO_CHECKOUT}, extra_identities=PUSHER)
+    runs = [
+        e
+        for e in build(root).graph.edges.values()
+        if e.type == "CAN_RUN_CODE_IN" and e.dst[1].endswith("#label")
+    ]
+    assert runs == []
+
+
+def test_environment_branch_policy_sees_the_merge_ref_for_pull_request(tmp_path):
+    # pull_request runs evaluate environment rules against refs/pull/N/merge, which a
+    # branch policy for main never matches.
+    pr_env = """
+        on: pull_request
+        jobs:
+          deploy:
+            runs-on: ubuntu-latest
+            environment: production
+            steps:
+              - run: ./deploy.sh
+        """
+    env = "environments:\n  production:\n    branches: [main]\n"
+    root = write_input(tmp_path, {"d.yml": pr_env}, extra_identities=PUSHER, repo_extra=env)
+    assert push_edges(root) == []
