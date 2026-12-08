@@ -81,13 +81,14 @@ def _inputs(root: Path) -> _Inputs:
 
 
 def _stage(inputs: _Inputs, dest: Path) -> Path:
-    """Copy only the files a scan reads, keeping their layout. Returns the copied root."""
+    """Copy only the files a scan reads, keeping their layout. Returns the copied root.
+    Contents only: the copies are writable even when the inputs are read-only."""
     top = inputs.top
     for f in inputs.files:
         if f.is_file():
             target = dest / f.relative_to(top)
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, target)
+            shutil.copyfile(f, target)
     for d in inputs.workflow_dirs:
         if not d.is_dir():
             continue
@@ -95,7 +96,7 @@ def _stage(inputs: _Inputs, dest: Path) -> Path:
             if f.is_file() and f.suffix in WORKFLOW_SUFFIXES:
                 target = dest / f.relative_to(top)
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(f, target)
+                shutil.copyfile(f, target)
     staged = dest / inputs.root.relative_to(top)
     staged.mkdir(parents=True, exist_ok=True)
     return staged
@@ -315,7 +316,7 @@ def patch_changes(root: str | Path, patch: str) -> list[tuple[Path, str | None]]
             if src.is_file():
                 target = work / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, target)
+                shutil.copyfile(src, target)
         done = _git(["apply", "-p1", "--whitespace=nowarn", str(patch_file)], work, home)
         if done.returncode != 0:
             msg = done.stderr.decode("utf-8", "replace").strip()

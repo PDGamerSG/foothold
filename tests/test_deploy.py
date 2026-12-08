@@ -1,0 +1,94 @@
+"""The hosted query image (deploy/query) stays in step with the code it serves."""
+
+import re
+import tomllib
+
+import yaml
+from conftest import ROOT
+
+DEPLOY = ROOT / "deploy" / "query"
+DOCKERFILE = (DEPLOY / "Dockerfile").read_text()
+START = (DEPLOY / "start.sh").read_text()
+CADDY = (DEPLOY / "Caddyfile").read_text()
+IGNORE = (ROOT / ".dockerignore").read_text().split()
+
+
+def _render_service(name: str) -> dict:
+    blueprint = yaml.safe_load((ROOT / "render.yaml").read_text())
+    return next(s for s in blueprint["services"] if s["name"] == name)
+
+
+def test_relate_cli_pin_matches_the_python_package():
+    deps = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["dependencies"]
+    pinned = next(d for d in deps if d.startswith("relate-db=="))
+    arg = re.search(r"^ARG RELATE_VERSION=(\S+)$", DOCKERFILE, re.M)
+    assert arg and pinned == f"relate-db=={arg.group(1)}"
+
+
+def test_image_installs_foothold_from_the_lock_with_the_api_extra():
+    assert "uv sync --frozen --no-dev --extra api" in DOCKERFILE
+    extras = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert "api" in extras["optional-dependencies"]
+    for src in ("pyproject.toml", "uv.lock", "README.md", "src"):
+        assert re.search(rf"^COPY .*\b{re.escape(src)}\b", DOCKERFILE, re.M), src
+
+
+def test_every_copied_path_gets_through_dockerignore():
+    copied = [
+        "deploy/query/",
+        "stores/acme.rl",
+        "stores/acme-history.rl",
+        "fixtures/acme/",
+        "src/",
+        "pyproject.toml",
+        "uv.lock",
+        "README.md",
+        "LICENSE",
+        "NOTICE",
+    ]
+    assert IGNORE[IGNORE.index("*") :].count("*") == 1
+    for path in copied:
+        assert f"!{path}" in IGNORE, path
+        assert (ROOT / path.rstrip("/")).exists(), path
+
+
+def test_start_script_serves_both_apis_read_only_on_the_ports_caddy_uses():
+    assert "relate serve" in START and "--read-only" in START
+    assert re.search(r"--http (\d+) --mcp (\d+)", START)
+    http, mcp = re.search(r"--http (\d+) --mcp (\d+)", START).groups()
+    api = re.search(r"foothold api .*?--port (\d+)", START, re.S).group(1)
+    assert 'foothold api "$store"' in START and '--input "$input"' in START
+    assert '"${origins[@]}"' in START and '"${hosts[@]}"' in START
+    assert "--host 127.0.0.1" in START
+    handles = dict(re.findall(r"handle (\S+) \{.*?reverse_proxy 127\.0\.0\.1:(\d+)", CADDY, re.S))
+    assert handles["/mcp"] == mcp
+    assert handles["@foothold"] == api
+    assert "@foothold path /api/* /foothold/*" in CADDY
+    assert re.search(rf"handle \{{.*?reverse_proxy 127\.0\.0\.1:{http}", CADDY, re.S)
+
+
+def test_every_route_limits_request_bodies():
+    blocks = re.findall(r"handle[^{]*\{(.*?)\n\t\}", CADDY, re.S)
+    assert len(blocks) == 3
+    assert all("max_size" in b for b in blocks)
+
+
+def test_render_rebuilds_the_query_service_when_its_inputs_change():
+    service = _render_service("foothold-query")
+    paths = service["buildFilter"]["paths"]
+    for needed in (
+        "deploy/query/**",
+        "stores/acme.rl",
+        "stores/acme-history.rl",
+        "fixtures/acme/**",
+        "src/**",
+        "pyproject.toml",
+        "uv.lock",
+        ".dockerignore",
+    ):
+        assert needed in paths, needed
+    env = {e["key"]: e.get("value") for e in service["envVars"]}
+    hosts = env["FOOTHOLD_HOSTS"].split()
+    assert "foothold-query.onrender.com" in hosts
+    origins = env["FOOTHOLD_ORIGINS"].split()
+    assert "https://foothold-demo.onrender.com" in origins

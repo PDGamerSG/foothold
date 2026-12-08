@@ -275,3 +275,24 @@ def test_check_patch_denies_a_patch_that_opens_a_path(inputs):
     )
     assert result.decision == "deny" and "F-5b7793" in result.reason
     assert authz.read_text(encoding="utf-8") == text
+
+
+def test_checks_work_when_the_inputs_are_read_only(inputs):
+    """The hosted API keeps its copy of the fixture read-only."""
+    import os
+    import stat
+
+    _without_pass_role(inputs)
+    authz = inputs / "aws" / "authz.json"
+    text = authz.read_text(encoding="utf-8")
+    files = [p for p in inputs.rglob("*") if p.is_file()]
+    for p in files:
+        p.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+    try:
+        edit = check(inputs, _edit(authz, NO_PASS_ROLE, PASS_ROLE))
+        assert edit.decision == "deny" and "F-5b7793" in edit.reason
+        widen = _patch("aws/authz.json", text, text.replace(NO_PASS_ROLE, PASS_ROLE))
+        assert check_patch(inputs, widen).decision == "deny"
+    finally:
+        for p in files:
+            os.chmod(p, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)

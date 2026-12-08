@@ -424,6 +424,13 @@ Or in a client that reads an `mcpServers` block:
 { "mcpServers": { "foothold-acme": { "type": "http", "url": "https://foothold-query.onrender.com/mcp" } } }
 ```
 
+Foothold's own tools (paths, evidence, tested fixes, choke points, reach, and the edit and patch checks against the Acme fixture) answer on the same host at `https://foothold-query.onrender.com/foothold/mcp`, and as JSON under `https://foothold-query.onrender.com/api/v1` (see [HTTP API](#http-api)):
+
+```bash
+claude mcp add --transport http foothold-tools https://foothold-query.onrender.com/foothold/mcp
+curl -s https://foothold-query.onrender.com/api/v1/paths/F-5b7793
+```
+
 The HTTP Query API is on the same host, so `curl` works too:
 
 ```bash

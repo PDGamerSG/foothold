@@ -2,3 +2,12 @@
 *
 !deploy/query/
 !stores/acme.rl
+!stores/acme-history.rl
+!fixtures/acme/
+!src/
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!NOTICE
+**/__pycache__

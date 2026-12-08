@@ -6,9 +6,6 @@
 }
 
 :{$PORT:10000} {
-	request_body {
-		max_size 64KB
-	}
 	header {
 		-Server
 		X-Content-Type-Options nosniff
@@ -17,11 +14,27 @@
 
 	# MCP over streamable HTTP; relate reads one JSON-RPC message per POST.
 	handle /mcp {
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy 127.0.0.1:7475
+	}
+
+	# Foothold's JSON API (/api/v1/...) and its own MCP tools (/foothold/mcp). An edit or
+	# patch check carries a whole input file, so these bodies may be larger.
+	@foothold path /api/* /foothold/*
+	handle @foothold {
+		request_body {
+			max_size 320KB
+		}
+		reverse_proxy 127.0.0.1:7476
 	}
 
 	# The HTTP Query API: GET / (discovery) and POST /db/neo4j/query/v2.
 	handle {
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy 127.0.0.1:7474
 	}
 }
