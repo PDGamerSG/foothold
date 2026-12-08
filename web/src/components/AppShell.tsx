@@ -1,6 +1,6 @@
 import {
   BookOpenIcon, BoxesIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, GaugeIcon, GitPullRequestArrowIcon,
-  MountainIcon, NetworkIcon, TerminalIcon, WrenchIcon,
+  HouseIcon, NetworkIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -18,9 +18,10 @@ type Item = { href: string; label: string; icon: typeof GaugeIcon; external?: bo
 /** The app's pages in three groups. Everything opens inside the app, with this sidebar. */
 export const NAV: { label: string; items: Item[] }[] = [
   {
-    label: "Dashboard",
+    label: "Start",
     items: [
-      { href: "/", label: "Live dashboard", icon: GaugeIcon },
+      { href: "/", label: "Home", icon: HouseIcon },
+      { href: "/dashboard", label: "Live dashboard", icon: GaugeIcon },
       { href: "/try", label: "Try a pull request", icon: GitPullRequestArrowIcon },
       { href: "/explore", label: "Explore routes", icon: NetworkIcon },
       { href: "/plan", label: "Fix plan", icon: WrenchIcon },
@@ -37,7 +38,6 @@ export const NAV: { label: string; items: Item[] }[] = [
     label: "Learn",
     items: [
       { href: "/how-it-works", label: "How it works", icon: BookOpenIcon },
-      { href: "/story", label: "The story", icon: MountainIcon },
       { href: "/report", label: "Scan report", icon: FileTextIcon },
       { href: "/fleet", label: "Fleet on Aura", icon: BoxesIcon },
       { href: REPO, label: "GitHub", icon: ExternalLinkIcon, external: true },

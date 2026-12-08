@@ -5,7 +5,7 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 
-export const LINKS = [["/", "Live dashboard"], ["/how-it-works", "How it works"], ["/try", "Try a PR"], ["/explore", "Explore"], ["/plan", "Plan"], ["/queries", "Queries"]] as const;
+export const LINKS = [["/dashboard", "Live dashboard"], ["/how-it-works", "How it works"], ["/try", "Try a PR"], ["/explore", "Explore"], ["/plan", "Plan"], ["/queries", "Queries"]] as const;
 export const REPO = "https://github.com/PDGamerSG/foothold";
 
 // Loaded only below 768 px, where the page links move into a menu.
@@ -30,7 +30,7 @@ export function NavBar({ className }: { className?: string }) {
       </nav>
       <div className="flex items-center gap-2">
         <a href={REPO} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "hidden md:inline-flex")}>GitHub</a>
-        <a href="/story#start" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden sm:inline-flex")}>Run in 60 seconds</a>
+        <a href="/#start" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "hidden sm:inline-flex")}>Run in 60 seconds</a>
         {narrow && (
           <Suspense fallback={<span aria-hidden className="size-11" />}>
             <SmallMenu loc={loc} />

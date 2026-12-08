@@ -27,7 +27,7 @@ export default function SmallMenu({ loc }: { loc: string }) {
           ))}
           <Link href="/report" className={item} onClick={() => setOpen(false)}>Report</Link>
           <a href={REPO} className={item}>GitHub</a>
-          <a href="/story#start" className={cn(item, "sm:hidden")} onClick={() => setOpen(false)}>Run in 60 seconds</a>
+          <a href="/#start" className={cn(item, "sm:hidden")} onClick={() => setOpen(false)}>Run in 60 seconds</a>
         </nav>
       </PopoverContent>
     </Popover>
