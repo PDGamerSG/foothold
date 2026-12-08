@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { useSite } from "@/lib/DataProvider";
 import { QUERY_ORIGIN, QUERY_URL, type Cell } from "@/lib/live";
 import { Footer } from "@/pages/landing/sections/Footer";
+import { AskTheGraph } from "./AskTheGraph";
 import { LivePanel } from "./LivePanel";
 import { WhatIfCut } from "./WhatIfCut";
 import { BarList, MiniTable, RouteMatrix } from "./marks";
@@ -76,6 +77,8 @@ export default function DashboardPage() {
           </p>
           <p className="font-mono text-code text-ink-3 wrap-anywhere">POST {QUERY_URL}</p>
         </header>
+
+        <AskTheGraph />
 
         <LivePanel
           title="The store at a glance" question="How big is the graph, and what did the scan find?"
