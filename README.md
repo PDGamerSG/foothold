@@ -200,6 +200,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
+| `foothold api <store> [--history h.rl] [--port N] [--origin URL]` | Serve a scan read-only as a JSON HTTP API: paths, evidence, fixes, choke points, reach, plan, named queries, access review, history |
 | `foothold gate <dir> [--print-config]` | Check a coding agent's edit before it is made, as a Claude Code `PreToolUse` hook |
 
 ## Pull request check (GitHub Action)
@@ -452,6 +453,36 @@ SARVAM_API_KEY=... uv run foothold fix fixtures/acme F-5b7793 --agent --provider
 ```
 
 Decisions are stored on the finding (`decision_json`, `decided_by`) and the chosen fix is marked `chosen: true`. `decided_by` names the model, for example `sarvam:sarvam-105b`.
+
+## HTTP API
+
+`foothold api` answers the same questions as the CLI over HTTP, as JSON, from one scan store opened read-only (needs `uv sync --extra api`). Every endpoint runs a fixed, bounded query; there is no raw Cypher endpoint (use `foothold serve --http` for that). The store never changes while the server runs, so GET answers carry a strong `ETag` and are cached.
+
+```bash
+uv run foothold api stores/acme.rl --history stores/acme-history.rl --port 8000
+curl -s localhost:8000/api/v1/paths?verdict=reachable
+curl -s localhost:8000/api/v1/paths/F-5b7793          # every hop with file and line evidence
+curl -s localhost:8000/api/v1/openapi.json             # OpenAPI 3.1 description
+```
+
+| Endpoint | Answers |
+|---|---|
+| `GET /api/v1` | Version, store SHA-256 and every endpoint |
+| `GET /api/v1/scan` | Scan metadata, scope and counts (findings by verdict, footholds, crown jewels, fixes tested) |
+| `GET /api/v1/paths?to=&verdict=` | Attack paths, one per foothold and crown jewel |
+| `GET /api/v1/paths/{id}` | Every hop of one path: verdict, ATT&CK technique, file, line and excerpt |
+| `GET /api/v1/paths/{id}/fixes` | Fixes tested on a copy of the inputs: what each closes and breaks, and its patch |
+| `GET /api/v1/choke-points?limit=&by=nodes\|edges` | Nodes or single facts that the most routes pass through |
+| `GET /api/v1/blast-radius?node=` | Everything one identity, credential, job or role reaches |
+| `GET /api/v1/who-can-reach?jewel=` | Everything with a route to one crown jewel |
+| `GET /api/v1/plan` | The verified remediation plan, with its combined patch |
+| `GET /api/v1/graph` | Every node and relationship on a route, by layer |
+| `GET /api/v1/report` | Everything the offline viewer shows, as one document |
+| `GET /api/v1/queries`, `GET /api/v1/queries/{name}?param=` | The named Cypher queries, each with a ready-to-run example URL, and their results |
+| `GET /api/v1/access-review?format=json\|csv\|markdown` | The access review from `foothold reach --all` |
+| `GET /api/v1/history`, `GET /api/v1/history/{id}` | Open paths per revision; when one path was first seen, closed and reopened (with `--history`) |
+
+Errors are JSON (`{"error": {"code": "not_found", "message": "..."}}`) with a 4xx status. Browsers on other origins get CORS headers only for the origins passed with `--origin`.
 
 ## Evaluation
 

@@ -278,6 +278,10 @@ dependencies = [
 agent = [
     { name = "anthropic", extra = ["mcp"] },
 ]
+api = [
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
 fleet = [
     { name = "neo4j" },
 ]
@@ -287,6 +291,7 @@ mcp = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx2" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -299,11 +304,14 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "relate-db", specifier = "==1.5.0" },
     { name = "rich", specifier = ">=13.7" },
+    { name = "starlette", marker = "extra == 'api'", specifier = ">=1.0" },
+    { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.31" },
 ]
-provides-extras = ["agent", "fleet", "mcp"]
+provides-extras = ["agent", "fleet", "mcp", "api"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "httpx2", specifier = ">=2.10" },
     { name = "pytest", specifier = ">=8.0" },
     { name = "ruff", specifier = ">=0.8" },
 ]
