@@ -124,3 +124,19 @@ def test_reach_prints_an_access_review_as_csv(capsys):
     lines = capsys.readouterr().out.strip().splitlines()
     assert lines[0] == "kind,node,key,hops,routes"
     assert any(",github:anyone," in line for line in lines)
+
+
+def test_exposure_ranks_every_foothold_with_a_finding_once():
+    with open_store(STORE, readonly=True) as db:
+        rows = queries.run(db, "exposure")
+        footholds = {
+            r["key"]
+            for r in db.execute(
+                "MATCH (:Finding)-[:STARTS_AT]->(s) RETURN DISTINCT s.key AS key"
+            ).data
+        }
+    assert {r["key"] for r in rows} == footholds and len(rows) == len(footholds)
+    assert rows[0]["crown_jewels"] >= rows[-1]["crown_jewels"]
+    lena = next(r for r in rows if r["foothold"].startswith("Lena"))
+    assert lena["accepted_risk"] == 1 and lena["with_tested_fix"] == 0
+    assert all(r["routes"] >= r["paths"] for r in rows)

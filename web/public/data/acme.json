@@ -5797,6 +5797,103 @@
     ]
    ],
    "total": 1
+  },
+  {
+   "columns": [
+    "foothold",
+    "key",
+    "crown_jewels",
+    "paths",
+    "reachable",
+    "shortest_hops",
+    "routes",
+    "with_tested_fix",
+    "accepted_risk"
+   ],
+   "cypher": "MATCH (f:Finding)-[:STARTS_AT]->(s:Identity) MATCH (f)-[:REACHES]->(t:Resource) WITH s, count(DISTINCT t) AS jewels, count(f) AS paths, min(f.hop_count) AS shortest, sum(CASE WHEN f.verdict = 'reachable' THEN 1 ELSE 0 END) AS reachable, collect(f) AS fs RETURN s.name AS foothold, s.key AS key, jewels AS crown_jewels, paths, reachable, shortest AS shortest_hops, COUNT { MATCH p = ACYCLIC (s)-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,12}(:Resource {crown_jewel: true}) WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') } AS routes, size([f IN fs WHERE EXISTS { MATCH (:Fix {status: 'accepted'})-[:CLOSES]->(f) }]) AS with_tested_fix, size([f IN fs WHERE EXISTS { MATCH (:Exception)-[:ACCEPTS]->(f) }]) AS accepted_risk ORDER BY crown_jewels DESC, reachable DESC, routes DESC, shortest_hops, foothold",
+   "name": "exposure",
+   "params": {},
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "rows": [
+    [
+     "Priya (backend engineer laptop)",
+     "dev-priya",
+     2,
+     2,
+     2,
+     4,
+     6,
+     2,
+     0
+    ],
+    [
+     "Any GitHub user",
+     "github:anyone",
+     2,
+     3,
+     2,
+     4,
+     5,
+     3,
+     0
+    ],
+    [
+     "Sam (frontend contractor laptop)",
+     "dev-sam",
+     2,
+     2,
+     2,
+     5,
+     4,
+     2,
+     0
+    ],
+    [
+     "Maintainer of third-party-example/changed-files",
+     "maintainer:third-party-example/changed-files",
+     2,
+     2,
+     2,
+     4,
+     2,
+     2,
+     0
+    ],
+    [
+     "Self-hosted build box",
+     "build-runner",
+     2,
+     2,
+     2,
+     4,
+     2,
+     2,
+     0
+    ],
+    [
+     "Lena (data engineer laptop)",
+     "dev-lena",
+     1,
+     1,
+     1,
+     3,
+     2,
+     0,
+     1
+    ],
+    [
+     "Maintainer of @example-mcp/aws-helper (MCP server)",
+     "maintainer:mcp:@example-mcp/aws-helper",
+     1,
+     1,
+     1,
+     4,
+     2,
+     1,
+     0
+    ]
+   ],
+   "total": 7
   }
  ],
  "remediations": [

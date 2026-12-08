@@ -191,6 +191,7 @@ uv run foothold choke stores/acme.rl                       # nodes the most rout
 uv run foothold blast stores/acme.rl sam-github            # everything one stolen token reaches, with tested fixes
 uv run foothold reach stores/acme.rl acme-prod-customer-data --format markdown   # who can reach this data
 uv run foothold query stores/acme.rl --name evidence-hotspots                    # input files behind the most paths
+uv run foothold query stores/acme.rl --name exposure                             # footholds ranked by crown jewels, routes and fixes
 ```
 
 `foothold choke` puts the preview job and its role first: 12 of the 23 routes from a foothold to a crown jewel pass through `build` and `gha-preview`. Any read-only Cypher works too; the store is opened read-only, so writes are refused:

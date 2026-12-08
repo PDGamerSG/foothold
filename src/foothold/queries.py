@@ -113,6 +113,21 @@ _QUERIES = [
         "coalesce(r.detail, r.via, '') AS why ORDER BY type, src, dst",
     ),
     NamedQuery(
+        "exposure",
+        "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+        "MATCH (f:Finding)-[:STARTS_AT]->(s:Identity) MATCH (f)-[:REACHES]->(t:Resource) "
+        "WITH s, count(DISTINCT t) AS jewels, count(f) AS paths, min(f.hop_count) AS shortest, "
+        "sum(CASE WHEN f.verdict = 'reachable' THEN 1 ELSE 0 END) AS reachable, collect(f) AS fs "
+        "RETURN s.name AS foothold, s.key AS key, jewels AS crown_jewels, paths, reachable, "
+        "shortest AS shortest_hops, "
+        f"COUNT {{ MATCH p = ACYCLIC (s)-[:{A}]->{{1,{MAX_HOPS}}}(:Resource {{crown_jewel: true}}) "
+        "WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') } AS routes, "
+        "size([f IN fs WHERE EXISTS { MATCH (:Fix {status: 'accepted'})-[:CLOSES]->(f) }]) "
+        "AS with_tested_fix, "
+        "size([f IN fs WHERE EXISTS { MATCH (:Exception)-[:ACCEPTS]->(f) }]) AS accepted_risk "
+        "ORDER BY crown_jewels DESC, reachable DESC, routes DESC, shortest_hops, foothold",
+    ),
+    NamedQuery(
         "search-evidence",
         "Which paths rest on evidence that mentions this text?",
         "MATCH (e:Evidence) WHERE toLower(e.excerpt) CONTAINS toLower($text) "

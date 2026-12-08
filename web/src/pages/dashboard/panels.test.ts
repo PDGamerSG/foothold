@@ -23,7 +23,7 @@ describe("fallbacks from the committed scan", () => {
   });
   it("every panel's named query is in the catalog", () => {
     for (const n of ["choke-points", "choke-edges", "fix-coverage", "fixes-that-break", "blast-radius", "who-can-reach",
-      "technique-exposure", "evidence-hotspots", "undecided-hops"]) {
+      "technique-exposure", "evidence-hotspots", "undecided-hops", "exposure"]) {
       expect(named(data, n), n).not.toBeNull();
     }
   });
