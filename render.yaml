@@ -1,5 +1,6 @@
 # Render Blueprint for the public demo: a static site with the viewer page for the
-# committed Acme scan (stores/acme.rl). It holds only the fictional Acme fixture.
+# committed Acme scan (stores/acme.rl), and a read-only query endpoint for the same
+# store. Both hold only the fictional Acme fixture.
 # With the NEO4J_* variables set (read-only credentials are enough), the build also
 # writes fleet.html from the summaries .github/workflows/fleet.yml publishes.
 services:
@@ -25,10 +26,30 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://foothold-query.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
       - path: /*
         name: Referrer-Policy
         value: no-referrer
+
+  # relate serve on stores/acme.rl, read-only and without a credential, behind Caddy:
+  # the HTTP Query API that explore.html calls, and MCP at /mcp (deploy/query).
+  # Paid: the 0.5c-512mb plan (formerly Starter), about 7 US dollars a month.
+  - type: web
+    name: foothold-query
+    runtime: docker
+    plan: 0.5c-512mb
+    dockerfilePath: ./deploy/query/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: FOOTHOLD_ORIGINS
+        value: https://foothold-demo.onrender.com
+    buildFilter:
+      paths:
+        - deploy/query/**
+        - stores/acme.rl
+        - .dockerignore
+        - render.yaml

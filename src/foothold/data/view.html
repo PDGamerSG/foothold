@@ -681,6 +681,7 @@ function queriesCard() {
   const store = DATA.store || "<store>";
   const card = el("section", { class: "card" }, el("h2", {}, "Questions the graph answers"),
     el("p", { class: "muted", style: "margin:0 0 6px" }, "Each answer is one read-only Cypher query over this scan's Relate store, run when the page was built. Copy a query into any Relate client, or rerun it with the command under it."));
+  if (DATA.live) card.append(el("p", { style: "margin:0 0 6px" }, el("a", { href: DATA.live }, "Run these, or your own Cypher, against the hosted read-only store")));
   if (!QUERIES.length) card.append(el("p", { class: "empty" }, "No queries in this page."));
   for (const q of QUERIES) {
     const flags = Object.entries(q.params || {}).map(([k, v]) => " --param " + k + "=" + (/^[\w:./@-]+$/.test(v) ? v : JSON.stringify(v))).join("");

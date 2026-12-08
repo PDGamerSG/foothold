@@ -136,17 +136,22 @@ def _value(v: object) -> str | int | float:
     return "" if v is None else str(v)
 
 
+def sample_params(findings: list) -> dict[str, str]:
+    """Parameter values for the named queries, taken from the first finding."""
+    if not findings:
+        return {}
+    first = findings[0]
+    return {
+        "key": first.foothold["key"],
+        "foothold": first.foothold["key"],
+        "jewel": first.jewel["key"],
+        "text": "PassRole",
+    }
+
+
 def _queries(db: relate.Database, findings: list) -> list[dict]:
     """Each named query with its result on this store, at most 25 rows."""
-    sample: dict[str, str] = {}
-    if findings:
-        first = findings[0]
-        sample = {
-            "key": first.foothold["key"],
-            "foothold": first.foothold["key"],
-            "jewel": first.jewel["key"],
-            "text": "PassRole",
-        }
+    sample = sample_params(findings)
     out = []
     for q in queries.CATALOG.values():
         if q.name == "search-evidence" or any(p not in sample for p in q.params):
@@ -309,10 +314,14 @@ def collect(db: relate.Database, history_db: relate.Database | None = None) -> d
 
 
 def render(
-    db: relate.Database, store: str = "<store>", history_db: relate.Database | None = None
+    db: relate.Database,
+    store: str = "<store>",
+    history_db: relate.Database | None = None,
+    live: str | None = None,
 ) -> str:
+    """The viewer page. `live` links the Queries tab to a page that runs them live."""
     payload = collect(db, history_db) if history_db is not None else collect(db)
-    data = {**payload, "store": store}
+    data = {**payload, "store": store, "live": live}
     blob = json.dumps(data, sort_keys=True).replace("</", "<\\/")
     template = resources.files("foothold.data").joinpath("view.html").read_text()
     title = f"Foothold: {data['scan'].get('input', 'scan')}"

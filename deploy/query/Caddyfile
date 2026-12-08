@@ -1,0 +1,27 @@
+# The one public port. Render terminates TLS in front of it.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:10000} {
+	request_body {
+		max_size 64KB
+	}
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+	}
+
+	# MCP over streamable HTTP; relate reads one JSON-RPC message per POST.
+	handle /mcp {
+		reverse_proxy 127.0.0.1:7475
+	}
+
+	# The HTTP Query API: GET / (discovery) and POST /db/neo4j/query/v2.
+	handle {
+		reverse_proxy 127.0.0.1:7474
+	}
+}

@@ -898,13 +898,32 @@ def cmd_view(args: argparse.Namespace) -> int:
             from foothold.store import open_store
 
             with open_store(args.history, readonly=True) as hdb:
-                html = render(db, args.store, history_db=hdb)
+                html = render(db, args.store, history_db=hdb, live=args.live)
         else:
-            html = render(db, args.store)
+            html = render(db, args.store, live=args.live)
     out = Path(args.out or Path(args.store).with_suffix(".html").name)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html)
     console.print(f"Wrote {out} ({len(html) // 1024} KB); open it in any browser.")
+    return 0
+
+
+def cmd_explore(args: argparse.Namespace) -> int:
+    from foothold.explore import render
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    try:
+        with ctx as db:
+            html = render(db, args.endpoint, viewer=args.viewer)
+    except ValueError as exc:
+        console.print(f"[red]--endpoint: {escape(str(exc))}[/red]")
+        return 2
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(html)
+    console.print(f"Wrote {out}; its queries go to {escape(args.endpoint)}.")
     return 0
 
 
@@ -1232,7 +1251,19 @@ def build_parser() -> argparse.ArgumentParser:
     view.add_argument("store", help="Relate store written by `foothold scan`")
     view.add_argument("-o", "--out", help="HTML file to write (default: <store name>.html)")
     view.add_argument("--history", help="history store: first-seen revisions and a trend line")
+    view.add_argument("--live", help="link the Queries tab to this page (see `foothold explore`)")
     view.set_defaults(func=cmd_view)
+
+    explore = sub.add_parser(
+        "explore", help="write a page that runs Cypher against a hosted read-only endpoint"
+    )
+    explore.add_argument("store", help="store the page takes its named queries' parameters from")
+    explore.add_argument(
+        "--endpoint", required=True, help="base URL of `relate serve --http` (deploy/query)"
+    )
+    explore.add_argument("--viewer", help="link back to the viewer page at this address")
+    explore.add_argument("-o", "--out", default="explore.html", help="HTML file to write")
+    explore.set_defaults(func=cmd_explore)
 
     fleet = sub.add_parser("fleet", help="share aggregate scan summaries with Neo4j")
     fleet_sub = fleet.add_subparsers(dest="fleet_command", required=True)
