@@ -61,7 +61,7 @@ function RouteSheet({ finding: f, peek }: { finding: Finding; peek: boolean }) {
   );
 }
 
-/** Below 768 px: a bottom sheet with one pitch at a time, or the route list (from the menu, or with no route). */
+/** Below 1024 px: a bottom sheet with one pitch at a time, or the route list (from the menu, or with no route). */
 export function MobileSheet({ finding, list, onList, viewToggle }: {
   finding: Finding | null; list: boolean; onList: (open: boolean) => void; viewToggle?: ReactNode;
 }) {

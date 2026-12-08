@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/command";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSite } from "@/lib/DataProvider";
-import { cutOf, findingById, routeKeys } from "@/lib/data";
+import { chokeRanks, cutOf, findingById, findingsThrough, routeKeys } from "@/lib/data";
 import { useExplore } from "@/lib/explore-store";
 import { useReducedMotion } from "@/lib/motion";
 import type { Finding, SiteData } from "@/lib/types";
@@ -141,12 +141,15 @@ function SearchDialog({ open, onOpenChange, can3d }: { open: boolean; onOpenChan
             ))}
           </CommandGroup>
           <CommandGroup heading="Holds">
-            {data.graph.nodes.map((n) => (
-              <CommandItem key={n.key} value={`${n.name} ${n.key}`} onSelect={() => go({ node: n.key })}>
-                <span className="truncate">{n.name}</span>
-                <CommandShortcut className="tracking-normal whitespace-nowrap">{n.routes} routes</CommandShortcut>
-              </CommandItem>
-            ))}
+            {data.graph.nodes.map((n) => {
+              const count = findingsThrough(data.findings, n.key).length;
+              return (
+                <CommandItem key={n.key} value={`${n.name} ${n.key}`} onSelect={() => go({ node: n.key })}>
+                  <span className="truncate">{n.name}</span>
+                  <CommandShortcut className="tracking-normal whitespace-nowrap">{count} {count === 1 ? "route" : "routes"}</CommandShortcut>
+                </CommandItem>
+              );
+            })}
           </CommandGroup>
           <CommandGroup heading="Techniques">
             {techniques.map((t) => (
@@ -175,19 +178,17 @@ function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, r
   const c = useMemo(() => (finding ? cutOf(finding) : null), [finding]);
   const cut = useMemo(() => (cutShown && c ? { edge: c.edge, progress: cutProgress } : null), [cutShown, c, cutProgress]);
   const tags = useMemo(() => (massif ? ledgeTags(data, massif, layout) : []), [data, massif, layout]);
-  // GraphNode.routes counts distinct foothold-to-jewel paths (a finding plus its alternatives).
-  const paths = useMemo(() => data.findings.reduce((n, f) => n + 1 + f.alternatives, 0), [data.findings]);
-  const choke = useMemo(() => {
-    const q = data.queries.find((x) => x.name === "choke-points");
-    const col = q?.columns.indexOf("key") ?? -1;
-    return new Map(q && col >= 0 ? q.rows.map((r, i) => [String(r[col]), i + 1] as const) : []);
-  }, [data.queries]);
+  // Same count as the node filter (findingsThrough), so the card and the list always agree.
+  const choke = useMemo(() => chokeRanks(data.findings), [data.findings]);
   const info: HoldInfo | null = useMemo(() => {
     const node = hovered ? data.graph.nodes.find((n) => n.key === hovered) : undefined;
     const placed = hovered ? layout.nodes.get(hovered) : undefined;
     if (!node || !placed) return null;
-    return { node, ledge: placed.ledge, total: paths, choke: choke.get(node.key) ?? null, onRoute: route?.includes(node.key) ?? false };
-  }, [hovered, data, layout, choke, route, paths]);
+    return {
+      node, ledge: placed.ledge, count: findingsThrough(data.findings, node.key).length, total: data.stats.routes,
+      choke: choke.get(node.key) ?? null, onRoute: route?.includes(node.key) ?? false,
+    };
+  }, [hovered, data, layout, choke, route]);
 
   const hop = finding?.hops[pitch];
   const org = orgName(data);
@@ -201,7 +202,7 @@ function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, r
   }, [cut, c, finding]);
 
   return (
-    <div className={cn("absolute inset-x-0 top-0 bottom-[340px] md:bottom-0", hovered && "cursor-pointer")}>
+    <div className={cn("absolute inset-x-0 top-0 bottom-[340px] lg:bottom-0", hovered && "cursor-pointer")}>
       <SceneCanvas
         layout={layout}
         graph={data.graph}
@@ -224,7 +225,7 @@ function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, r
         <CutDriver enabled={cut !== null} reduced={reduced} progress={cutProgress} />
         <Deferred>
           <CutMarker layout={layout} cut={marker} progress={cutProgress} />
-          <HoldCard layout={layout} info={info} />
+          <HoldCard layout={layout} info={info} inset={desktop ? [LEFT_PX, RIGHT_PX] : [0, 0]} />
           <LedgeTags tags={tags} />
         </Deferred>
       </SceneCanvas>
@@ -237,7 +238,8 @@ export default function Page() {
   const layout = useMemo(() => (massif ? computeLayout(data.graph, massif) : null), [data, massif]);
   const webgl = useMemo(() => hasWebGL2(), []);
   const can3d = webgl && layout !== null;
-  const desktop = useMediaQuery("(min-width: 768px)");
+  // Two glass panels need about 1024 px; below that the explorer uses the sheet layout.
+  const desktop = useMediaQuery("(min-width: 1024px)");
   const reduced = useReducedMotion();
   const [searchOpen, setSearchOpen] = useState(false);
   const [list, setList] = useState(false);
@@ -295,15 +297,15 @@ export default function Page() {
       )}
 
       {shown === "flat" && (
-        <div className="absolute inset-x-0 top-14 bottom-[350px] overflow-auto md:top-[72px] md:right-[384px] md:bottom-28 md:left-[368px] md:overflow-hidden">
+        <div className="absolute inset-x-0 top-14 bottom-[350px] overflow-auto lg:top-[72px] lg:right-[384px] lg:bottom-28 lg:left-[368px] lg:overflow-hidden">
           {!can3d && (
             <p role="status" className="label px-4 pt-2 text-center text-ink-3">
               {webgl ? "The 3D model did not load; showing the flat view." : "3D needs WebGL 2; showing the flat view."}
             </p>
           )}
-          <div className="h-full min-w-[900px] md:min-w-0">
+          <div className="h-full min-w-[900px] lg:min-w-0">
             <FlatView
-              graph={data.graph} layout={layout} route={route} routeEdges={routeEdges} pitch={pitch}
+              graph={data.graph} findings={data.findings} layout={layout} route={route} routeEdges={routeEdges} pitch={pitch}
               cutEdge={cutShown ? c!.edge : null} onSelectNode={onSelectNode} label={flatLabel}
             />
           </div>
@@ -311,7 +313,7 @@ export default function Page() {
       )}
 
       {shown === "table" && (
-        <div className="absolute inset-x-0 top-14 bottom-[350px] md:inset-x-4 md:top-[72px] md:bottom-4 md:overflow-hidden md:rounded-lg md:border md:border-line-strong/80 md:bg-panel/80 md:backdrop-blur-xl">
+        <div className="absolute inset-x-0 top-14 bottom-[350px] lg:inset-x-4 lg:top-[72px] lg:bottom-4 lg:overflow-hidden lg:rounded-lg lg:border lg:border-line-strong/80 lg:bg-panel/80 lg:backdrop-blur-xl">
           <TableView openIn={can3d ? "3d" : "flat"} />
         </div>
       )}
@@ -332,13 +334,13 @@ export default function Page() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-keyshortcuts="Meta+K Control+K"
-                className="hidden h-8 w-72 items-center gap-2 rounded-md border border-line-strong bg-raised/60 px-2.5 text-body-s text-ink-3 transition-colors hover:text-snow lg:flex"
+                className="hidden h-8 w-72 items-center gap-2 rounded-md border border-line-strong bg-raised/60 px-2.5 text-body-s text-ink-3 transition-colors hover:text-snow xl:flex"
               >
                 <SearchIcon className="size-3.5" />
                 Search holds, routes, techniques
                 <kbd className="ml-auto font-mono text-code text-ink-4">⌘K</kbd>
               </button>
-              <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "lg:hidden")}>
+              <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "xl:hidden")}>
                 <SearchIcon />
               </button>
               <Link href="/plan" className={buttonVariants({ variant: "ghost", size: "sm" })}>Plan</Link>

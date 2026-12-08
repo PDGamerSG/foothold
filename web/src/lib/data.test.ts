@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/acme.json";
 import type { SiteData } from "./types";
-import { bestFix, closesCount, cutOf, findingById, groupByJewel, routeKeys } from "./data";
+import { bestFix, chokeRanks, closesCount, cutOf, findingById, findingsThrough, groupByJewel, routeKeys } from "./data";
 
 const data = raw as unknown as SiteData;
 
@@ -41,5 +41,25 @@ describe("data selectors", () => {
     expect(c.index).toBe(2);
     // An accepted risk has no fix to cut.
     expect(cutOf(findingById(data, "F-1df10a")!)).toBeNull();
+  });
+
+  it("counts the routes through a hold from each route's own holds", () => {
+    const through = findingsThrough(data.findings, "arn:aws:iam::111122223333:role/gha-preview");
+    expect(through.map((f) => f.id).sort()).toEqual(["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]);
+    expect(findingsThrough(data.findings, "github:anyone")).toHaveLength(3);
+    expect(findingsThrough(data.findings, "lambda-admin-exec-not-a-hold")).toEqual([]);
+  });
+
+  it("ranks choke points by that count, interior holds only", () => {
+    const ranks = chokeRanks(data.findings);
+    expect(ranks.get("arn:aws:iam::111122223333:role/prod-api-exec")).toBe(1); // 8 routes
+    expect(ranks.get("arn:aws:iam::111122223333:role/gha-preview")).toBe(2); // 4, tied with build
+    expect(ranks.get("acme/web:.github/workflows/preview.yml#build")).toBe(2);
+    expect(ranks.get("arn:aws:iam::111122223333:user/lena")).toBe(4); // 2, after 8, 4, 4
+    // Footholds and crown jewels start and end routes; they are not choke points.
+    expect(ranks.has("github:anyone")).toBe(false);
+    expect(ranks.has("arn:aws:s3:::acme-prod-customer-data")).toBe(false);
+    // A hold no route passes through has no rank.
+    expect(ranks.has("arn:aws:iam::111122223333:role/lambda-admin-exec")).toBe(false);
   });
 });

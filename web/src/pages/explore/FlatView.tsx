@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { GraphNode, SiteData } from "@/lib/types";
+import { findingsThrough } from "@/lib/data";
+import type { Finding, GraphNode, SiteData } from "@/lib/types";
 import { rowOf, type Layout } from "@/scene/layout";
 
 type Pt = { x: number; y: number };
@@ -37,8 +38,8 @@ function Glyph({ n, color }: { n: GraphNode; color: string }) {
   }
 }
 
-export function FlatView({ graph, layout, route, routeEdges, pitch, cutEdge, onSelectNode, label }: {
-  graph: SiteData["graph"]; layout: Layout | null; route: string[] | null; routeEdges: string[] | null;
+export function FlatView({ graph, findings, layout, route, routeEdges, pitch, cutEdge, onSelectNode, label }: {
+  graph: SiteData["graph"]; findings: Finding[]; layout: Layout | null; route: string[] | null; routeEdges: string[] | null;
   pitch: number; cutEdge: string | null; onSelectNode: (key: string) => void; label: string;
 }) {
   // The drawing scales to fit; text and glyphs keep their on-screen size (11 px names) whatever the scale.
@@ -72,6 +73,7 @@ export function FlatView({ graph, layout, route, routeEdges, pitch, cutEdge, onS
     return { pos, columns: [...cols.entries()].sort((a, b) => a[0] - b[0]) };
   }, [graph.nodes, layout]);
 
+  const through = useMemo(() => new Map(graph.nodes.map((n) => [n.key, findingsThrough(findings, n.key).length] as const)), [graph.nodes, findings]);
   const onRoute = new Set(route ?? []);
   const edgeIndex = new Map((routeEdges ?? []).map((id, i) => [id, i] as const));
   const cutIndex = cutEdge ? edgeIndex.get(cutEdge) ?? -1 : -1;
@@ -123,7 +125,7 @@ export function FlatView({ graph, layout, route, routeEdges, pitch, cutEdge, onS
             transform={`translate(${p.x} ${p.y})`}
             role="button"
             tabIndex={0}
-            aria-label={`${n.name}: ${n.routes} ${n.routes === 1 ? "route passes" : "routes pass"} here. Show the routes through it.`}
+            aria-label={`${n.name}: ${through.get(n.key)} of ${findings.length} routes pass here. Show the routes through it.`}
             onClick={select}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); } }}
             className="cursor-pointer rounded-sm"

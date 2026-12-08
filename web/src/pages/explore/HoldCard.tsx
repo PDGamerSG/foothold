@@ -1,5 +1,7 @@
 import { Html } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import { useRef } from "react";
+import * as THREE from "three";
 import type { GraphNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import type { Layout } from "@/scene/layout";
@@ -16,25 +18,37 @@ export function kindOf(n: GraphNode): string {
   }
 }
 
-export interface HoldInfo { node: GraphNode; ledge: number; total: number; choke: number | null; onRoute: boolean }
+/** `count` routes of `total` pass through the hold (findingsThrough); `choke` is its rank by that count, if any. */
+export interface HoldInfo { node: GraphNode; ledge: number; count: number; total: number; choke: number | null; onRoute: boolean }
+
+const CARD = 300; // px: room the card needs beside a hold (it is at most 320 wide, usually less)
 
 /**
  * The hover card beside a hold: a DOM overlay positioned from the hold's projected position.
+ * `inset` is the room the side panels take, in px, so the card opens where it stays in sight.
  * It stays mounted and only hides, because drei's Html unmounts its own React root synchronously,
  * which React reports as an error when that happens inside a render.
  */
-export function HoldCard({ layout, info }: { layout: Layout; info: HoldInfo | null }) {
+export function HoldCard({ layout, info, inset = [0, 0] }: { layout: Layout; info: HoldInfo | null; inset?: [number, number] }) {
   const last = useRef<HoldInfo | null>(null);
   if (info) last.current = info;
   const shown = last.current;
   const position = (shown && layout.nodes.get(shown.node.key)?.position) || [0, 0, 0];
+  // Beside the hold where there is room between the panels, else above it.
+  const camera = useThree((s) => s.camera);
+  const width = useThree((s) => s.size.width);
+  const x = ((new THREE.Vector3(...position).project(camera).x + 1) / 2) * width;
+  const side = width - inset[1] - x - 16 >= CARD ? "right" : x - inset[0] - 16 >= CARD ? "left" : "above";
   return (
     <Html position={position} zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
       {shown && (
         <div
           aria-hidden={!info}
           className={cn(
-            "w-max max-w-80 -translate-y-1/2 translate-x-4 rounded-md border bg-panel/90 px-3 py-2.5 shadow-lg backdrop-blur-md transition-opacity duration-150",
+            "w-max max-w-80 rounded-md border bg-panel/90 px-3 py-2.5 shadow-lg backdrop-blur-md transition-opacity duration-150",
+            side === "right" && "translate-x-4 -translate-y-1/2",
+            side === "left" && "-translate-x-[calc(100%+1rem)] -translate-y-1/2",
+            side === "above" && "-translate-x-1/2 -translate-y-[calc(100%+1rem)]",
             shown.onRoute ? "border-rope" : "border-line-strong",
             info ? "opacity-100" : "opacity-0",
           )}
@@ -42,8 +56,8 @@ export function HoldCard({ layout, info }: { layout: Layout; info: HoldInfo | nu
           <p className="label text-ink-3">{kindOf(shown.node)} · L{shown.ledge} {shown.node.layer}</p>
           <p className="mt-0.5 text-heading-s text-snow">{shown.node.name}</p>
           <p className="mt-1 text-body-s text-ink-2">
-            {shown.node.routes} of {shown.total} {shown.node.routes === 1 ? "route passes" : "routes pass"} here
-            {shown.choke ? ` · choke point #${shown.choke}` : ""}
+            {shown.count} of {shown.total} {shown.total === 1 ? "route passes" : "routes pass"} here
+            {shown.count > 0 && shown.choke ? ` · choke point #${shown.choke}` : ""}
           </p>
         </div>
       )}

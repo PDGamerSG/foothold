@@ -4,7 +4,7 @@ import { RouteRow } from "@/components/RouteRow";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSite } from "@/lib/DataProvider";
-import { groupByJewel, routeKeys } from "@/lib/data";
+import { findingsThrough, groupByJewel } from "@/lib/data";
 import { useExplore } from "@/lib/explore-store";
 import { cn } from "@/lib/utils";
 
@@ -23,10 +23,8 @@ export function RouteList({ onPicked, className }: { onPicked?: () => void; clas
   const nodeName = node ? data.graph.nodes.find((n) => n.key === node)?.name ?? node : null;
 
   const groups = useMemo(() => {
-    const shown = data.findings.filter(
-      (f) => (filter === "all" || f.verdict === filter) && (!node || routeKeys(f).includes(node)),
-    );
-    return groupByJewel(shown);
+    const through = node ? findingsThrough(data.findings, node) : data.findings;
+    return groupByJewel(through.filter((f) => filter === "all" || f.verdict === filter));
   }, [data.findings, filter, node]);
 
   const counts: Record<Filter, number> = { all: data.stats.routes, reachable: data.stats.reachable, unknown: data.stats.unknown };

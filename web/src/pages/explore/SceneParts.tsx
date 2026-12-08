@@ -86,13 +86,13 @@ export function CutMarker({ layout, cut, progress }: {
 
 export interface LedgeTag { level: string; layer: string; count: number; position: Vec3 }
 
-/** "— L3 CLOUD 9" beside the left rim of each ledge. Hidden (not unmounted) on small screens. */
+/** "— L3 CLOUD 9" beside the left rim of each ledge. Hidden (not unmounted) below the two-panel layout. */
 export function LedgeTags({ tags }: { tags: LedgeTag[] }) {
   return (
     <>
       {tags.map((t) => (
         <Html key={t.level} position={t.position} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
-          <div className="hidden -translate-x-full -translate-y-1/2 pr-2 whitespace-nowrap md:block">
+          <div className="hidden -translate-x-full -translate-y-1/2 pr-2 whitespace-nowrap lg:block">
             <LayerTag level={t.level} layer={t.layer} count={t.count} />
           </div>
         </Html>

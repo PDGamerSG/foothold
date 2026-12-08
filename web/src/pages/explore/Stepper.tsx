@@ -28,7 +28,7 @@ export function Stepper({ finding, canCut, flat }: { finding: Finding | null; ca
           </button>
         </nav>
       )}
-      <p className={cn("label hidden text-ink-4 md:block", !finding && "opacity-80")}>
+      <p className={cn("label hidden text-ink-4 xl:block", !finding && "opacity-80")}>
         {flat ? "Click a hold to filter routes" : "Drag to orbit · scroll to zoom"} ·{" "}
         {finding ? <>← → step pitches{canCut && " · F show the cut"}</> : "pick a route on the left"}
       </p>

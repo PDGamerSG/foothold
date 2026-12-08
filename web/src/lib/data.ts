@@ -40,3 +40,20 @@ export function cutOf(f: Finding): { fix: Fix; index: number; edge: string } | n
   const index = f.hops.findIndex((h) => ids.includes(h.id));
   return index < 0 ? null : { fix, index, edge: f.hops[index].id };
 }
+
+/** The routes (findings) that pass through a hold: its key is on the route, foothold to crown jewel.
+ *  The node filter, the hold card and every "routes pass here" count use this, so they cannot disagree. */
+export const findingsThrough = (findings: Finding[], key: string): Finding[] =>
+  findings.filter((f) => routeKeys(f).includes(key));
+
+/** Choke-point rank per hold, by how many routes pass through it (1 = most; ties share a rank).
+ *  Only a route's interior holds count, as in the choke-points query: footholds start routes and
+ *  crown jewels end them. Holds that no route passes through get no rank. */
+export function chokeRanks(findings: Finding[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const f of findings) {
+    for (const k of new Set(routeKeys(f).slice(1, -1))) counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const values = [...counts.values()];
+  return new Map([...counts].map(([k, n]) => [k, 1 + values.filter((v) => v > n).length] as const));
+}
