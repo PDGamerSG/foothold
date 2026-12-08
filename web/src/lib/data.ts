@@ -30,3 +30,13 @@ export const bestFix = (f: Finding): Fix | undefined => f.fixes.find((x) => x.be
 export const closesCount = (fix: Fix): number => 1 + (fix.also_closed?.length ?? 0);
 export const routeKeys = (f: Finding): string[] => [f.hops[0].src.key, ...f.hops.map((h) => h.dst.key)];
 export const findingById = (data: SiteData, id: string) => data.findings.find((f) => f.id === id);
+
+/** The pitch the best tested fix cuts: its index in f.hops and the hop id. A combined fix names
+ *  several hops (comma-separated); the cut falls on the first of them on this route. */
+export function cutOf(f: Finding): { fix: Fix; index: number; edge: string } | null {
+  const fix = bestFix(f);
+  if (!fix?.hop) return null;
+  const ids = fix.hop.split(",");
+  const index = f.hops.findIndex((h) => ids.includes(h.id));
+  return index < 0 ? null : { fix, index, edge: f.hops[index].id };
+}

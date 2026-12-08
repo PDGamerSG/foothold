@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/acme.json";
 import type { SiteData } from "./types";
-import { bestFix, closesCount, findingById, groupByJewel, routeKeys } from "./data";
+import { bestFix, closesCount, cutOf, findingById, groupByJewel, routeKeys } from "./data";
 
 const data = raw as unknown as SiteData;
 
@@ -28,5 +28,18 @@ describe("data selectors", () => {
     expect(keys[0]).toBe("github:anyone");
     expect(keys.at(-1)).toBe("arn:aws:s3:::acme-prod-customer-data");
     expect(keys).toHaveLength(f.hops.length + 1);
+  });
+
+  it("finds the pitch the best tested fix cuts", () => {
+    const cut = cutOf(findingById(data, "F-5b7793")!)!;
+    expect(cut.index).toBe(2);
+    expect(cut.edge).toBe("can_escalate_to:4c8d30ee3f2983e5");
+    // A combined fix names two hops; the cut falls on the one on this route.
+    const combined = findingById(data, "F-1a552d")!;
+    const c = cutOf(combined)!;
+    expect(c.edge).toBe("can_escalate_to:2638a8d9e972dcec");
+    expect(c.index).toBe(2);
+    // An accepted risk has no fix to cut.
+    expect(cutOf(findingById(data, "F-1df10a")!)).toBeNull();
   });
 });
