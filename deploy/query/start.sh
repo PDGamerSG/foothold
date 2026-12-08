@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
-# Serve the committed Acme store read-only, behind Caddy on $PORT.
+# Serve the committed Acme store read-only, behind Caddy on $PORT: Relate's HTTP Query
+# API and MCP, and Foothold's own JSON API and MCP tools (foothold api).
 #
 # No credential: the store holds only the fictional Acme fixture and every write fails.
 # Each statement gets at most 10 seconds, 12 hops (the length Foothold's own queries
 # use) and 64 MiB per value, so one request cannot hold the 512 MB instance.
 # LOAD CSV stays off (relate reads no file without RELATE_LOAD_CSV_DIR).
-# FOOTHOLD_ORIGINS lists the browser origins the HTTP Query API answers.
+# foothold api checks edits and patches against a read-only copy of the fixture, one at
+# a time, and never writes to it.
+# FOOTHOLD_ORIGINS lists the browser origins both APIs answer; FOOTHOLD_HOSTS the public
+# Host names foothold api answers (Caddy passes the client's Host header on).
 set -euo pipefail
 
 store="${FOOTHOLD_STORE:-/srv/foothold/acme.rl}"
+history="${FOOTHOLD_HISTORY:-/srv/foothold/acme-history.rl}"
+input="${FOOTHOLD_INPUT:-/srv/foothold/input}"
 origins=()
 for o in ${FOOTHOLD_ORIGINS:-https://foothold-demo.onrender.com}; do
   origins+=(--origin "$o")
+done
+hosts=()
+for h in ${FOOTHOLD_HOSTS:-foothold-query.onrender.com}; do
+  hosts+=(--allow-host "$h")
 done
 
 export DO_NOT_TRACK=1
@@ -23,8 +33,10 @@ relate serve --database "$store" --read-only \
   --query-timeout-secs 10 --query-timeout-max-secs 10 \
   --max-traversal-depth 12 --expression-memory-limit 64mb \
   --concurrent-logical-workspace-limit 256mb --max-connections 64 &
+foothold api "$store" --history "$history" --input "$input" \
+  --host 127.0.0.1 --port 7476 "${origins[@]}" "${hosts[@]}" &
 caddy run --config /etc/foothold/Caddyfile --adapter caddyfile &
 
-# Stop the container when either process stops, so Render restarts it.
+# Stop the container when any process stops, so Render restarts it.
 wait -n
 exit 1

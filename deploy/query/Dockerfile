@@ -1,10 +1,13 @@
 # The hosted read-only query endpoint for the fictional Acme store (stores/acme.rl).
 #
-# relate serve answers the HTTP Query API and MCP on loopback ports; Caddy is the one
-# public port and sends /mcp to MCP and everything else to the HTTP Query API.
+# relate serve answers the HTTP Query API and MCP on loopback ports, and foothold api
+# answers Foothold's JSON API and its own MCP tools on a third; Caddy is the one public
+# port and sends /api/ and /foothold/ to foothold api, /mcp to Relate's MCP and
+# everything else to the HTTP Query API.
 # Build from the repository root: docker build -f deploy/query/Dockerfile .
 
 FROM caddy:2.11.9 AS caddy
+FROM ghcr.io/astral-sh/uv:0.12.13 AS uv
 
 # relate 1.5.0 for Linux needs glibc 2.39 or newer; trixie has 2.41.
 FROM debian:trixie-slim
@@ -14,8 +17,9 @@ ARG RELATE_VERSION=1.5.0
 ARG RELATE_SIGNER=relate-release
 ARG TARGETARCH
 
+# python3 (3.13 on trixie) runs foothold api; git applies patches for /api/v1/check-patch.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl openssh-client \
+ && apt-get install -y --no-install-recommends ca-certificates curl openssh-client python3 git \
  && rm -rf /var/lib/apt/lists/*
 
 # The pinned install from relatedb.ai/docs/guides/agents/use-in-ci: the signature on
@@ -36,18 +40,34 @@ RUN set -eu; \
     cd / && rm -rf /tmp/relate
 
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
+
+# Foothold itself, from uv.lock, with the api extra (Starlette, uvicorn, MCP).
+COPY --from=uv /uv /usr/local/bin/uv
+WORKDIR /opt/foothold
+COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
+COPY src ./src
+RUN UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy \
+    uv sync --frozen --no-dev --extra api --no-editable --python /usr/bin/python3 \
+ && rm -rf /root/.cache /usr/local/bin/uv
+WORKDIR /
+
 COPY deploy/query/Caddyfile /etc/foothold/Caddyfile
 COPY deploy/query/start.sh /usr/local/bin/foothold-query
-COPY stores/acme.rl /srv/foothold/acme.rl
+COPY stores/acme.rl stores/acme-history.rl /srv/foothold/
+COPY fixtures/acme /srv/foothold/input
 
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin foothold \
- && chmod 0444 /srv/foothold/acme.rl
+ && chmod 0444 /srv/foothold/acme.rl /srv/foothold/acme-history.rl \
+ && chmod -R a-w /srv/foothold/input
 USER foothold
 
 ENV DO_NOT_TRACK=1 \
     XDG_CONFIG_HOME=/tmp/caddy \
     XDG_DATA_HOME=/tmp/caddy \
+    PATH=/opt/foothold/.venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
     PORT=10000 \
-    FOOTHOLD_ORIGINS=https://foothold-demo.onrender.com
+    FOOTHOLD_ORIGINS=https://foothold-demo.onrender.com \
+    FOOTHOLD_HOSTS=foothold-query.onrender.com
 EXPOSE 10000
 CMD ["/usr/local/bin/foothold-query"]

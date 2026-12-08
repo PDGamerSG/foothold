@@ -66,7 +66,8 @@ services:
         value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
   # relate serve on stores/acme.rl, read-only and without a credential, behind Caddy:
-  # the HTTP Query API that query.html calls, and MCP at /mcp (deploy/query).
+  # the HTTP Query API that query.html calls and MCP at /mcp; and foothold api on the
+  # same store: the JSON API at /api/v1 and Foothold's MCP tools at /foothold/mcp.
   # Paid: the 0.5c-512mb plan (formerly Starter), about 7 US dollars a month.
   - type: web
     name: foothold-query
@@ -78,9 +79,17 @@ services:
     envVars:
       - key: FOOTHOLD_ORIGINS
         value: https://foothold-demo.onrender.com https://foothold.pallabdas.me
+      # Host names foothold api (/api/v1, /foothold/mcp) answers.
+      - key: FOOTHOLD_HOSTS
+        value: foothold-query.onrender.com
     buildFilter:
       paths:
         - deploy/query/**
         - stores/acme.rl
+        - stores/acme-history.rl
+        - fixtures/acme/**
+        - src/**
+        - pyproject.toml
+        - uv.lock
         - .dockerignore
         - render.yaml
