@@ -58,7 +58,7 @@ Built for the Relate by Neo4j Hackathon 2026. Live demo: [foothold.pallabdas.me]
 
 ## For judges
 
-**No install:** [how it works in five steps](https://foothold.pallabdas.me/how-it-works) · [live dashboard](https://foothold.pallabdas.me/dashboard) (every panel is a Cypher query on the hosted Relate store) · [try a pull request](https://foothold.pallabdas.me/try) (run the check on an example change or your own edit) · [3D explorer](https://foothold.pallabdas.me/explore) · [Cypher console](https://foothold.pallabdas.me/query.html) · MCP endpoint `https://foothold-query.onrender.com/mcp`.
+**No install:** [how it works in five steps](https://foothold.pallabdas.me/how-it-works) · [live dashboard](https://foothold.pallabdas.me/dashboard) (every panel is a Cypher query on the hosted Relate store) · [try a pull request](https://foothold.pallabdas.me/try) (run the check on an example change or your own edit) · [3D explorer](https://foothold.pallabdas.me/explore) · [Cypher console](https://foothold.pallabdas.me/console) · MCP endpoint `https://foothold-query.onrender.com/mcp`.
 
 **60 seconds on your machine** (needs [uv](https://docs.astral.sh/uv/); no account, token or API key; Relate pinned to 1.5.0):
 

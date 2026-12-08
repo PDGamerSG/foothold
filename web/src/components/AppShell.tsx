@@ -9,41 +9,37 @@ import {
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { runCypher } from "@/lib/live";
+import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { REPO } from "./NavBar";
 
 type Item = { href: string; label: string; icon: typeof GaugeIcon; external?: boolean };
 
-/** The app's pages, grouped by what a visitor is doing: understanding, watching it run, then fixing. */
+/** The app's pages in three groups. Everything opens inside the app, with this sidebar. */
 export const NAV: { label: string; items: Item[] }[] = [
   {
-    label: "Understand",
+    label: "Dashboard",
     items: [
-      { href: "/how-it-works", label: "How it works", icon: BookOpenIcon },
-      { href: "/", label: "The story", icon: MountainIcon },
-    ],
-  },
-  {
-    label: "See it run",
-    items: [
-      { href: "/dashboard", label: "Live dashboard", icon: GaugeIcon },
+      { href: "/", label: "Live dashboard", icon: GaugeIcon },
       { href: "/try", label: "Try a pull request", icon: GitPullRequestArrowIcon },
       { href: "/explore", label: "Explore routes", icon: NetworkIcon },
-      { href: "/queries", label: "Graph queries", icon: TerminalIcon },
-    ],
-  },
-  {
-    label: "Fix",
-    items: [
       { href: "/plan", label: "Fix plan", icon: WrenchIcon },
     ],
   },
   {
-    label: "More",
+    label: "Query",
     items: [
-      { href: "/query.html", label: "Cypher console", icon: FlaskConicalIcon, external: true },
-      { href: "/report.html", label: "Scan report", icon: FileTextIcon, external: true },
-      { href: "/fleet.html", label: "Fleet on Aura", icon: BoxesIcon, external: true },
+      { href: "/console", label: "Cypher console", icon: TerminalIcon },
+      { href: "/queries", label: "Named queries", icon: FlaskConicalIcon },
+    ],
+  },
+  {
+    label: "Learn",
+    items: [
+      { href: "/how-it-works", label: "How it works", icon: BookOpenIcon },
+      { href: "/story", label: "The story", icon: MountainIcon },
+      { href: "/report", label: "Scan report", icon: FileTextIcon },
+      { href: "/fleet", label: "Fleet on Aura", icon: BoxesIcon },
       { href: REPO, label: "GitHub", icon: ExternalLinkIcon, external: true },
     ],
   },
@@ -77,10 +73,14 @@ function StoreStatus() {
  * The app's frame: navigation in a collapsible sidebar on the left (a sheet on phones), the page on the right.
  * ⌘B or Ctrl+B collapses it to icons.
  */
-export function AppShell({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function AppShell({ title, children, actions, bare = false, defaultOpen = true }: {
+  title: string; children: ReactNode; actions?: ReactNode;
+  /** Full-height page that draws its own header (the explorer): no app header, no scrolling wrapper. */
+  bare?: boolean; defaultOpen?: boolean;
+}) {
   const [loc] = useLocation();
   return (
-    <SidebarProvider className="min-h-full">
+    <SidebarProvider className="min-h-full" defaultOpen={defaultOpen}>
       <Sidebar collapsible="icon" variant="sidebar">
         <SidebarHeader className="h-14 justify-center px-3">
           <div className="group-data-[collapsible=icon]:hidden"><Logo /></div>
@@ -92,7 +92,7 @@ export function AppShell({ title, children, actions }: { title: string; children
               <SidebarGroupContent>
                 <SidebarMenu>
                   {g.items.map((it) => {
-                    const active = !it.external && loc === it.href;
+                    const active = !it.external && (loc === it.href || (it.href !== "/" && loc.startsWith(`${it.href}/`)));
                     const Icon = it.icon;
                     return (
                       <SidebarMenuItem key={it.href}>
@@ -116,7 +116,8 @@ export function AppShell({ title, children, actions }: { title: string; children
         </SidebarFooter>
         <SidebarRail />
       </Sidebar>
-      <SidebarInset className="min-w-0 bg-canvas">
+      <SidebarInset className={cn("min-w-0 bg-canvas", bare && "h-svh overflow-hidden")}>
+        {bare ? children : (<>
         <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur md:px-6">
           <SidebarTrigger className="-ml-1" />
           <span aria-hidden className="h-4 w-px bg-line-strong" />
@@ -125,6 +126,7 @@ export function AppShell({ title, children, actions }: { title: string; children
         </header>
         {/* Block flow, so a page's mx-auto container takes the inset's width instead of its content's. */}
         <div className="w-full min-w-0">{children}</div>
+        </>)}
       </SidebarInset>
     </SidebarProvider>
   );
