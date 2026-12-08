@@ -14,6 +14,9 @@ const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
 const HowItWorks = lazy(() => import("@/pages/how/HowItWorksPage"));
 const Dashboard = lazy(() => import("@/pages/dashboard/DashboardPage"));
 const TryPage = lazy(() => import("@/pages/try/TryPage"));
+const ConsolePage = lazy(() => import("@/pages/ConsolePage"));
+const ReportPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
+const FleetPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
 
 export default function App() {
   return (
@@ -22,9 +25,13 @@ export default function App() {
       <AppErrorBoundary>
       <Suspense fallback={null}>
         <Switch>
-          <Route path="/" component={Landing} />
+          <Route path="/" component={Dashboard} />
+          <Route path="/story" component={Landing} />
           <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/console" component={ConsolePage} />
+          <Route path="/report" component={ReportPage} />
+          <Route path="/fleet" component={FleetPage} />
           <Route path="/try" component={TryPage} />
           <Route path="/explore" component={Explore} />
           <Route path="/plan" component={PlanPage} />

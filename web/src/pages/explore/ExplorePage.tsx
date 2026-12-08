@@ -1,7 +1,9 @@
 import { MenuIcon, SearchIcon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
+import { AppShell } from "@/components/AppShell";
 import { Logo } from "@/components/Logo";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut,
@@ -265,7 +267,8 @@ export default function Page() {
     : `Flat view of the ${org} graph, one column per ledge: ${data.stats.nodes} holds, ${data.stats.edges} relationships.`;
 
   return (
-    <main className="relative h-full overflow-hidden bg-canvas">
+    <AppShell title="Explore routes" bare defaultOpen={false}>
+    <div className="relative h-full overflow-hidden bg-canvas">
       <h1 className="sr-only">Explore the {org} attack routes</h1>
 
       {shown === "3d" && layout && (
@@ -299,6 +302,7 @@ export default function Page() {
       )}
 
       <header className="absolute inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-canvas px-4">
+        <SidebarTrigger className="-ml-1" aria-label="Show the app menu" />
         <Logo />
         {desktop ? (
           <>
@@ -357,6 +361,7 @@ export default function Page() {
       <p aria-live="polite" className="sr-only">
         {finding && hop ? `Pitch ${pitch + 1} of ${finding.hops.length}: ${hop.src.name} → ${hop.dst.name}` : ""}
       </p>
-    </main>
+    </div>
+    </AppShell>
   );
 }

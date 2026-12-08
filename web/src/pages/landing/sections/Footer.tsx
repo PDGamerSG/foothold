@@ -4,8 +4,8 @@ import { buttonVariants } from "@/components/ui/button";
 
 const LINKS = [
   [REPO, "GitHub"],
-  ["/report.html", "Scan report"],
-  ["/fleet.html", "Fleet"],
+  ["/report", "Scan report"],
+  ["/fleet", "Fleet"],
   [`${REPO}/blob/main/docs/design.md`, "Design"],
 ] as const;
 

@@ -193,7 +193,7 @@ export default function DashboardPage() {
               Type any read-only Cypher against the same store. Writes fail, and a statement gets at most 10 seconds and 12 hops.
             </p>
             <div className="flex flex-wrap gap-2">
-              <a href="/query.html" className={buttonVariants()}>Open the Cypher console</a>
+              <Link href="/console" className={buttonVariants()}>Open the Cypher console</Link>
               <Link href="/queries" className={buttonVariants({ variant: "outline" })}>Browse the named queries</Link>
             </div>
           </div>
