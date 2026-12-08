@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { toast } from "sonner";
-import { NavBar } from "@/components/NavBar";
+import { AppShell } from "@/components/AppShell";
 import { Kicker } from "@/components/Kicker";
 import { Stat } from "@/components/Stat";
 import { CodeBlock } from "@/components/CodeBlock";
@@ -21,7 +21,7 @@ export default function PlanPage() {
   const { data } = useSite();
   const plan = data.plan;
   if (!plan) {
-    return <main className="min-h-full bg-canvas"><NavBar /><p className="p-20 text-ink-3">This scan has no remediation plan.</p></main>;
+    return <AppShell title="Fix plan"><p className="p-20 text-ink-3">This scan has no remediation plan.</p></AppShell>;
   }
   const download = () => {
     saveText(plan.patch, "plan.patch", "text/x-diff");
@@ -29,8 +29,7 @@ export default function PlanPage() {
   };
   const accepted = data.findings.filter((f) => f.exception);
   return (
-    <main className="min-h-full bg-canvas">
-      <NavBar />
+    <AppShell title="Fix plan">
       <div className="mx-auto max-w-5xl space-y-14 px-6 py-16 md:px-10">
         <header className="space-y-8">
           <div className="space-y-3">
@@ -87,6 +86,6 @@ export default function PlanPage() {
         )}
       </div>
       <Footer />
-    </main>
+    </AppShell>
   );
 }

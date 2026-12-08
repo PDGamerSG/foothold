@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { useLocation, useSearch } from "wouter";
-import { NavBar } from "@/components/NavBar";
+import { AppShell } from "@/components/AppShell";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/pages/landing/sections/Footer";
@@ -20,8 +20,7 @@ export default function QueriesPage() {
   const copy = () => (navigator.clipboard?.writeText(cmd) ?? Promise.reject(new Error("No clipboard")))
     .then(() => toast.success("Command copied"), () => toast.error("Copy failed: select the command and copy it"));
   return (
-    <main className="min-h-full bg-canvas">
-      <NavBar />
+    <AppShell title="Graph queries">
       <div className="mx-auto max-w-6xl space-y-10 px-6 py-16 md:px-10">
         <header className="max-w-3xl space-y-4">
           <h1 className="font-display text-display-m text-snow md:text-display-l">Ask the graph.</h1>
@@ -94,6 +93,6 @@ export default function QueriesPage() {
         )}
       </div>
       <Footer />
-    </main>
+    </AppShell>
   );
 }

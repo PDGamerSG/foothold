@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { DataProvider } from "@/lib/DataProvider";
 import { loadMassif } from "@/scene/massif";
 import NotFound from "@/pages/NotFound";
@@ -15,6 +16,7 @@ const Dashboard = lazy(() => import("@/pages/dashboard/DashboardPage"));
 
 export default function App() {
   return (
+    <TooltipProvider delay={300}>
     <DataProvider loadMassif={loadMassif}>
       <AppErrorBoundary>
       <Suspense fallback={null}>
@@ -31,5 +33,6 @@ export default function App() {
       </AppErrorBoundary>
       <Toaster theme="dark" position="bottom-center" />
     </DataProvider>
+    </TooltipProvider>
   );
 }

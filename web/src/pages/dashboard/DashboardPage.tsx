@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Kicker } from "@/components/Kicker";
-import { NavBar } from "@/components/NavBar";
+import { AppShell } from "@/components/AppShell";
 import { Stat } from "@/components/Stat";
 import { buttonVariants } from "@/components/ui/button";
 import { useSite } from "@/lib/DataProvider";
@@ -63,8 +63,7 @@ export default function DashboardPage() {
 }`;
 
   return (
-    <main className="min-h-full bg-canvas">
-      <NavBar />
+    <AppShell title="Live dashboard">
       <div className="mx-auto max-w-7xl space-y-10 px-6 py-14 md:px-10">
         <header className="max-w-4xl space-y-4">
           <Kicker label="Live dashboard" />
@@ -189,6 +188,6 @@ export default function DashboardPage() {
         </section>
       </div>
       <Footer />
-    </main>
+    </AppShell>
   );
 }
