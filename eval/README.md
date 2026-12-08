@@ -141,6 +141,67 @@ line evidence on every hop and has an accepted tested fix for each. The mapping 
 each real step to a Foothold relationship, sources, and what Foothold would not have
 seen: [incidents/README.md](incidents/README.md).
 
+## Scale
+
+`scripts/bench_scale.py` writes a seeded, fictional account and times Foothold on it:
+two thirds roles and one third users, each with a small inline policy; one Lambda
+service role per 50 principals (every tenth may read the crown-jewel bucket); 1 in 50
+principals may create and invoke Lambda functions and pass roles (its statement's
+`Resource` includes `*`, as in many real accounts, so it can pass any Lambda service
+role); 1 in 100 may assume another role; 50 declared developers; 20 workflows that
+assume deploy roles through OIDC.
+
+```bash
+uv run python scripts/bench_scale.py --principals 1000 5000 10000
+```
+
+Apple M1 Max (10 cores, 64 GB), macOS 27.2, Python 3.13, Relate 1.5.0, one process:
+
+| Principals | Nodes | Relationships | Findings | Routes | Scan (s) | Store (KB) | Path query (ms) | Fix one finding (s) |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 1,459 | 4,617 | 25 | 250 | 2.1 | 2,176 | 15 | 43.2 |
+| 5,000 | 5,692 | 44,211 | 26 | 1,260 | 20.2 | 18,792 | 69 | 583.9 |
+| 10,000 | 10,947 | 164,169 | 25 | 2,500 | 73.9 | 65,356 | 142 | 2,005.1 |
+
+The Relate path query stays well under a second. The scan grows faster than the
+account, mostly in the escalation rules (every Lambda-capable principal against every
+Lambda service role). `fix` is the slow part: each candidate is verified by a full
+rescan of a copy of the inputs, so its time is the scan time times the number of
+candidates; on a 10,000-principal account one finding takes about half an hour. Before
+this benchmark, the principal-access rules compared every principal with every other
+one; pruning targets that cannot match (no Allow for the action on any resource, or a
+trust policy that names neither the caller, the account nor `*`) cut the 1,000-principal
+scan from 23.1 s to 2.1 s with identical findings and escalation edges, and left the
+IAM Vulnerable results byte-identical.
+
+## Public workflow census
+
+How often can a GitHub Actions job that holds an AWS OIDC token be started with outside
+input? `scripts/census.py fetch` took the public repositories behind the first 1,000
+code-search results for workflow files that use `aws-actions/configure-aws-credentials`
+and mention `id-token` (search on 2026-12-08), saved only their
+`.github/workflows/*.yml`, and `scripts/census.py count` ran Foothold's GitHub Actions
+scout alone on each repository, offline. Only aggregate numbers are reported; no
+repository is named here or in the code.
+
+| Measure | Repositories |
+|---|---:|
+| Public repositories read (4,085 workflow files) | 495 |
+| Could not be parsed | 7 |
+| With a job that requests an OIDC token and assumes an AWS role | 448 |
+| ... where an outsider can run code in such a job (`pull_request_target` or `workflow_run` with the pull request's code, or untrusted text expanded in `run:`) | 10 (2.2%) |
+| ... where such a job takes artifacts of a run a fork controls (`unknown`) | 1 |
+| ... where such a job references a third-party action by tag, not commit SHA | 371 (83%) |
+| ... the same, not counting `aws-actions/*` itself | 228 (51%) |
+| ... where such a job runs a coding agent an outsider can start | 0 |
+
+Limits. Code search returns at most 1,000 files per query in its own relevance order,
+so this is a convenience sample, not a random one. Only workflow files were read: no
+IAM, so these are first hops into a job holding a token, not complete paths to data;
+and no repository settings, so deployment-environment rules and fork-approval settings
+that may stop a run are not seen. A tag reference is a path only for whoever controls
+that action's tags.
+
 ## 3. Fixes
 
 For every Acme finding, `foothold fix --all` tested candidate edits by rescanning the

@@ -173,6 +173,7 @@ class Analyzer:
         self.inventory = inventory or Inventory()
         # Service control policy levels, outermost first (see iam/scp.py).
         self.guardrails = guardrails or []
+        self._trust_index: dict[str, tuple[set[str], bool]] | None = None
         self._cache: dict[tuple, Decision] = {}
         # Requests are evaluated as if made at `now`. A role's session is assumed to be
         # fresh, so aws:TokenIssueTime is `now` too; an attacker can always get one.
@@ -333,6 +334,15 @@ class Analyzer:
         else:
             return []
         assume = "sts:assumerole" in req and "iam:updateassumerolepolicy" not in req
+        # Prune targets that cannot succeed, so the work grows with real candidates rather
+        # than with every pair of principals. Both cuts are exact: a principal with no
+        # Allow for an action on any resource cannot be allowed it on one target, and a
+        # role's trust policy can only match a caller it names, the account or "*".
+        others = [a for a in t.required if not (assume and a.lower() == "sts:assumerole")]
+        if not self._could(p, others):
+            return []
+        if assume:
+            targets = self._assume_targets(p, targets)
         out = []
         for target in targets:
             if target.arn == p.arn:
@@ -345,6 +355,35 @@ class Analyzer:
             esc = self._assume(p, t, target)
             if esc is not None:
                 out.append(esc)
+        return out
+
+    def _could(self, p: IamPrincipal, actions: list[str]) -> bool:
+        """False when some action is allowed on no resource at all."""
+        return all(self.allowed(p, a, ANY_RESOURCE).verdict != "unreachable" for a in actions)
+
+    def _assume_targets(self, p: IamPrincipal, roles: list[IamPrincipal]) -> list[IamPrincipal]:
+        """Roles whose trust policy could let p assume them."""
+        if self._trust_index is None:
+            index = {}
+            acct = self.account.account_id
+            for role in self.account.by_type("role"):
+                direct, broad = set(), False
+                for stmt in role.trust:
+                    for kind, value in stmt.principals:
+                        if kind == "*" or (kind == "AWS" and value in ("*", acct)):
+                            broad = True
+                        elif kind == "AWS" and value == f"arn:aws:iam::{acct}:root":
+                            broad = True
+                        elif kind == "AWS":
+                            direct.add(value)
+                index[role.arn] = (direct, broad)
+            self._trust_index = index
+        via_account = self._could(p, ["sts:AssumeRole"])
+        out = []
+        for role in roles:
+            direct, broad = self._trust_index.get(role.arn, (set(), False))
+            if p.arn in direct or (broad and via_account):
+                out.append(role)
         return out
 
     def _assume(self, p: IamPrincipal, t: Technique, target: IamPrincipal) -> Escalation | None:

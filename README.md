@@ -434,6 +434,8 @@ an optional module are found and the other 2 are reported as unknown. Details, m
 [eval/README.md](eval/README.md).
 
 - **Independent check:** a plain depth-first search over the stored relationships, sharing no code with the Relate path query, finds the same 13 (foothold, crown jewel) pairs and the same 23 routes on `stores/acme.rl` ([scripts/run_oracle.py](scripts/run_oracle.py)).
+- **Scale:** on a synthetic 10,000-principal account the Relate path query takes 142 ms and a full scan 74 s; testing fixes for one finding takes about half an hour, because each candidate is a full rescan ([eval/README.md](eval/README.md#scale)).
+- **Public workflow census:** of 448 public repositories with a GitHub Actions job that assumes an AWS role through OIDC, 10 let an outsider run code in that job; 228 reference a third-party action other than `aws-actions/*` by tag in it. Aggregate numbers only; method and limits in [eval/README.md](eval/README.md#public-workflow-census).
 - **Incident replays:** five fictional inputs with the configuration shape of tj-actions/changed-files, the UNC6426 chain, a Pwn Request, a coding agent started by issue text, and the postmark-mcp takeover. Each route is found with evidence on every hop and has an accepted tested fix ([eval/incidents/README.md](eval/incidents/README.md)).
 
 ## Inputs
