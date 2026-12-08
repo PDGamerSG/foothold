@@ -7,7 +7,7 @@ import { Stat } from "@/components/Stat";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  loadRepo, loadRepoIndex, parseRepo, RepoScanFailed, riskScore, scanRepoLive, type RepoIndexRow, type RepoResult,
+  loadRepo, loadRepoIndex, parseRepo, RepoScanFailed, riskScore, scanRepoLive, type OrgResult, type RepoIndexRow, type RepoResult,
 } from "@/lib/repos";
 import { cn } from "@/lib/utils";
 import { Footer } from "@/pages/landing/sections/Footer";
@@ -59,8 +59,69 @@ function RepoRow({ r }: { r: RepoIndexRow }) {
   );
 }
 
+/** Every repository in one Relate store: footholds shared across repositories are one node, so these are single queries. */
+function OrgPanel({ org }: { org: OrgResult }) {
+  const shared = org.queries["shared-footholds"]?.rows ?? [];
+  const secrets = org.queries["secrets-at-risk"]?.rows ?? [];
+  const jobs = org.queries["repo-choke-jobs"]?.rows ?? [];
+  const max = Math.max(1, ...shared.map((r) => Number(r.repositories)));
+  const [show, setShow] = useState<string | null>(null);
+  return (
+    <section aria-labelledby="org" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="org" className="flex items-center gap-2 text-heading-m text-snow"><span aria-hidden className="h-4 w-1 rounded-full bg-rope" />Across all {org.repositories} repositories</h2>
+        <p className="max-w-3xl text-body-s text-ink-3">
+          All the repositories in one Relate graph ({org.graph.nodes} nodes, {org.graph.relationships} relationships). A foothold that
+          appears in several repositories, such as the maintainer of an action you use everywhere, is one node, so its reach across
+          the whole account is one query.
+        </p>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="surface space-y-3 rounded-lg p-4">
+          <p className="text-heading-s text-snow">Footholds shared across repositories</p>
+          <ol className="space-y-2.5">
+            {shared.slice(0, 8).map((r) => (
+              <li key={String(r.foothold)} title={(r.some_repositories as string[] | undefined)?.join(", ")}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate text-body-s text-ink-2">{String(r.foothold)}</span>
+                  <span className="shrink-0 text-body-s text-ink-3"><span className="font-display text-heading-s text-snow">{String(r.repositories)}</span> repos · {String(r.secrets)} secrets</span>
+                </div>
+                <div className="mt-1 h-2 rounded-r-xs bg-lift/60"><div className="h-2 rounded-r-xs bg-rope" style={{ width: `${(Number(r.repositories) / max) * 100}%` }} /></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div className="surface space-y-3 rounded-lg p-4">
+          <p className="text-heading-s text-snow">Secrets an outsider can reach first</p>
+          <ul className="divide-y divide-line">
+            {secrets.slice(0, 9).map((r, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-1.5 text-body-s">
+                <span className="min-w-0 truncate"><span className="text-snow">{String(r.secret).replace(/^secret /, "")}</span> <span className="text-ink-3">in {String(r.repository).split("/")[1]}</span></span>
+                <span className={cn("label shrink-0", r.from_anyone ? "text-rope" : "text-ink-3")}>{r.from_anyone ? "any GitHub user" : `${String(r.footholds)} footholds`}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {jobs.length > 0 && (
+        <p className="text-body-s text-ink-3">
+          Busiest job: <span className="text-snow">{String(jobs[0].job)}</span> in {String(jobs[0].repository)}, on {String(jobs[0].routes)} routes.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(org.queries).map(([name]) => (
+          <Button key={name} variant="ghost" size="xs" className="h-7 px-2 text-body-s" onClick={() => setShow(show === name ? null : name)}>
+            {show === name ? "Hide" : "Show"} the Cypher: {name}
+          </Button>
+        ))}
+      </div>
+      {show && <pre className="overflow-x-auto rounded-md border border-line bg-canvas p-3 font-mono text-code text-ink-2">{org.queries[show].cypher}</pre>}
+    </section>
+  );
+}
+
 export default function ReposPage() {
-  const [data, setData] = useState<{ owner: string; repos: RepoIndexRow[] } | null>(null);
+  const [data, setData] = useState<{ owner: string; repos: RepoIndexRow[]; org?: OrgResult } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   useEffect(() => { loadRepoIndex().then(setData, (e: Error) => setError(e.message)); }, []);
@@ -92,6 +153,7 @@ export default function ReposPage() {
               <Stat value={total("from_anyone")} label="Routes from any GitHub user" />
               <Stat value={total("high")} label="High checks" />
             </div>
+            {data.org && <OrgPanel org={data.org} />}
             <section className="surface rounded-lg p-2" aria-label="Repositories">
               <div className="hidden grid-cols-[minmax(0,1fr)_repeat(4,5.5rem)] gap-x-4 px-3 pt-2 pb-1 md:grid">
                 {["Repository", "Routes", "From anyone", "High", "Medium"].map((h, i) => (
@@ -141,7 +203,9 @@ export function RepoPage() {
 /** A live scan of any public repository through the hosted foothold api. */
 export function RepoScanPage() {
   const repo = parseRepo(new URLSearchParams(useSearch()).get("repo") ?? "");
-  const [state, setState] = useState<{ s: "running" } | { s: "done"; r: RepoResult; ms: number } | { s: "error"; code: string; message: string }>({ s: "running" });
+  const [state, setState] = useState<
+    { s: "running" } | { s: "done"; r: RepoResult; ms: number } | { s: "saved"; r: RepoResult; why: string } | { s: "error"; code: string; message: string }
+  >({ s: "running" });
   useEffect(() => {
     if (!repo) return;
     let live = true;
@@ -149,7 +213,22 @@ export function RepoScanPage() {
     const t0 = performance.now();
     scanRepoLive(repo).then(
       (r) => live && setState({ s: "done", r, ms: performance.now() - t0 }),
-      (e: unknown) => live && setState(e instanceof RepoScanFailed ? { s: "error", code: e.code, message: e.message } : { s: "error", code: "error", message: String(e) }),
+      async (e: unknown) => {
+        const code = e instanceof RepoScanFailed ? e.code : "error";
+        const message = e instanceof Error ? e.message : String(e);
+        // GitHub's limit for the hosted endpoint, or the endpoint down: one of this account's repositories still
+        // has its saved scan.
+        try {
+          const idx = await loadRepoIndex();
+          const row = idx.repos.find((x) => x.repo.toLowerCase() === repo.toLowerCase());
+          if (row) {
+            const saved = await loadRepo(row.name);
+            if (live) setState({ s: "saved", r: saved, why: message });
+            return;
+          }
+        } catch { /* no saved scan: show the error */ }
+        if (live) setState({ s: "error", code, message });
+      },
     );
     return () => { live = false; };
   }, [repo]);
@@ -171,6 +250,14 @@ export function RepoScanPage() {
             </p>
             <pre className="overflow-x-auto rounded-md border border-line bg-canvas p-3 font-mono text-code text-ink-2">uv run foothold repo {repo}</pre>
           </div>
+        )}
+        {state.s === "saved" && (
+          <>
+            <p className="rounded-md border border-line bg-raised p-3 text-body-s text-ink-2">
+              A live scan did not run ({state.why}). Showing the saved scan of this repository; scan again later for a fresh one.
+            </p>
+            <RepoDetail r={state.r} source="Saved scan from scripts/export_repos.py" />
+          </>
         )}
         {state.s === "done" && (
           <RepoDetail r={state.r} source={`Scanned just now${state.r.cached ? " (from the 10-minute cache)" : ""} in ${(state.ms / 1000).toFixed(1)} s by the hosted foothold api`} />

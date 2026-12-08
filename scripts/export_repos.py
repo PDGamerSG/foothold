@@ -16,10 +16,11 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from foothold.repo_scan import RepoScanError, scan_repo
+from foothold.repo_scan import RepoScanError, build_org_store, fetch_workflows, scan_workflows
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "public" / "data" / "repos"
+STORE = ROOT / "stores" / "repos.rl"
 KEEP_ROWS = 15
 
 
@@ -53,15 +54,19 @@ def main() -> int:
     for old in OUT.glob("*.json"):
         old.unlink()
     index = []
+    all_files: dict[str, dict[str, str]] = {}
     for meta in sorted(_repos(args.owner, token), key=lambda x: x["name"].lower()):
         full = meta["full_name"]
         try:
-            result = scan_repo(full, token)
+            got = fetch_workflows(full, token)
+            result = scan_workflows(full, got["files"], got["sha"])
+            result.update(default_branch=got["default_branch"], fork=got["fork"])
         except RepoScanError as exc:
             print(f"skip {full}: {exc.code}", file=sys.stderr)
             continue
         if not result["workflows"]:
             continue
+        all_files[full] = got["files"]
         result.update(
             description=meta.get("description") or "",
             stars=meta.get("stargazers_count", 0),
@@ -84,9 +89,14 @@ def main() -> int:
         s = result["summary"]
         print(f"{full:55} routes={s['routes']:3} anyone={s['from_anyone']:3} high={s['high']}")
     index.sort(key=lambda r: (-r["summary"]["high"], -r["summary"]["from_anyone"], r["name"]))
+    # Every repository in one Relate store, so shared footholds join up across repositories.
+    org = build_org_store(args.owner, all_files, STORE)
+    for q in org["queries"].values():
+        q["rows"] = q["rows"][:KEEP_ROWS]
     (OUT / "index.json").write_text(
-        json.dumps({"owner": args.owner, "repos": index}, indent=1) + "\n"
+        json.dumps({"owner": args.owner, "repos": index, "org": org}, indent=1) + "\n"
     )
+    print(f"org store {STORE.relative_to(ROOT)}: {org['graph']}, {org['routes']} routes")
     print(f"wrote {len(index)} repositories to {OUT.relative_to(ROOT)}")
     return 0
 

@@ -98,3 +98,22 @@ def test_cli_scans_a_local_folder(tmp_path: Path, capsys) -> None:
     assert main(["repo", "example-org/app", "--path", str(tmp_path), "--json"]) == 1
     out = json.loads(capsys.readouterr().out)
     assert out["summary"]["high"] >= 1
+
+
+def test_one_store_for_many_repositories_joins_shared_footholds(tmp_path: Path) -> None:
+    from foothold.repo_scan import build_org_store
+
+    scan_only = {".github/workflows/scan.yml": FILES[".github/workflows/scan.yml"]}
+    org = build_org_store(
+        "example-org", {"example-org/app": FILES, "example-org/lib": scan_only}, tmp_path / "o.rl"
+    )
+    assert org["repositories"] == 2 and org["graph"]["nodes"] > 0
+    shared = {r["foothold"]: r for r in org["queries"]["shared-footholds"]["rows"]}
+    # The maintainer of the tagged lint action is one node that reaches both repositories.
+    assert shared["Maintainer of third-party-example/lint-action"]["repositories"] == 2
+    secrets = org["queries"]["secrets-at-risk"]["rows"]
+    assert {"repository": "example-org/app", "secret": "secret NPM_TOKEN"}.items() <= next(
+        r for r in secrets if r["secret"] == "secret NPM_TOKEN"
+    ).items()
+    jobs = org["queries"]["repo-choke-jobs"]["rows"]
+    assert len({(r["repository"], r["job"]) for r in jobs}) == len(jobs)

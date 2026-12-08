@@ -522,43 +522,147 @@ ROUTE = (
 )
 
 
+def _graph(repo: str, files: dict[str, str], root: Path) -> tuple[Graph, list[Check], dict]:
+    """Write the workflow files under root (refusing any other path) and build their graph."""
+    for path, text in files.items():
+        rel = Path(path)
+        if rel.is_absolute() or ".." in rel.parts or rel.parts[:2] != (".github", "workflows"):
+            raise RepoScanError("bad_repo", f"not a workflow path: {path}")
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text, encoding="utf-8")
+    return _build(repo, root)
+
+
+def _findings(db) -> list[dict]:
+    """Routes from footholds to what jobs hold, also written as Finding nodes so the catalog's
+    finding queries (exposure, the matrix) work."""
+    findings = query(db, FINDINGS)
+    for i, f in enumerate(findings):
+        f["id"] = f"R-{i + 1:03d}"
+    db.execute(
+        "UNWIND $rows AS r MATCH (s:Identity {key: r.s}) MATCH (t:Resource {key: r.t}) "
+        "MERGE (f:Finding {key: r.id}) SET f.verdict = r.verdict, f.hop_count = r.hops, "
+        "f.repo = r.repo MERGE (f)-[:STARTS_AT]->(s) MERGE (f)-[:REACHES]->(t)",
+        {
+            "rows": [
+                {
+                    "id": f["id"],
+                    "s": f["foothold_key"],
+                    "t": f["jewel_key"],
+                    "verdict": f["verdict"],
+                    "hops": f["hops"],
+                    "repo": f["jewel_key"].split(":")[1] if f["jewel_key"].count(":") > 1 else "",
+                }
+                for f in findings
+            ]
+        },
+    )
+    return findings
+
+
+ORG_QUERIES = {
+    "shared-footholds": (
+        "Which footholds reach what jobs hold in the most repositories?",
+        "MATCH (f:Finding)-[:STARTS_AT]->(s:Identity) MATCH (f)-[:REACHES]->(t:Resource) "
+        "WITH s, collect(DISTINCT t.repo) AS repos, count(f) AS routes, "
+        "sum(CASE WHEN t.kind = 'secret' THEN 1 ELSE 0 END) AS secrets "
+        "RETURN s.name AS foothold, size(repos) AS repositories, routes, secrets, "
+        "repos[0..6] AS some_repositories "
+        "ORDER BY repositories DESC, routes DESC, foothold LIMIT 15",
+    ),
+    "secrets-at-risk": (
+        "Which secrets can the most footholds reach, across every repository?",
+        "MATCH (f:Finding)-[:REACHES]->(t:Resource {kind: 'secret'}) "
+        "MATCH (f)-[:STARTS_AT]->(s:Identity) "
+        "RETURN t.repo AS repository, t.name AS secret, count(DISTINCT s) AS footholds, "
+        "max(CASE WHEN s.key = 'github:anyone' THEN 1 ELSE 0 END) = 1 AS from_anyone "
+        "ORDER BY from_anyone DESC, footholds DESC, repository, secret LIMIT 20",
+    ),
+    "repo-choke-jobs": (
+        "Which jobs, across every repository, do the most routes pass through?",
+        queries.ROUTES + "UNWIND nodes(p)[1..-1] AS n WITH n, p WHERE n:Job "
+        "WITH n.repo AS repository, n.name AS job, count(DISTINCT p) AS routes "
+        "RETURN repository, job, routes ORDER BY routes DESC, repository, job LIMIT 15",
+    ),
+}
+
+
+def _with_repo(g: Graph, repo: str) -> Graph:
+    """Tag a repository's graph for the combined store: nodes carry the repository, and evidence
+    files are prefixed with it so the same workflow path in two repositories stays apart."""
+    out = Graph()
+    for (label, key), node in g.nodes.items():
+        props = dict(node.props)
+        if label in ("Job", "Agent", "Resource"):
+            props["repo"] = repo
+        out.add_node(label, key, **props)
+    renamed = {}
+    for key, ev in g.evidence.items():
+        moved = Evidence(f"{repo}/{ev.file}", ev.pointer, ev.excerpt, ev.line)
+        renamed[key] = moved
+    for e in g.edges.values():
+        out.add_edge(
+            e.type,
+            e.src,
+            e.dst,
+            verdict=e.verdict,
+            discriminator=e.discriminator,
+            evidence=[renamed[k] for k in e.evidence if k in renamed],
+            **e.props,
+        )
+    return out
+
+
+def build_org_store(owner: str, repos: dict[str, dict[str, str]], out: str | Path) -> dict:
+    """One Relate store for many repositories (full name -> workflow files): shared footholds
+    (any GitHub user, the maintainer of an action used in several repositories) become one node,
+    so cross-repository questions are single queries. Returns the org-level query results."""
+    combined = Graph()
+    with tempfile.TemporaryDirectory(prefix="foothold-org-") as tmp:
+        for i, (repo, files) in enumerate(sorted(repos.items())):
+            root = Path(tmp) / str(i)
+            root.mkdir()
+            g, _, _ = _graph(check_repo(repo), files, root)
+            tagged = _with_repo(g, repo)
+            for (label, key), node in tagged.nodes.items():
+                combined.add_node(label, key, **node.props)
+            for key, ev in tagged.evidence.items():
+                combined.evidence.setdefault(key, ev)
+            for k, e in tagged.edges.items():
+                if k in combined.edges:
+                    combined.edges[k].evidence.extend(
+                        x for x in e.evidence if x not in combined.edges[k].evidence
+                    )
+                else:
+                    combined.edges[k] = e
+    write_graph(combined, out, {"input": owner, "mode": "repos", "repositories": len(repos)})
+    with open_store(out) as db:
+        findings = _findings(db)
+        results = {
+            name: {"question": q, "cypher": cypher, "rows": query(db, cypher)}
+            for name, (q, cypher) in ORG_QUERIES.items()
+        }
+        size = {"nodes": db.node_count(), "relationships": db.relationship_count()}
+    return {
+        "owner": owner,
+        "repositories": len(repos),
+        "routes": len(findings),
+        "graph": size,
+        "queries": results,
+    }
+
+
 def scan_workflows(repo: str, files: dict[str, str], sha: str | None = None) -> dict:
     """Scan workflow files (path -> text) of one repository, offline. Thread-safe: each call
     works in its own temporary folder and store."""
     repo = check_repo(repo)
     with tempfile.TemporaryDirectory(prefix="foothold-repo-") as tmp:
         root = Path(tmp)
-        for path, text in files.items():
-            rel = Path(path)
-            if rel.is_absolute() or ".." in rel.parts or rel.parts[:2] != (".github", "workflows"):
-                raise RepoScanError("bad_repo", f"not a workflow path: {path}")
-            (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_text(text, encoding="utf-8")
-        g, checks, stats = _build(repo, root)
+        g, checks, stats = _graph(repo, files, root)
         store = root / "repo.rl"
         write_graph(g, store, {"input": repo, "mode": "repo", "sha": sha or ""})
         with open_store(store) as db:
-            findings = query(db, FINDINGS)
-            # Findings as nodes, so the catalog's finding queries (exposure, the matrix) work.
-            db.execute(
-                "UNWIND $rows AS r MATCH (s:Identity {key: r.s}) MATCH (t:Resource {key: r.t}) "
-                "MERGE (f:Finding {key: r.id}) SET f.verdict = r.verdict, f.hop_count = r.hops "
-                "MERGE (f)-[:STARTS_AT]->(s) MERGE (f)-[:REACHES]->(t)",
-                {
-                    "rows": [
-                        {
-                            "id": f"R-{i + 1:03d}",
-                            "s": f["foothold_key"],
-                            "t": f["jewel_key"],
-                            "verdict": f["verdict"],
-                            "hops": f["hops"],
-                        }
-                        for i, f in enumerate(findings)
-                    ]
-                },
-            )
-            for i, f in enumerate(findings):
-                f["id"] = f"R-{i + 1:03d}"
+            findings = _findings(db)
             for f in findings:
                 rows = query(db, ROUTE, {"s": f["foothold_key"], "t": f["jewel_key"]})
                 f["route"] = rows[0]["route"] if rows else []
