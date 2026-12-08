@@ -161,6 +161,17 @@ uv run foothold rehearse stores/acme.rl --disagreements -v
 
 On Acme the two agree on 10 of 23 fixes. The other 13 show why Foothold does not prove fixes by deleting edges. Scoping `iam:PassRole` removes several escalations, not only the hop it names, so the rescan closes four findings that the single-edge cut leaves open. Three fixes the rescan rejects as `no-effect` (checking out the base branch, passing the title through `env`, narrowing the OIDC subject) would look like fixes if only their hop were deleted. The [live dashboard](https://foothold.pallabdas.me/dashboard) has the same idea as a what-if panel: pick facts to cut and Relate recounts the routes with the cut as a filter inside the pattern, on the read-only store.
 
+### Scan any public repository
+
+Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit) or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
+
+```bash
+uv run foothold repo PDGamerSG/rocketride-server       # outsider routes through workflow_run checkouts
+uv run foothold repo my-org/my-repo --path ../my-repo  # a local checkout, no network
+```
+
+It also lists checks with file and line: an outsider can run code in a job (with a note that GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02 unless an Actions policy allows it), an outsider-started job holds secrets, a token, a cloud role or a runner, third-party actions used by tag, actions with a known compromise (tj-actions/changed-files, reviewdog/action-setup, aquasecurity/trivy-action), `curl | sh` in `run:`, self-hosted runners in a public repository, `secrets: inherit` or `toJSON(secrets)`, and jobs with no `permissions:` block.
+
 ## History across revisions
 
 A scan store holds one scan. `foothold history add` copies a scan's findings into a second, append-only store under a revision name, and after each add derives when every finding was first seen, closed and reopened:
@@ -240,6 +251,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> --plan [--patch-dir DIR]` | The fewest tested patches that close every path, applied together and verified as one change |
 | `foothold rehearse <store> [--disagreements] [-v] [--json]` | Rehearse each tested fix's cut in a Relate transaction on a copy of the store, roll back, and compare with the rescan |
+| `foothold repo <owner/name> [--path DIR] [--json]` | Scan one public GitHub repository's workflows: routes from any GitHub user, action maintainers and CI agents to the secrets, write tokens, cloud roles and self-hosted runners its jobs hold, with checks and file:line evidence |
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
