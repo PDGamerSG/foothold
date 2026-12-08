@@ -90,6 +90,8 @@ Relate features Foothold relies on:
 | Read-only open (`relate.Database(path, read_only=True)`) | `store.py` | Queries never rewrite the committed file or change its hash |
 | `relate serve --read-only` with timeouts and a hop limit | `deploy/query` | The hosted store behind the dashboard, the Cypher console and the MCP endpoint |
 | Relationships as results (`Finding`, `Fix`, `Plan`, `Evidence`) | `src/foothold/store.py` | Choke points, fix coverage, broken flows and evidence hotspots are single traversals |
+| Transactions with rollback (`begin_transaction`, `rollback_transaction`) | `src/foothold/rehearse.py` | `foothold rehearse` deletes each fix's cut on a copy of the store, recounts every route, and rolls back |
+| A cut as a filter inside the route pattern (`r.id IN $cut`) | `web/src/pages/dashboard/WhatIfCut.tsx` | The dashboard's what-if panel recounts routes without a write, on the read-only hosted store |
 
 ## Quick start
 
@@ -147,6 +149,17 @@ The Graph tab draws every relationship on a route from a foothold to a crown jew
 The Queries tab shows each named Cypher query from `foothold query --list`, its text, and its result on this store, with the command that reruns it.
 
 ![Foothold viewer queries: the choke-point query, its Cypher and its result table](docs/img/viewer-queries.png)
+
+### Rehearse fixes in a transaction
+
+`foothold fix` proves a fix by editing a copy of the input files and scanning again. `foothold rehearse` runs a second, graph-only check next to it: on a temporary copy of the store it opens a Relate transaction for each tested fix, deletes the relationships the fix cuts, counts every route from a foothold to a crown jewel again, and rolls back. Then it compares the findings each cut closes with the findings the rescan closed.
+
+```bash
+uv run foothold rehearse stores/acme.rl            # 23 fixes, each rolled back; stores/acme.rl unchanged
+uv run foothold rehearse stores/acme.rl --disagreements -v
+```
+
+On Acme the two agree on 10 of 23 fixes. The other 13 show why Foothold does not prove fixes by deleting edges. Scoping `iam:PassRole` removes several escalations, not only the hop it names, so the rescan closes four findings that the single-edge cut leaves open. Three fixes the rescan rejects as `no-effect` (checking out the base branch, passing the title through `env`, narrowing the OIDC subject) would look like fixes if only their hop were deleted. The [live dashboard](https://foothold.pallabdas.me/dashboard) has the same idea as a what-if panel: pick facts to cut and Relate recounts the routes with the cut as a filter inside the pattern, on the read-only store.
 
 ## History across revisions
 
@@ -225,6 +238,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> --plan [--patch-dir DIR]` | The fewest tested patches that close every path, applied together and verified as one change |
+| `foothold rehearse <store> [--disagreements] [-v] [--json]` | Rehearse each tested fix's cut in a Relate transaction on a copy of the store, roll back, and compare with the rescan |
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |

@@ -665,6 +665,56 @@ def cmd_choke(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rehearse(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold.rehearse import rehearse
+
+    if not Path(args.store).exists():
+        console.print(f"[red]no store at {args.store}[/red] (run `foothold scan` first)")
+        return 2
+    results, unchanged = rehearse(args.store)
+    if args.disagreements:
+        results = [r for r in results if not r.agrees]
+    if args.json:
+        print(
+            json.dumps(
+                {"unchanged": unchanged, "rehearsals": [r.as_dict() for r in results]}, indent=2
+            )
+        )
+        return 0 if unchanged else 1
+    rows = [
+        {
+            "fix": r.title,
+            "status": r.status,
+            "cuts": "; ".join(r.cut_names),
+            "routes": f"{r.routes_before} -> {r.routes_after}",
+            "graph closes": ", ".join(r.graph_closed) or "-",
+            "rescan closes": ", ".join(r.rescan_closed) or "-",
+            "agree": "yes" if r.agrees else "no",
+        }
+        for r in results
+    ]
+    _print_rows(rows, False, "Each fix's cut rehearsed in a Relate transaction, then rolled back")
+    agree = sum(r.agrees for r in results)
+    over = [r for r in results if r.overclaims]
+    console.print(
+        f"{len(results)} fixes rehearsed on a copy of the store, each rolled back "
+        f"({'all' if all(r.rolled_back for r in results) else 'NOT all'} restored); "
+        f"the original store is {'unchanged' if unchanged else 'CHANGED'}."
+    )
+    console.print(
+        f"Graph cut and rescan agree on {agree} of {len(results)}. Deleting edges alone would "
+        f"accept {len(over)} {'fix' if len(over) == 1 else 'fixes'} the rescan shows do not "
+        "close the route, which is why Foothold proves a fix by editing the inputs and scanning "
+        "again."
+    )
+    for r in results:
+        for note in r.notes if args.verbose else ():
+            console.print(f"  [dim]{escape(r.candidate)}[/dim]: {escape(note)}")
+    return 0 if unchanged else 1
+
+
 def _resolve(db, text: str, labels: tuple[str, ...] = ()) -> dict | None:
     from foothold.queries import resolve_node
 
@@ -1153,6 +1203,18 @@ def build_parser() -> argparse.ArgumentParser:
     choke.add_argument("--edges", action="store_true", help="rank single facts instead of nodes")
     choke.add_argument("--json", action="store_true", help="print JSON")
     choke.set_defaults(func=cmd_choke)
+
+    rehearse = sub.add_parser(
+        "rehearse",
+        help="rehearse each tested fix's cut in a Relate transaction and compare with the rescan",
+    )
+    rehearse.add_argument("store", help="scan store (.rl); a temporary copy is used")
+    rehearse.add_argument("--json", action="store_true", help="print JSON")
+    rehearse.add_argument(
+        "--disagreements", action="store_true", help="only fixes where the two disagree"
+    )
+    rehearse.add_argument("-v", "--verbose", action="store_true", help="explain each disagreement")
+    rehearse.set_defaults(func=cmd_rehearse)
 
     blast = sub.add_parser("blast", help="everything one identity, credential, job or role reaches")
     blast.add_argument("store", help="Relate store written by `foothold scan`")

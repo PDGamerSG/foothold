@@ -9,6 +9,7 @@ import { useSite } from "@/lib/DataProvider";
 import { QUERY_ORIGIN, QUERY_URL, type Cell } from "@/lib/live";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { LivePanel } from "./LivePanel";
+import { WhatIfCut } from "./WhatIfCut";
 import { BarList, MiniTable, RouteMatrix } from "./marks";
 import {
   asObjects, flowsFallback, FLOWS_CYPHER, MATRIX_CYPHER, matrixFallback, named, OVERVIEW_CYPHER, overviewFallback, pickers,
@@ -107,6 +108,8 @@ export default function DashboardPage() {
             />
           )}
         </LivePanel>
+
+        <WhatIfCut />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <NamedPanel
