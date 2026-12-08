@@ -100,18 +100,17 @@ def _stage(inputs: _Inputs, dest: Path) -> Path:
     return staged
 
 
-def _apply(tool: str, tool_input: dict, target: Path) -> None:
-    """Make the edit the tool would make. Raises _CannotApply when the tool would fail."""
+def _new_text(tool: str, tool_input: dict, current: str | None) -> str:
+    """The file's text after the edit the tool would make. Raises _CannotApply when the
+    tool would fail."""
     if tool == "Write":
         content = tool_input.get("content")
         if not isinstance(content, str):
             raise _CannotApply("no content")
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(content.encode("utf-8"))
-        return
-    if not target.is_file():
+        return content
+    if current is None:
         raise _CannotApply("file does not exist")
-    text = target.read_bytes().decode("utf-8")
+    text = current
     edits = tool_input.get("edits") if tool == "MultiEdit" else [tool_input]
     if not isinstance(edits, list) or not edits:
         raise _CannotApply("no edits")
@@ -119,12 +118,20 @@ def _apply(tool: str, tool_input: dict, target: Path) -> None:
         old, new = edit.get("old_string"), edit.get("new_string")
         if not isinstance(old, str) or not isinstance(new, str) or not old:
             raise _CannotApply("edit needs old_string and new_string")
-        count = text.count(old)
-        every = bool(edit.get("replace_all"))
-        if count == 0 or (count > 1 and not every):
-            raise _CannotApply("old_string is missing or not unique")
-        text = text.replace(old, new) if every else text.replace(old, new, 1)
-    target.write_bytes(text.encode("utf-8"))
+        text = replace_once(text, old, new, every=bool(edit.get("replace_all")))
+    return text
+
+
+def replace_once(text: str, old: str, new: str, *, every: bool = False) -> str:
+    """old -> new, the way an edit tool does: old must be present, and unique unless every."""
+    count = text.count(old)
+    if count == 0 or (count > 1 and not every):
+        raise _CannotApply("old_string is missing or not unique")
+    return text.replace(old, new) if every else text.replace(old, new, 1)
+
+
+def _read(path: Path) -> str | None:
+    return path.read_bytes().decode("utf-8") if path.is_file() else None
 
 
 def _target(tool_input: dict, cwd: str | None) -> Path | None:
@@ -166,9 +173,7 @@ def _reason(rel: str, d: ScanDiff) -> str:
 
 
 def check(root: str | Path, hook: dict) -> GateResult:
-    """Decide on one PreToolUse event (the JSON a hook receives on stdin)."""
-    from foothold.scan import run_scan
-
+    """Decide on one Claude Code PreToolUse event (the JSON a hook receives on stdin)."""
     tool = hook.get("tool_name")
     tool_input = hook.get("tool_input") or {}
     if tool not in EDIT_TOOLS or not isinstance(tool_input, dict):
@@ -176,18 +181,33 @@ def check(root: str | Path, hook: dict) -> GateResult:
     path = _target(tool_input, hook.get("cwd"))
     if path is None:
         return GateResult("none")
-    inputs = _inputs(Path(root).resolve())
-    if not inputs.holds(path):
-        return GateResult("none")
+    try:
+        text = _new_text(tool, tool_input, _read(path))
+    except _CannotApply:
+        return GateResult("none")  # the tool call fails on its own
+    return check_changes(root, [(path, text)])
 
-    rel = path.relative_to(inputs.top).as_posix()
+
+def check_changes(root: str | Path, changes: list[tuple[Path, str | None]]) -> GateResult:
+    """Decide on a set of file changes (new text, or None for a deleted file) that a
+    coding agent is about to make. Files that are not Foothold inputs are ignored."""
+    from foothold.scan import run_scan
+
+    inputs = _inputs(Path(root).resolve())
+    held = [(Path(p).resolve(), text) for p, text in changes if inputs.holds(Path(p).resolve())]
+    if not held:
+        return GateResult("none")
+    rel = ", ".join(p.relative_to(inputs.top).as_posix() for p, _ in held)
     with tempfile.TemporaryDirectory(prefix="foothold-gate-") as tmp:
         work = Path(tmp)
         staged = _stage(inputs, work / "input")
-        try:
-            _apply(tool, tool_input, work / "input" / rel)
-        except _CannotApply:
-            return GateResult("none")  # the tool call fails on its own
+        for path, text in held:
+            target = work / "input" / path.relative_to(inputs.top)
+            if text is None:
+                target.unlink(missing_ok=True)
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(text.encode("utf-8"))
         base = run_scan(inputs.root, work / "base.rl")
         try:
             head = run_scan(staged, work / "head.rl")

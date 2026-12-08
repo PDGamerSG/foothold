@@ -520,29 +520,23 @@ def cmd_gate(args: argparse.Namespace) -> int:
     import shlex
     import shutil
 
-    from foothold.gate import EDIT_TOOLS, check, hook_output
+    from foothold import gate_adapters
 
+    agent = args.agent
+    if agent in gate_adapters.NOT_YET:
+        print(
+            f"foothold gate: {agent} is not supported yet: {gate_adapters.NOT_YET[agent]}",
+            file=sys.stderr,
+        )
+        return 2
     root = Path(args.input).resolve()
     if args.print_config:
         exe = shutil.which("foothold")
         cmd = [exe] if exe else [sys.executable, "-m", "foothold"]
-        config = {
-            "hooks": {
-                "PreToolUse": [
-                    {
-                        "matcher": "|".join(EDIT_TOOLS),
-                        "hooks": [
-                            {
-                                "type": "command",
-                                "command": shlex.join([*cmd, "gate", str(root)]),
-                                "timeout": 120,
-                            }
-                        ],
-                    }
-                ]
-            }
-        }
+        extra = [] if agent == "claude" else ["--agent", agent]
+        where, config = gate_adapters.config(agent, shlex.join([*cmd, "gate", str(root), *extra]))
         print(json.dumps(config, indent=2))
+        print(f"Add this to {where}.", file=sys.stderr)
         return 0
     try:
         event = json.load(sys.stdin)
@@ -553,11 +547,14 @@ def cmd_gate(args: argparse.Namespace) -> int:
         print("foothold gate: expected a JSON object on stdin", file=sys.stderr)
         return 1
     try:
-        result = check(root, event)
+        result = gate_adapters.decide(agent, root, event)
+    except gate_adapters.UnknownEvent as exc:
+        print(f"foothold gate: no decision, {exc}", file=sys.stderr)
+        return 0
     except Exception as exc:  # a broken hook must not stop the agent's edit
         print(f"foothold gate: cannot check the edit against {root}: {exc}", file=sys.stderr)
         return 1
-    out = hook_output(result)
+    out = gate_adapters.output(agent, result)
     if out is not None:
         print(json.dumps(out))
     return 0
@@ -1228,7 +1225,13 @@ def build_parser() -> argparse.ArgumentParser:
     gate.add_argument(
         "--print-config",
         action="store_true",
-        help="print Claude Code hook settings for this folder and exit",
+        help="print the agent's hook settings for this folder and exit",
+    )
+    gate.add_argument(
+        "--agent",
+        default="claude",
+        choices=["claude", "codex", "gemini", "cursor", "copilot"],
+        help="which coding agent sends the event (cursor and copilot: not supported yet)",
     )
     gate.set_defaults(func=cmd_gate)
 
