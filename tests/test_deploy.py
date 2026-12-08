@@ -95,3 +95,14 @@ def test_render_rebuilds_the_query_service_when_its_inputs_change():
     assert "https://foothold-demo.onrender.com" in origins
     token = next(e for e in service["envVars"] if e["key"] == "GITHUB_TOKEN")
     assert token.get("sync") is False and "value" not in token  # never committed
+
+
+def test_image_defaults_match_the_blueprint_env():
+    """Render does not always apply env vars added to render.yaml to an existing service,
+    so the image carries the same values as defaults."""
+    service = _render_service("foothold-query")
+    env = {e["key"]: e.get("value") for e in service["envVars"]}
+    for key in ("FOOTHOLD_HOSTS", "FOOTHOLD_FEATURED_REPOS"):
+        default = re.search(rf'{key}=("[^"]*"|\S+)', DOCKERFILE)
+        assert default, key
+        assert default.group(1).strip('"').split() == env[key].split(), key
