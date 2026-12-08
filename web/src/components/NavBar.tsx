@@ -5,7 +5,7 @@ import { useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 
-export const LINKS = [["/how-it-works", "How it works"], ["/explore", "Explore"], ["/plan", "Plan"], ["/queries", "Queries"]] as const;
+export const LINKS = [["/how-it-works", "How it works"], ["/dashboard", "Live dashboard"], ["/explore", "Explore"], ["/plan", "Plan"], ["/queries", "Queries"]] as const;
 export const REPO = "https://github.com/PDGamerSG/foothold";
 
 // Loaded only below 768 px, where the page links move into a menu.
