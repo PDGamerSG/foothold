@@ -25,7 +25,7 @@ export function DataProvider({ children, loadMassif }: { children: ReactNode; lo
   }, [loadMassif]);
 
   if (state.status === "loading") {
-    return <div className="grid h-full place-items-center label text-ink-3" role="status">Loading the Acme scan…</div>;
+    return <div className="grid h-full place-items-center text-body-s text-ink-3" role="status">Loading the Acme scan…</div>;
   }
   if (state.status === "error") {
     return (
@@ -33,7 +33,7 @@ export function DataProvider({ children, loadMassif }: { children: ReactNode; lo
         <div className="max-w-md space-y-3">
           <p className="text-heading-m">The scan data did not load.</p>
           <p className="text-body-s text-ink-3">{state.message}</p>
-          <a className="text-rope underline" href="/report.html">Open the static scan report instead</a>
+          <a className="text-body-m text-snow underline decoration-line-hover underline-offset-4 hover:decoration-snow" href="/report.html">Open the static scan report instead</a>
         </div>
       </div>
     );

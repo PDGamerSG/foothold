@@ -1,11 +1,13 @@
 import { Link } from "wouter";
+import { buttonVariants } from "@/components/ui/button";
+
 export default function NotFound() {
   return (
-    <main className="grid min-h-full place-items-center text-center">
-      <div className="space-y-4">
-        <p className="label text-ink-3">404 · off route</p>
-        <h1 className="font-display text-display-m">This ledge does not exist.</h1>
-        <Link href="/" className="text-rope underline">Back to base camp</Link>
+    <main className="grid min-h-full place-items-center px-6 text-center">
+      <div className="space-y-5">
+        <p className="text-body-s text-ink-3">Error 404, off route</p>
+        <h1 className="font-display text-display-m text-snow md:text-display-l">This ledge does not exist.</h1>
+        <Link href="/" className={buttonVariants({ variant: "outline", size: "lg" })}>Back to base camp</Link>
       </div>
     </main>
   );
