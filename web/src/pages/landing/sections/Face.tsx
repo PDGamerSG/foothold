@@ -1,4 +1,3 @@
-import { Kicker } from "@/components/Kicker";
 import type { SiteData } from "@/lib/types";
 import { capitalize, numberWord } from "@/lib/words";
 import { ledgeLegend } from "../copy";
@@ -8,7 +7,6 @@ export function Face({ data }: { data: SiteData }) {
   const rows = ledgeLegend(data);
   return (
     <Section beat="face" labelledBy="face-title">
-      <Kicker n="01" label="The face" />
       <Heading id="face-title">
         {capitalize(numberWord(rows.length))} ledges. <br className="max-md:hidden" />One graph.
       </Heading>
@@ -19,14 +17,15 @@ export function Face({ data }: { data: SiteData }) {
       <ul className="mt-10 border-b border-line">
         {rows.map((r) => (
           <li key={r.level} className="grid grid-cols-[2.5rem_5.5rem_1fr] items-baseline gap-x-3 border-t border-line py-3">
-            <span className="label text-ink-4">{r.level}</span>
+            <span className="text-body-s text-ink-3">{r.level}</span>
             <span className="text-heading-s text-snow">{r.name}</span>
             <span className="text-body-s text-ink-2">{r.detail}</span>
           </li>
         ))}
       </ul>
-      <p className="label mt-6 text-ink-4">
-        {data.stats.nodes} nodes · {data.stats.edges} relationships · stores/{data.scan.input}.rl
+      <p className="mt-6 text-body-s text-ink-3">
+        {data.stats.nodes} nodes and {data.stats.edges} relationships, read from{" "}
+        <span className="font-mono text-code text-ink-2">stores/{data.scan.input}.rl</span>
       </p>
     </Section>
   );

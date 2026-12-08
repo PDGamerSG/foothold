@@ -4,10 +4,10 @@ import * as THREE from "three";
 import { C } from "./palette";
 
 export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: "#151a17", roughness: 0.95, metalness: 0, vertexColors: true });
+  const m = new THREE.MeshStandardMaterial({ color: "#1b1815", roughness: 0.95, metalness: 0, vertexColors: true });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uSpacing = { value: spacing };
-    shader.uniforms.uLine = { value: new THREE.Color("#e3e1d6") };
+    shader.uniforms.uLine = { value: new THREE.Color("#e8dfcf") }; // bone, like contour ink on a printed topo
     shader.uniforms.uFade = { value: new THREE.Vector2(10.5, 13.5) };
     shader.uniforms.uCanvas = { value: new THREE.Color(C.canvas) };
     shader.vertexShader = shader.vertexShader

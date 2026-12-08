@@ -9,24 +9,21 @@ import { Section } from "./Section";
 export function Hero({ data }: { data: SiteData }) {
   const { stats } = data;
   return (
-    <Section beat="hero" labelledBy="hero-title" className="pt-16">
-      <p className="label flex items-center gap-2.5 text-ink-2">
-        <span aria-hidden className="size-1.5 rounded-full bg-rope" />
-        Pre-merge attack-path check · built on Relate
-      </p>
-      <h1 id="hero-title" className="mt-6 font-display text-display-m text-snow md:text-display-xl">
-        Every breach <br className="max-md:hidden" />starts with <br className="max-md:hidden" />a <em className="text-rope italic">foothold</em>.
+    <Section beat="hero" labelledBy="hero-title" className="pt-8">
+      {/* Three stacked lines on every screen, condensed and heavy, one colour: the type is the picture. */}
+      <h1 id="hero-title" className="font-display text-[4rem] leading-[0.86] tracking-[-0.015em] text-snow md:text-display-xl">
+        Every breach <br />starts with <br />a foothold.
       </h1>
-      <p className="mt-6 max-w-[540px] text-body-l text-ink-2">
-        Foothold joins developer identities, AI agents, GitHub Actions and AWS IAM into one graph. It finds every route from a
-        foothold to your production data, shows the file and line behind each hop, and tests which fix cuts the route and keeps
-        every intended flow working.
+      <p className="mt-8 max-w-[36rem] text-body-l text-ink-2">
+        Foothold is a pre-merge attack-path check built on Relate. It joins developer identities, AI agents, GitHub Actions
+        and AWS IAM into one graph and finds every route from a foothold to your production data. It shows the file and
+        line behind each hop, and tests which fix cuts the route and keeps every intended flow working.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ size: "lg" })}>Explore the {orgName(data)} scan</Link>
         <a href="#start" className={buttonVariants({ variant: "outline", size: "lg" })}>Run it in 60 seconds</a>
       </div>
-      <div className="mt-12 flex flex-wrap gap-x-12 gap-y-6 border-t border-line pt-6 md:w-[680px]">
+      <div className="mt-10 flex flex-wrap gap-x-12 gap-y-6 border-t border-line pt-6">
         <Stat value={stats.routes} label="Routes to production data" />
         <Stat value={stats.closed_by_plan} suffix={` of ${stats.routes}`} label={`Closed by ${stats.plan_patches} tested patches`} />
         <Stat value={stats.flows_broken} label="Intended flows broken" />

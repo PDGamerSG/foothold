@@ -1,5 +1,6 @@
 import { Logo } from "@/components/Logo";
 import { REPO } from "@/components/NavBar";
+import { buttonVariants } from "@/components/ui/button";
 
 const LINKS = [
   [REPO, "GitHub"],
@@ -15,12 +16,12 @@ export function Footer() {
         <div className="space-y-3">
           <Logo />
           <p className="text-body-s text-ink-3">
-            Built for the Relate by Neo4j Hackathon 2026 · every name and account in the demo is fictional
+            Built for the Relate by Neo4j Hackathon 2026. Every name and account in the demo is fictional.
           </p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
+        <nav aria-label="Footer" className="-mx-3 flex flex-wrap gap-1">
           {LINKS.map(([href, label]) => (
-            <a key={label} href={href} className="text-body-s text-ink-2 hover:text-snow">{label}</a>
+            <a key={label} href={href} className={buttonVariants({ variant: "ghost", size: "sm" })}>{label}</a>
           ))}
         </nav>
       </div>

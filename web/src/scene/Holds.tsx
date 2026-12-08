@@ -40,8 +40,8 @@ const RING = new THREE.RingGeometry(0.3, 0.42, 40);
  */
 const glow = (hex: string) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(2.2), toneMapped: false, transparent: true });
 const LOOK = {
-  rope: glow(C.rope), // lit on a reachable route; HDR so it passes the bloom threshold
-  chalk: glow(C.chalk), // lit on an unknown route
+  rope: glow(C.ropeLit), // lit on a reachable route; HDR so it passes the bloom threshold
+  chalk: glow(C.chalkLit), // lit on an unknown route
   snowLit: glow(C.snow), // a lit crown jewel
   plain: new THREE.MeshBasicMaterial({ color: C.snow, transparent: true }),
   dim: new THREE.MeshBasicMaterial({ color: C.snow, transparent: true, opacity: C.dim }),

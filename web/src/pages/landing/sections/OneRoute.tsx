@@ -1,4 +1,3 @@
-import { Kicker } from "@/components/Kicker";
 import { Pitch } from "@/components/Pitch";
 import type { Finding, SiteData } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -13,7 +12,6 @@ export function OneRoute({ data, finding, beat }: { data: SiteData; finding: Fin
   const n = finding.hops.length;
   return (
     <Section labelledBy="route-title" className="items-start">
-      <Kicker n="02" label="One route" />
       <Heading id="route-title">{capitalize(numberWord(n))} {plural(n, "pitch", "pitches")} from a pull request to customer data.</Heading>
       <p className="mt-6 text-body-l wrap-anywhere text-ink-2">
         Route {finding.id} climbs from {finding.foothold.name} to {finding.jewel.name}. Every pitch is one relationship in the
@@ -24,8 +22,8 @@ export function OneRoute({ data, finding, beat }: { data: SiteData; finding: Fin
           <li key={hop.id} data-beat={BEATS[FIRST_PITCH + i]} className="flex min-h-[45vh] items-center">
             <div
               className={cn(
-                "w-full min-w-0 rounded-lg border bg-raised/85 p-4 backdrop-blur-md transition-colors duration-200",
-                beat === FIRST_PITCH + i ? "border-line-strong" : "border-line",
+                "surface w-full min-w-0 rounded-lg p-4 transition-colors duration-200",
+                beat === FIRST_PITCH + i && "border-line-strong bg-panel",
               )}
             >
               <Pitch index={i} hop={hop} evidence={data.evidence} active={beat === FIRST_PITCH + i} />

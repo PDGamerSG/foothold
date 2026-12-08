@@ -12,7 +12,7 @@ export function Section({ beat, id, labelledBy, className, children }: {
 }) {
   return (
     <section data-beat={beat} id={id} aria-labelledby={labelledBy} className={cn("relative flex min-h-screen items-center", className)}>
-      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-full bg-linear-to-r from-canvas via-canvas/85 to-transparent md:w-[760px]" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-full bg-linear-to-r from-canvas from-30% via-canvas/85 via-60% to-transparent md:w-[800px]" />
       <div className="relative w-full px-6 py-24 md:px-20">
         <div className="max-w-[560px]">{children}</div>
       </div>
@@ -21,5 +21,5 @@ export function Section({ beat, id, labelledBy, className, children }: {
 }
 
 export function Heading({ id, children }: { id: string; children: ReactNode }) {
-  return <h2 id={id} className="mt-6 font-display text-display-m text-snow md:text-display-l">{children}</h2>;
+  return <h2 id={id} className="font-display text-display-m text-snow md:text-display-l">{children}</h2>;
 }

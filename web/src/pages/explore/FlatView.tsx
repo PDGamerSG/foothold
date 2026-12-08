@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { findingsThrough } from "@/lib/data";
+import { layerName } from "@/lib/words";
 import type { Finding, GraphNode, SiteData } from "@/lib/types";
 import { rowOf, type Layout } from "@/scene/layout";
 
@@ -44,7 +45,7 @@ export function FlatView({ graph, findings, layout, route, routeEdges, chalk, ch
   chalk: Set<string> | null; chalkRoute: boolean;
   pitch: number; cutEdge: string | null; onSelectNode: (key: string) => void; label: string;
 }) {
-  // The drawing scales to fit; text and glyphs keep their on-screen size (11 px names) whatever the scale.
+  // The drawing scales to fit; text and glyphs keep their on-screen size (12 px names) whatever the scale.
   const svg = useRef<SVGSVGElement>(null);
   const [k, setK] = useState(1);
   useLayoutEffect(() => {
@@ -87,8 +88,8 @@ export function FlatView({ graph, findings, layout, route, routeEdges, chalk, ch
   return (
     <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label} className="size-full" preserveAspectRatio="xMidYMid meet">
       {columns.map(([ledge, ns]) => (
-        <text key={ledge} x={colX(ledge)} y={24} textAnchor="middle" fontSize={11 * u} letterSpacing="0.08em" className="fill-ink-4 font-mono uppercase">
-          L{ledge} <tspan className="fill-ink-2">{graph.layers[ledge]}</tspan> {ns.length}
+        <text key={ledge} x={colX(ledge)} y={24} textAnchor="middle" fontSize={12 * u} fontWeight={520} className="fill-ink-3 font-sans">
+          L{ledge} <tspan className="fill-ink-2">{layerName(graph.layers[ledge])}</tspan> {ns.length}
         </text>
       ))}
       <g fill="none">
@@ -143,7 +144,7 @@ export function FlatView({ graph, findings, layout, route, routeEdges, chalk, ch
               x={n.crown_jewel ? 10 * u : 14 * u}
               y={n.crown_jewel ? -17 * u : 4 * u}
               textAnchor={n.crown_jewel ? "end" : "start"}
-              fontSize={11 * u} className={`font-mono ${lit ? "fill-snow" : "fill-ink-3"}`}
+              fontSize={12 * u} className={`font-sans ${lit ? "fill-snow" : "fill-ink-2"}`}
             >
               {short(n.name, n.crown_jewel ? 28 : chars)}
             </text>

@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { buttonVariants } from "@/components/ui/button";
 
 export class AppErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -14,17 +15,10 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
         <h1 className="font-display text-display-m text-snow">This page failed to load.</h1>
         <p className="text-body-m text-ink-2">Reload to try again, or open the offline report.</p>
         <div className="flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="rounded-md bg-rope px-4 py-2 text-body-s font-medium text-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rope"
-          >
+          <button type="button" onClick={() => window.location.reload()} className={buttonVariants()}>
             Reload
           </button>
-          <a
-            href="/report.html"
-            className="rounded-md border border-line-strong px-4 py-2 text-body-s text-snow focus-visible:outline-2 focus-visible:outline-rope"
-          >
+          <a href="/report.html" className={buttonVariants({ variant: "outline" })}>
             Open report
           </a>
         </div>

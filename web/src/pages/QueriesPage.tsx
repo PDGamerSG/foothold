@@ -1,7 +1,6 @@
 import { toast } from "sonner";
 import { useLocation, useSearch } from "wouter";
 import { NavBar } from "@/components/NavBar";
-import { Kicker } from "@/components/Kicker";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Button } from "@/components/ui/button";
 import { Footer } from "@/pages/landing/sections/Footer";
@@ -25,9 +24,11 @@ export default function QueriesPage() {
       <NavBar />
       <div className="mx-auto max-w-6xl space-y-10 px-6 py-16 md:px-10">
         <header className="max-w-3xl space-y-4">
-          <Kicker label="Queries" />
-          <h1 className="font-display text-display-m text-snow">Ask the graph.</h1>
-          <p className="text-body-m text-ink-2">Every query runs on the committed store stores/acme.rl and is bounded, so it also runs through Relate's read-only MCP tool.</p>
+          <h1 className="font-display text-display-m text-snow md:text-display-l">Ask the graph.</h1>
+          <p className="max-w-[38rem] text-body-l text-ink-2">
+            Every query runs on the committed store <span className="font-mono text-[0.9em] text-snow">stores/acme.rl</span> and
+            is bounded, so it also runs through Relate's read-only MCP tool.
+          </p>
         </header>
         {q && (
           <div className="grid gap-8 md:grid-cols-[18rem_minmax(0,1fr)]">
@@ -39,10 +40,13 @@ export default function QueriesPage() {
                       type="button"
                       aria-current={x.name === q.name}
                       onClick={() => navigate(`/queries?q=${encodeURIComponent(x.name)}`, { replace: true })}
-                      className={cn("block w-full border-l-2 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-rope", x.name === q.name ? "border-rope bg-raised" : "border-line hover:bg-raised")}
+                      className={cn(
+                        "block w-full rounded-md border px-3 py-2.5 text-left transition-[background-color,border-color,transform] duration-150 active:scale-[0.99] motion-reduce:scale-none!",
+                        x.name === q.name ? "border-line-strong bg-lift shadow-[inset_0_1px_0_rgb(255_245_230/0.05)]" : "border-transparent hover:bg-snow/[0.04]",
+                      )}
                     >
                       <span className="block font-mono text-code text-snow">{x.name}</span>
-                      <span className="block text-body-s text-ink-3">{x.question}</span>
+                      <span className="mt-0.5 block text-body-s text-ink-3">{x.question}</span>
                     </button>
                   </li>
                 ))}
@@ -69,16 +73,16 @@ export default function QueriesPage() {
                 <Button variant="outline" size="sm" onClick={copy}>Copy command</Button>
               </div>
               <div className="space-y-2">
-                <p className="label text-ink-3">Showing {q.rows.length} of {q.total}</p>
-                <div className="overflow-x-auto rounded-sm border border-line">
+                <p className="text-body-s text-ink-3">Showing {q.rows.length} of {q.total} rows</p>
+                <div className="overflow-x-auto rounded-md border border-line">
                   <table className="w-full text-left text-body-s">
                     <thead className="bg-raised">
-                      <tr>{q.columns.map((c) => <th key={c} scope="col" className="label whitespace-nowrap px-3 py-2 text-ink-3">{c}</th>)}</tr>
+                      <tr>{q.columns.map((c) => <th key={c} scope="col" className="whitespace-nowrap px-3 py-2 font-mono text-code font-normal text-ink-3">{c}</th>)}</tr>
                     </thead>
                     <tbody>
                       {q.rows.map((r, i) => (
                         <tr key={i} className="border-t border-line">
-                          {r.map((c, j) => <td key={j} className="px-3 py-2 font-mono text-code break-all text-ink-2">{String(c)}</td>)}
+                          {r.map((c, j) => <td key={j} className="px-3 py-2 font-mono text-code break-words text-ink-2">{String(c)}</td>)}
                         </tr>
                       ))}
                     </tbody>
