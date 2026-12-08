@@ -47,6 +47,12 @@ export function cutOf(f: Finding): { fix: Fix; index: number; edge: string } | n
   return index < 0 ? null : { fix, index, edge: f.hops[index].id };
 }
 
+/** The hops of a route drawn in chalk, never rope orange: every hop of an unknown route, else the hops whose own
+ *  verdict is unknown. `isChalk` says whether the route as a whole (its holds, its list marker) is chalk. */
+export const isChalk = (f: Finding): boolean => f.verdict === "unknown";
+export const chalkHops = (f: Finding): Set<string> =>
+  new Set(f.hops.filter((h) => isChalk(f) || h.verdict === "unknown").map((h) => h.id));
+
 /** The routes (findings) that pass through a hold: its key is on the route, foothold to crown jewel.
  *  The node filter, the hold card and every "routes pass here" count use this, so they cannot disagree. */
 export const findingsThrough = (findings: Finding[], key: string): Finding[] =>

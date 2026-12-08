@@ -38,8 +38,10 @@ function Glyph({ n, color }: { n: GraphNode; color: string }) {
   }
 }
 
-export function FlatView({ graph, findings, layout, route, routeEdges, pitch, cutEdge, onSelectNode, label }: {
+export function FlatView({ graph, findings, layout, route, routeEdges, chalk, chalkRoute, pitch, cutEdge, onSelectNode, label }: {
   graph: SiteData["graph"]; findings: Finding[]; layout: Layout | null; route: string[] | null; routeEdges: string[] | null;
+  /** Route hops in chalk (unknown verdict), and whether the route's holds are chalk too. */
+  chalk: Set<string> | null; chalkRoute: boolean;
   pitch: number; cutEdge: string | null; onSelectNode: (key: string) => void; label: string;
 }) {
   // The drawing scales to fit; text and glyphs keep their on-screen size (11 px names) whatever the scale.
@@ -97,7 +99,7 @@ export function FlatView({ graph, findings, layout, route, routeEdges, pitch, cu
           return (
             <path
               key={e.id} d={d} vectorEffect="non-scaling-stroke"
-              stroke={grey ? "var(--color-ink-3)" : "var(--color-rope)"}
+              stroke={grey ? "var(--color-ink-3)" : chalk?.has(e.id) ? "var(--color-chalk)" : "var(--color-rope)"}
               strokeWidth={i === pitch ? 3.5 : 2.5}
               strokeDasharray={grey || i === cutIndex ? "6 5" : undefined}
             />
@@ -117,7 +119,7 @@ export function FlatView({ graph, findings, layout, route, routeEdges, pitch, cu
         const p = pos.get(n.key)!;
         const lit = onRoute.has(n.key) && !beyond.has(n.key);
         const dim = route !== null && !onRoute.has(n.key);
-        const color = lit ? "var(--color-rope)" : "var(--color-ink-2)";
+        const color = !lit ? "var(--color-ink-2)" : chalkRoute ? "var(--color-chalk)" : "var(--color-rope)";
         const select = () => onSelectNode(n.key);
         return (
           <g

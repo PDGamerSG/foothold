@@ -4,19 +4,16 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import type { Layout } from "@/scene/layout";
 import { hopFocus, routeBounds, viewFrom } from "@/scene/camera";
+import { steadyDelta } from "@/scene/clock";
 
-/**
- * With frameloop="demand" the first frame after an idle spell gets the whole idle time as its
- * delta, which would make every smoothed move (camera flight, draw-in, cut) jump to its end.
- * Clamp the delta the clock hands out to all useFrame callbacks.
- */
-function SteadyClock({ max = 1 / 30 }: { max?: number }) {
+/** Hands every useFrame callback a steady delta (see steadyDelta): no jump after an idle spell, no slow-down under 30 fps. */
+function SteadyClock() {
   const clock = useThree((s) => s.clock);
   useLayoutEffect(() => {
     const raw = THREE.Clock.prototype.getDelta;
-    clock.getDelta = function () { return Math.min(raw.call(this), max); };
+    clock.getDelta = function () { return steadyDelta(raw.call(this)); };
     return () => { delete (clock as Partial<THREE.Clock>).getDelta; };
-  }, [clock, max]);
+  }, [clock]);
   return null;
 }
 

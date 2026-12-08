@@ -6,7 +6,7 @@ import type { SiteData } from "@/lib/types";
 import { hopFocus } from "@/scene/camera";
 import { computeLayout } from "@/scene/layout";
 import { decodeHeights, Massif, type MassifMeta } from "@/scene/massif";
-import { BEATS, landingShots, shotAt, type Shot } from "./beats";
+import { BEATS, beatAt, beatIndex, landingShots, shotAt, type Shot } from "./beats";
 
 const shots: Shot[] = [
   { eye: [0, 0, 10], target: [0, 0, 0] },
@@ -24,6 +24,28 @@ describe("shotAt", () => {
     const mid = shotAt(shots, 0.5);
     expect(mid.eye[0]).toBeCloseTo(5, 6);
     expect(shotAt(shots, 0.25).eye[0]).toBeLessThan(2.5);
+  });
+});
+
+describe("beatAt", () => {
+  const at = (name: (typeof BEATS)[number], centre: number) => ({ beat: beatIndex(name), centre });
+  it("is a mark's own beat when that mark is at the middle, and clamps outside", () => {
+    const marks = [at("hero", 100), at("face", 300), at("pitch1", 500)];
+    expect(beatAt(300, marks)).toBe(1);
+    expect(beatAt(400, marks)).toBeCloseTo(1.5, 9);
+    expect(beatAt(0, marks)).toBe(0);
+    expect(beatAt(900, marks)).toBe(BEATS.indexOf("pitch1"));
+  });
+  it("keys beats by name, so a missing section does not shift the later ones", () => {
+    // No route section (no pitches, no cut): the plan is still the plan beat, not the third mark.
+    const marks = [at("hero", 0), at("face", 200), at("plan", 400), at("pr", 600)];
+    expect(beatAt(400, marks)).toBe(BEATS.indexOf("plan"));
+    expect(beatAt(600, marks)).toBe(BEATS.indexOf("pr"));
+    expect(beatAt(300, marks)).toBeCloseTo((1 + BEATS.indexOf("plan")) / 2, 9);
+  });
+  it("ignores names that are not beats", () => {
+    expect(beatIndex("nope")).toBe(-1);
+    expect(beatIndex(undefined)).toBe(-1);
   });
 });
 

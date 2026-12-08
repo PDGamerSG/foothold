@@ -1,5 +1,5 @@
 import { MenuIcon, SearchIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Logo } from "@/components/Logo";
 import { buttonVariants } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/command";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSite } from "@/lib/DataProvider";
-import { chokeRanks, cutOf, findingById, findingsThrough, orgName, routeKeys } from "@/lib/data";
+import { chalkHops, chokeRanks, cutOf, findingById, findingsThrough, isChalk, orgName, routeKeys } from "@/lib/data";
 import { useExplore } from "@/lib/explore-store";
 import { useReducedMotion } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -138,9 +138,9 @@ function SearchDialog({ open, onOpenChange, can3d }: { open: boolean; onOpenChan
 }
 
 /** The 3D scene with everything that rides inside the Canvas. Owns the hover subscription so a hover re-renders only this. */
-function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, reduced, onSelectNode }: {
-  layout: Layout; finding: Finding | null; route: string[] | null; routeEdges: string[] | null; pitch: number;
-  cutShown: boolean; desktop: boolean; reduced: boolean; onSelectNode: (key: string) => void;
+function Scene({ layout, finding, route, routeEdges, chalk, pitch, cutShown, desktop, reduced, onSelectNode, onFail }: {
+  layout: Layout; finding: Finding | null; route: string[] | null; routeEdges: string[] | null; chalk: Set<string> | null;
+  pitch: number; cutShown: boolean; desktop: boolean; reduced: boolean; onSelectNode: (key: string) => void; onFail: () => void;
 }) {
   const { data, massif } = useSite();
   const hovered = useExplore((s) => s.hovered);
@@ -180,6 +180,8 @@ function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, r
         graph={data.graph}
         route={route}
         routeEdges={routeEdges}
+        chalkEdges={chalk}
+        chalkRoute={finding ? isChalk(finding) : false}
         cut={cut}
         draw={draw}
         hovered={hovered}
@@ -188,6 +190,7 @@ function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, r
         frameloop="demand"
         poster="/img/massif-explore.jpg"
         label={label}
+        onFail={onFail}
       >
         <ExploreCamera
           layout={layout} route={route} routeEdges={routeEdges} pitch={pitch} reduced={reduced}
@@ -197,7 +200,7 @@ function Scene({ layout, finding, route, routeEdges, pitch, cutShown, desktop, r
         <CutDriver enabled={cut !== null} reduced={reduced} progress={cutProgress} />
         <Deferred>
           <CutMarker layout={layout} cut={marker} progress={cutProgress} />
-          <HoldCard layout={layout} info={info} inset={desktop ? [LEFT_PX, RIGHT_PX] : [0, 0]} />
+          <HoldCard layout={layout} info={info} chalk={finding ? isChalk(finding) : false} inset={desktop ? [LEFT_PX, RIGHT_PX] : [0, 0]} />
           <LedgeTags tags={tags} />
         </Deferred>
       </SceneCanvas>
@@ -209,7 +212,10 @@ export default function Page() {
   const { data, massif } = useSite();
   const layout = useMemo(() => (massif ? computeLayout(data.graph, massif) : null), [data, massif]);
   const webgl = useMemo(() => hasWebGL2(), []);
-  const can3d = webgl && layout !== null;
+  // A model or WebGL context that fails after the scene mounted drops the explorer to the flat view, with the note.
+  const [sceneFailed, setSceneFailed] = useState(false);
+  const onSceneFail = useCallback(() => setSceneFailed(true), []);
+  const can3d = webgl && layout !== null && !sceneFailed;
   // Two glass panels need about 1024 px; below that the explorer uses the sheet layout.
   const desktop = useMediaQuery("(min-width: 1024px)");
   const reduced = useReducedMotion();
@@ -227,6 +233,7 @@ export default function Page() {
   const finding = routeId ? findingById(data, routeId) ?? null : null;
   const route = useMemo(() => (finding ? routeKeys(finding) : null), [finding]);
   const routeEdges = useMemo(() => (finding ? finding.hops.map((h) => h.id) : null), [finding]);
+  const chalk = useMemo(() => (finding ? chalkHops(finding) : null), [finding]);
   const pitch = finding ? Math.min(storedPitch, finding.hops.length - 1) : 0;
   const c = useMemo(() => (finding ? cutOf(finding) : null), [finding]);
   const cutShown = cutOn && c !== null;
@@ -263,8 +270,8 @@ export default function Page() {
 
       {shown === "3d" && layout && (
         <Scene
-          layout={layout} finding={finding} route={route} routeEdges={routeEdges} pitch={pitch}
-          cutShown={cutShown} desktop={desktop} reduced={reduced} onSelectNode={onSelectNode}
+          layout={layout} finding={finding} route={route} routeEdges={routeEdges} chalk={chalk} pitch={pitch}
+          cutShown={cutShown} desktop={desktop} reduced={reduced} onSelectNode={onSelectNode} onFail={onSceneFail}
         />
       )}
 
@@ -272,12 +279,13 @@ export default function Page() {
         <div className="absolute inset-x-0 top-14 bottom-[350px] overflow-auto lg:top-[72px] lg:right-[384px] lg:bottom-28 lg:left-[368px] lg:overflow-hidden">
           {!can3d && (
             <p role="status" className="label px-4 pt-2 text-center text-ink-3">
-              {webgl ? "The 3D model did not load; showing the flat view." : "3D needs WebGL 2; showing the flat view."}
+              {webgl ? "The 3D scene did not load; showing the flat view." : "3D needs WebGL 2; showing the flat view."}
             </p>
           )}
           <div className="h-full min-w-[900px] lg:min-w-0">
             <FlatView
-              graph={data.graph} findings={data.findings} layout={layout} route={route} routeEdges={routeEdges} pitch={pitch}
+              graph={data.graph} findings={data.findings} layout={layout} route={route} routeEdges={routeEdges} chalk={chalk}
+              chalkRoute={finding ? isChalk(finding) : false} pitch={pitch}
               cutEdge={cutShown ? c!.edge : null} onSelectNode={onSelectNode} label={flatLabel}
             />
           </div>

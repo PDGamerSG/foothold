@@ -76,11 +76,11 @@ export function CutMarker({ layout, cut, progress, hidden = false }: {
   return (
     <Html position={position} center zIndexRange={[25, 0]} style={{ pointerEvents: "none" }}>
       {cut && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: shown ? 1 : 0 }} transition={{ duration: 0.3, ease: EASE_OUT }} className="relative">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: shown ? 1 : 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} className="relative">
           <span aria-hidden className="grid size-[22px] place-items-center rounded-full border border-rope bg-canvas/85 text-[15px] leading-none text-rope">×</span>
           <div className="absolute bottom-[18px] left-[22px] w-max max-w-60 rounded-md border border-line-strong bg-panel/90 px-3 py-2 backdrop-blur-md">
             <p className="label text-lichen">Pitch {cut.pitch} cut · {cut.technique}</p>
-            <p className="mt-0.5 text-body-s text-snow">{cut.title}</p>
+            <p className="mt-0.5 text-body-s wrap-anywhere text-snow">{cut.title}</p>
           </div>
         </motion.div>
       )}

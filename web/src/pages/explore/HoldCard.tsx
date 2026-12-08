@@ -29,7 +29,9 @@ const CARD = 300; // px: room the card needs beside a hold (it is at most 320 wi
  * It stays mounted and only hides, because drei's Html unmounts its own React root synchronously,
  * which React reports as an error when that happens inside a render.
  */
-export function HoldCard({ layout, info, inset = [0, 0] }: { layout: Layout; info: HoldInfo | null; inset?: [number, number] }) {
+export function HoldCard({ layout, info, chalk = false, inset = [0, 0] }: {
+  layout: Layout; info: HoldInfo | null; chalk?: boolean; inset?: [number, number];
+}) {
   const last = useRef<HoldInfo | null>(null);
   if (info) last.current = info;
   const shown = last.current;
@@ -49,12 +51,12 @@ export function HoldCard({ layout, info, inset = [0, 0] }: { layout: Layout; inf
             side === "right" && "translate-x-4 -translate-y-1/2",
             side === "left" && "-translate-x-[calc(100%+1rem)] -translate-y-1/2",
             side === "above" && "-translate-x-1/2 -translate-y-[calc(100%+1rem)]",
-            shown.onRoute ? "border-rope" : "border-line-strong",
+            !shown.onRoute ? "border-line-strong" : chalk ? "border-chalk" : "border-rope",
             info ? "opacity-100" : "opacity-0",
           )}
         >
           <p className="label text-ink-3">{kindOf(shown.node)} · L{shown.ledge} {shown.node.layer}</p>
-          <p className="mt-0.5 text-heading-s text-snow">{shown.node.name}</p>
+          <p className="mt-0.5 text-heading-s wrap-anywhere text-snow">{shown.node.name}</p>
           <p className="mt-1 text-body-s text-ink-2">
             {shown.count} of {shown.total} {shown.total === 1 ? "route passes" : "routes pass"} here
             {shown.count > 0 && shown.choke ? ` · choke point #${shown.choke}` : ""}

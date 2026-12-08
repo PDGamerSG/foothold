@@ -14,6 +14,8 @@ export interface RopesProps {
   edges: GraphEdge[];
   layout: Layout;
   routeEdges: string[] | null;
+  /** Route hops whose verdict is unknown: drawn in chalk, never rope orange. */
+  chalkEdges: Set<string> | null;
   draw: { current: number };
   cut: Cut;
 }
@@ -27,7 +29,9 @@ function split(r: Rope): { lower: Vec3[]; upper: Vec3[] } {
 }
 
 /** A route rope: drawn in with a dash (length L, gap L, offset L·(1 − p)), then a slow flowing dash. */
-function RouteRope({ rope, index, count, draw, cutState }: { rope: Rope; index: number; count: number; draw: { current: number }; cutState: "none" | "cut" | "beyond" }) {
+function RouteRope({ rope, index, count, draw, cutState, hex }: {
+  rope: Rope; index: number; count: number; draw: { current: number }; cutState: "none" | "cut" | "beyond"; hex: string;
+}) {
   const ref = useRef<Line2>(null);
   const reduced = useReducedMotion();
   const L = rope.length;
@@ -55,11 +59,11 @@ function RouteRope({ rope, index, count, draw, cutState }: { rope: Rope; index: 
   if (cutState === "beyond") {
     return <Line points={rope.points} color={C.snow} lineWidth={1.6} transparent opacity={0.3} dashed dashSize={0.12} gapSize={0.12} />;
   }
-  return <Line ref={ref} points={rope.points} color={ropeColor(C.rope, 2.4)} lineWidth={2.6} toneMapped={false} dashed dashSize={L} gapSize={L} dashOffset={0} />;
+  return <Line ref={ref} points={rope.points} color={ropeColor(hex, 2.4)} lineWidth={2.6} toneMapped={false} dashed dashSize={L} gapSize={L} dashOffset={0} />;
 }
 
 /** The cut hop: the lower half drains back to its source, the upper half goes grey. */
-function CutRope({ rope, progress }: { rope: Rope; progress: { current: number } }) {
+function CutRope({ rope, progress, hex }: { rope: Rope; progress: { current: number }; hex: string }) {
   const { lower, upper } = useMemo(() => split(rope), [rope]);
   const lowerRef = useRef<Line2>(null);
   const lowerLen = rope.length / 2;
@@ -71,13 +75,13 @@ function CutRope({ rope, progress }: { rope: Rope; progress: { current: number }
   });
   return (
     <group>
-      <Line ref={lowerRef} points={lower} color={ropeColor(C.rope, 2.4)} lineWidth={2.6} toneMapped={false} dashed dashSize={lowerLen} gapSize={lowerLen} />
+      <Line ref={lowerRef} points={lower} color={ropeColor(hex, 2.4)} lineWidth={2.6} toneMapped={false} dashed dashSize={lowerLen} gapSize={lowerLen} />
       <Line points={upper} color={C.snow} lineWidth={1.6} transparent opacity={0.3} dashed dashSize={0.12} gapSize={0.12} />
     </group>
   );
 }
 
-export function Ropes({ edges, layout, routeEdges, draw, cut }: RopesProps) {
+export function Ropes({ edges, layout, routeEdges, chalkEdges, draw, cut }: RopesProps) {
   const onRoute = new Set(routeEdges ?? []);
   const cutIndex = cut && routeEdges ? routeEdges.indexOf(cut.edge) : -1;
   return (
@@ -90,9 +94,10 @@ export function Ropes({ edges, layout, routeEdges, draw, cut }: RopesProps) {
       })}
       {routeEdges?.map((id, i) => {
         const rope = layout.ropes.get(id)!;
-        if (cut && id === cut.edge) return <CutRope key={id} rope={rope} progress={cut.progress} />;
+        const hex = chalkEdges?.has(id) ? C.chalk : C.rope;
+        if (cut && id === cut.edge) return <CutRope key={id} rope={rope} progress={cut.progress} hex={hex} />;
         const state = cutIndex >= 0 && i > cutIndex ? "beyond" : "none";
-        return <RouteRope key={id} rope={rope} index={i} count={routeEdges.length} draw={draw} cutState={state} />;
+        return <RouteRope key={id} rope={rope} index={i} count={routeEdges.length} draw={draw} cutState={state} hex={hex} />;
       })}
     </group>
   );

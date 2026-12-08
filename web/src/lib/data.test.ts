@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/acme.json";
 import type { SiteData } from "./types";
-import { bestFix, chokeRanks, closesCount, cutOf, findingById, findingsThrough, groupByJewel, routeKeys } from "./data";
+import { bestFix, chalkHops, chokeRanks, closesCount, cutOf, findingById, findingsThrough, groupByJewel, isChalk, routeKeys } from "./data";
 
 const data = raw as unknown as SiteData;
 
@@ -61,5 +61,20 @@ describe("data selectors", () => {
     expect(ranks.has("arn:aws:s3:::acme-prod-customer-data")).toBe(false);
     // A hold no route passes through has no rank.
     expect(ranks.has("arn:aws:iam::111122223333:role/lambda-admin-exec")).toBe(false);
+  });
+});
+
+describe("chalk hops", () => {
+  it("draws every hop of an unknown route in chalk", () => {
+    const f = findingById(data, "F-c1234e")!;
+    expect(isChalk(f)).toBe(true);
+    expect([...chalkHops(f)]).toEqual(f.hops.map((h) => h.id));
+  });
+  it("draws only the unknown hops of a reachable route in chalk", () => {
+    const f = findingById(data, "F-5b7793")!;
+    expect(isChalk(f)).toBe(false);
+    expect(chalkHops(f).size).toBe(0);
+    const mixed = { ...f, hops: f.hops.map((h, i) => (i === 1 ? { ...h, verdict: "unknown" as const } : h)) };
+    expect([...chalkHops(mixed)]).toEqual([f.hops[1].id]);
   });
 });

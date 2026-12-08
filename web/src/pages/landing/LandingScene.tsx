@@ -14,6 +14,7 @@ import { CutDriver, CutMarker, Deferred, ledgePoint, ledgeTags } from "@/scene/S
 import { BEATS, HERO_SHOT, landingShots, type Shot } from "./beats";
 import { HERO_ROUTE, holdCallouts, type HoldCallout } from "./copy";
 import { LandingCamera, posterLens } from "./LandingCamera";
+import { HERO_POSTER, posterFocus } from "./poster";
 
 const FIRST_PITCH = BEATS.indexOf("pitch1");
 const CUT = BEATS.indexOf("cut");
@@ -43,7 +44,7 @@ function BeatHtml({ position, beat, show, z = 10, children }: {
   });
   return (
     <Html position={position} zIndexRange={[z, 0]} style={{ pointerEvents: "none" }}>
-      <div ref={el} aria-hidden className="opacity-0 transition-opacity duration-300 ease-out">{children}</div>
+      <div ref={el} aria-hidden className="opacity-0 transition-opacity duration-250 ease-out">{children}</div>
     </Html>
   );
 }
@@ -113,7 +114,7 @@ function HoldCallouts({ layout, keys, beat }: { layout: Layout; keys: HoldCallou
         <div className={`hidden -translate-y-1/2 md:block ${sides[i] === "left" ? "-translate-x-[calc(100%+1rem)]" : "translate-x-4"}`}>
           <div className="w-max max-w-60 rounded-md border border-line-strong bg-canvas/80 px-2.5 py-1.5 backdrop-blur-md">
             <p className="label text-ink-3">L{p.ledge} {h.layer} · {h.role}</p>
-            <p className="text-heading-s text-snow">{h.name}</p>
+            <p className="text-heading-s wrap-anywhere text-snow">{h.name}</p>
           </div>
         </div>
       </BeatHtml>
@@ -180,11 +181,12 @@ export default function LandingScene({ beat, cutOn, index, reduced }: {
         draw={draw}
         hovered={null}
         frameloop="always"
-        poster="/img/massif-hero.jpg"
+        poster={HERO_POSTER}
+        posterFocus={posterFocus(wide)}
         label={label}
         onReady={onReady}
       >
-        <LandingCamera layout={layout} routeEdges={routeEdges} beat={beat} reduced={reduced} onBeat={onBeat} />
+        <LandingCamera layout={layout} routeEdges={routeEdges} beat={beat} reduced={reduced} focus={posterFocus(wide)} onBeat={onBeat} />
         {ready && <HeroDraw draw={draw} reduced={reduced} />}
         <CutDriver enabled={cutOn} reduced={reduced} progress={cutProgress} />
         <Deferred>

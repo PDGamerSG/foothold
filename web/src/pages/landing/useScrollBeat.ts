@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import { beatAt, beatIndex, type BeatMark } from "./beats";
 
-/** Continuous beat index: element i with data-beat is at the viewport centre when the value is i. */
+/**
+ * Continuous beat index: the element marked data-beat="name" is at the viewport centre when the value is
+ * BEATS.indexOf(name). Keyed by name, so a section that is missing does not shift the beats after it.
+ */
 export function useScrollBeat(): { current: number } {
   const beat = useRef({ current: 0 }).current;
   useEffect(() => {
-    const els = () => [...document.querySelectorAll<HTMLElement>("[data-beat]")];
     const update = () => {
-      const list = els();
-      if (!list.length) return;
-      const mid = window.innerHeight / 2;
-      const centres = list.map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
-      if (mid <= centres[0]) { beat.current = 0; return; }
-      for (let i = 0; i < centres.length - 1; i++) {
-        if (mid <= centres[i + 1]) { beat.current = i + (mid - centres[i]) / (centres[i + 1] - centres[i]); return; }
+      const marks: BeatMark[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>("[data-beat]")) {
+        const b = beatIndex(el.dataset.beat);
+        if (b < 0) continue;
+        const r = el.getBoundingClientRect();
+        marks.push({ beat: b, centre: r.top + r.height / 2 });
       }
-      beat.current = list.length - 1;
+      if (marks.length) beat.current = beatAt(window.innerHeight / 2, marks);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });

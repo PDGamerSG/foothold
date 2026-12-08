@@ -14,19 +14,21 @@ const POSTER = { aspect: 1440 / 900, vfov: 2 * Math.atan((18 / 44) * (900 / 1440
 
 /**
  * Gives a camera the poster's lens for a w × h canvas. The poster is drawn with object-fit: cover, so this frames
- * what cover shows: the poster scaled to fill the canvas and cropped to it.
+ * what cover shows: the poster scaled to fill the canvas and cropped to it, at horizontal object-position `focus`
+ * (0.5 centres the crop; see posterFocus).
  */
-export function posterLens(cam: THREE.PerspectiveCamera, w: number, h: number) {
+export function posterLens(cam: THREE.PerspectiveCamera, w: number, h: number, focus = 0.5) {
   const pw = Math.max(w, h * POSTER.aspect);
   const ph = pw / POSTER.aspect;
   cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(POSTER.vfov / 2) * (h / ph)));
   cam.aspect = w / h;
-  cam.setViewOffset(w, h, POSTER.shiftX * pw, -POSTER.shiftY * pw, w, h);
+  // object-position moves the visible crop (pw − w)·(focus − ½) px right of the poster's centre; follow it.
+  cam.setViewOffset(w, h, POSTER.shiftX * pw + (pw - w) * (focus - 0.5), -POSTER.shiftY * pw, w, h);
   cam.updateProjectionMatrix();
 }
 
-export function LandingCamera({ layout, routeEdges, beat, reduced, onBeat }: {
-  layout: Layout; routeEdges: string[]; beat: { current: number }; reduced: boolean; onBeat?: (b: number) => void;
+export function LandingCamera({ layout, routeEdges, beat, reduced, focus, onBeat }: {
+  layout: Layout; routeEdges: string[]; beat: { current: number }; reduced: boolean; focus: number; onBeat?: (b: number) => void;
 }) {
   const shots = useMemo(() => landingShots(layout, routeEdges), [layout, routeEdges]);
   const target = useMemo(() => new THREE.Vector3(...shots[0].target), [shots]);
@@ -34,9 +36,9 @@ export function LandingCamera({ layout, routeEdges, beat, reduced, onBeat }: {
   const size = useThree((s) => s.size);
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
-    posterLens(cam, size.width, size.height);
+    posterLens(cam, size.width, size.height, focus);
     return () => cam.clearViewOffset();
-  }, [camera, size]);
+  }, [camera, size, focus]);
   // Start on the current beat's shot (the hero on a fresh load, matching the poster), not on a flight from the default camera.
   useLayoutEffect(() => {
     const s = shotAt(shots, reduced ? Math.round(beat.current) : beat.current);
