@@ -94,7 +94,7 @@ export function Ropes({ edges, layout, routeEdges, chalkEdges, draw, cut }: Rope
       })}
       {routeEdges?.map((id, i) => {
         const rope = layout.ropes.get(id)!;
-        const hex = chalkEdges?.has(id) ? C.chalk : C.rope;
+        const hex = chalkEdges?.has(id) ? C.chalkLit : C.ropeLit;
         if (cut && id === cut.edge) return <CutRope key={id} rope={rope} progress={cut.progress} hex={hex} />;
         const state = cutIndex >= 0 && i > cutIndex ? "beyond" : "none";
         return <RouteRope key={id} rope={rope} index={i} count={routeEdges.length} draw={draw} cutState={state} hex={hex} />;

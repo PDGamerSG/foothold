@@ -4,15 +4,16 @@ import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 let hl: Promise<HighlighterCore> | null = null;
 const theme = {
+  // The palette tokens (styles/index.css) as hex: shiki needs literal colours. Comments use ink-3, which keeps 4.5:1.
   name: "ascent-night", type: "dark" as const,
-  colors: { "editor.background": "#0b0d0c", "editor.foreground": "#a9afa8" },
+  colors: { "editor.background": "#15120f", "editor.foreground": "#c4bcb3" },
   tokenColors: [
-    { scope: ["markup.inserted"], settings: { foreground: "#b9c97b" } },
-    { scope: ["markup.deleted"], settings: { foreground: "#ff5b23" } },
-    { scope: ["keyword", "storage", "support.function"], settings: { foreground: "#f2f1ea" } },
-    { scope: ["string"], settings: { foreground: "#b9c97b" } },
-    { scope: ["comment"], settings: { foreground: "#59635d" } },
-    { scope: ["variable", "entity.name"], settings: { foreground: "#e8c547" } },
+    { scope: ["markup.inserted"], settings: { foreground: "#b8c687" } },
+    { scope: ["markup.deleted"], settings: { foreground: "#f2573b" } },
+    { scope: ["keyword", "storage", "support.function"], settings: { foreground: "#f1ece4" } },
+    { scope: ["string"], settings: { foreground: "#b8c687" } },
+    { scope: ["comment"], settings: { foreground: "#9c948b" } },
+    { scope: ["variable", "entity.name"], settings: { foreground: "#e4bb65" } },
   ],
 };
 function highlighter() {
@@ -32,6 +33,6 @@ export function CodeBlock({ code, lang, className }: { code: string; lang: "diff
     return () => { live = false; };
   }, [code, lang]);
   return html
-    ? <div className={`overflow-x-auto rounded-sm border border-line font-mono text-code [&_pre]:bg-canvas! [&_pre]:p-3 ${className ?? ""}`} dangerouslySetInnerHTML={{ __html: html }} />
-    : <pre className={`overflow-x-auto rounded-sm border border-line bg-canvas p-3 font-mono text-code text-ink-2 ${className ?? ""}`}>{code}</pre>;
+    ? <div className={`overflow-x-auto rounded-md border border-line font-mono text-code shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] [&_pre]:bg-canvas! [&_pre]:p-3.5 ${className ?? ""}`} dangerouslySetInnerHTML={{ __html: html }} />
+    : <pre className={`overflow-x-auto rounded-md border border-line bg-canvas p-3.5 font-mono text-code text-ink-2 shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] ${className ?? ""}`}>{code}</pre>;
 }

@@ -82,7 +82,7 @@ export function SceneCanvas(p: SceneProps) {
           >
             <color attach="background" args={[C.canvas]} />
             <fog attach="fog" args={[C.canvas, 20, 42]} />
-            <hemisphereLight args={["#cfd8ff", "#0b0d0c", 0.35]} />
+            <hemisphereLight args={["#d6dcf2", C.canvas, 0.35]} />
             <directionalLight position={[-9, 9, 6]} intensity={1.6} color="#cfdcff" />
             <directionalLight position={[8, 4, -9]} intensity={0.35} color="#ff9a6a" />
             <PerformanceMonitor onDecline={() => setFx(false)} />
