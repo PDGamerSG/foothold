@@ -187,8 +187,15 @@ $("run").addEventListener("click", run);
 $("mcp-cli").textContent = "claude mcp add --transport http foothold-acme " + DATA.mcp_url;
 $("mcp-json").textContent = JSON.stringify({ mcpServers: { "foothold-acme": { type: "http", url: DATA.mcp_url } } }, null, 2);
 
-const wanted = new URLSearchParams(location.hash.slice(1)).get("q");
-select(DATA.queries.some(q => q.name === wanted) ? wanted : DATA.default);
+function wanted() {
+  const name = new URLSearchParams(location.hash.slice(1)).get("q");
+  return DATA.queries.some(q => q.name === name) ? name : null;
+}
+window.addEventListener("hashchange", () => {
+  const name = wanted();
+  if (name && (!current || current.name !== name)) { select(name); run(); }
+});
+select(wanted() || DATA.default);
 run();
 </script>
 </body>
