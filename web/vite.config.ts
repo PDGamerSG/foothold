@@ -13,7 +13,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // The hosted read-only store (deploy/query) that the live dashboard queries; render.yaml allows it too.
+  "connect-src 'self' https://foothold-query.onrender.com",
   "worker-src 'self' blob:",
   "base-uri 'none'",
   "form-action 'none'",
@@ -33,5 +34,16 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), cspMeta()],
   resolve: { alias: { "@": path.resolve(__dirname, "./src") } },
   build: { target: "es2022", chunkSizeWarningLimit: 900 },
+  // In development the hosted store answers through this proxy: its CORS list names only the deployed origins.
+  server: {
+    proxy: {
+      "/live": {
+        target: "https://foothold-query.onrender.com",
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/live/, ""),
+        configure: (proxy) => proxy.on("proxyReq", (req) => req.removeHeader("origin")),
+      },
+    },
+  },
   test: { environment: "node", include: ["src/**/*.test.ts"] },
 });
