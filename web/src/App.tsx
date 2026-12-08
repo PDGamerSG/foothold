@@ -15,6 +15,9 @@ const HowItWorks = lazy(() => import("@/pages/how/HowItWorksPage"));
 const Dashboard = lazy(() => import("@/pages/dashboard/DashboardPage"));
 const TryPage = lazy(() => import("@/pages/try/TryPage"));
 const ConsolePage = lazy(() => import("@/pages/ConsolePage"));
+const ReposPage = lazy(() => import("@/pages/repos/ReposPage"));
+const RepoPage = lazy(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoPage })));
+const RepoScanPage = lazy(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoScanPage })));
 const ReportPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
 const FleetPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
 
@@ -40,6 +43,9 @@ export default function App() {
           <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/console" component={ConsolePage} />
+          <Route path="/repos" component={ReposPage} />
+          <Route path="/repos/scan" component={RepoScanPage} />
+          <Route path="/repos/:name" component={RepoPage} />
           <Route path="/report" component={ReportPage} />
           <Route path="/fleet" component={FleetPage} />
           <Route path="/try" component={TryPage} />

@@ -1,0 +1,54 @@
+{
+ "repo": "PDGamerSG/On-Record",
+ "sha": "5b24313ad7adc586d2e5cf75ed44657afd4aa513",
+ "workflows": 1,
+ "jobs": 1,
+ "notes": [],
+ "graph": {
+  "nodes": 6,
+  "relationships": 4
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "checks.yml#graph",
+   "file": ".github/workflows/checks.yml",
+   "line": 26,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 1,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "https://onrecord.pallabdas.me/",
+ "stars": 0,
+ "upstream": null
+}

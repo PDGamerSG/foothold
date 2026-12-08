@@ -1,0 +1,3534 @@
+{
+ "repo": "PDGamerSG/hindsight",
+ "sha": "7a0c8801bb3261c6e56df3c1feec6ff72f70d723",
+ "workflows": 9,
+ "jobs": 113,
+ "notes": [],
+ "graph": {
+  "nodes": 373,
+  "relationships": 611
+ },
+ "footholds": [
+  "Maintainer of astral-sh/setup-uv",
+  "Maintainer of azure/setup-helm",
+  "Maintainer of denoland/setup-deno",
+  "Maintainer of docker/build-push-action",
+  "Maintainer of docker/login-action",
+  "Maintainer of docker/metadata-action",
+  "Maintainer of docker/setup-buildx-action",
+  "Maintainer of docker/setup-qemu-action",
+  "Maintainer of dtolnay/rust-toolchain",
+  "Maintainer of jlumbroso/free-disk-space",
+  "Maintainer of pypa/gh-action-pypi-publish",
+  "Maintainer of sigstore/cosign-installer",
+  "Maintainer of softprops/action-gh-release",
+  "Maintainer of taiki-e/install-action"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "token:PDGamerSG/hindsight:attestations",
+   "jewel": "GITHUB_TOKEN attestations: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "release-integration.yml#publish",
+    "GITHUB_TOKEN attestations: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 54,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 11,
+     "excerpt": "attestations: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "token:PDGamerSG/hindsight:pages",
+   "jewel": "GITHUB_TOKEN pages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "deploy-docs.yml#build",
+    "GITHUB_TOKEN pages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/deploy-docs.yml",
+     "line": 32,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/deploy-docs.yml",
+     "line": 11,
+     "excerpt": "pages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:AWS_ACCESS_KEY_ID",
+   "jewel": "secret AWS_ACCESS_KEY_ID",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-api-llm-acceptance",
+    "secret AWS_ACCESS_KEY_ID"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2001,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1944,
+     "excerpt": "uses secrets.AWS_ACCESS_KEY_ID"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:AWS_REGION_NAME",
+   "jewel": "secret AWS_REGION_NAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-api-llm-acceptance",
+    "secret AWS_REGION_NAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2001,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1944,
+     "excerpt": "uses secrets.AWS_REGION_NAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:AWS_SECRET_ACCESS_KEY",
+   "jewel": "secret AWS_SECRET_ACCESS_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-api-llm-acceptance",
+    "secret AWS_SECRET_ACCESS_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2001,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1944,
+     "excerpt": "uses secrets.AWS_SECRET_ACCESS_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
+   "jewel": "secret COHERE_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-pip-slim",
+    "secret COHERE_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 4540,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 4511,
+     "excerpt": "uses secrets.COHERE_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 24,
+   "verdict": "reachable",
+   "id": "R-007",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "windows-smoke.yml#windows-client-smoke",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/windows-smoke.yml",
+     "line": 45,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/windows-smoke.yml",
+     "line": 18,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:GEMINI_API_KEY",
+   "jewel": "secret GEMINI_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 5,
+   "verdict": "reachable",
+   "id": "R-008",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-api-oracle",
+    "secret GEMINI_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2148,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.GEMINI_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:GROQ_API_KEY",
+   "jewel": "secret GROQ_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-009",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-api-llm-acceptance",
+    "secret GROQ_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2001,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1944,
+     "excerpt": "uses secrets.GROQ_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:NPM_TOKEN",
+   "jewel": "secret NPM_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-010",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "release-integration.yml#publish",
+    "secret NPM_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 54,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 9,
+     "excerpt": "uses secrets.NPM_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:OBSIDIAN_DIST_TOKEN",
+   "jewel": "secret OBSIDIAN_DIST_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-011",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "release-integration.yml#publish",
+    "secret OBSIDIAN_DIST_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 54,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 9,
+     "excerpt": "uses secrets.OBSIDIAN_DIST_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:OPENAI_API_KEY",
+   "jewel": "secret OPENAI_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 4,
+   "verdict": "reachable",
+   "id": "R-012",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "test.yml#test-hermes-compat",
+    "secret OPENAI_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 4899,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 4882,
+     "excerpt": "uses secrets.OPENAI_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:PERF_DASHBOARD_TOKEN",
+   "jewel": "secret PERF_DASHBOARD_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 4,
+   "verdict": "reachable",
+   "id": "R-013",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "perf-test.yml#system-evals",
+    "secret PERF_DASHBOARD_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/perf-test.yml",
+     "line": 367,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/perf-test.yml",
+     "line": 336,
+     "excerpt": "uses secrets.PERF_DASHBOARD_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/hindsight:UMAMI_WEBSITE_ID",
+   "jewel": "secret UMAMI_WEBSITE_ID",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-014",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "deploy-docs.yml#build",
+    "secret UMAMI_WEBSITE_ID"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/deploy-docs.yml",
+     "line": 32,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/deploy-docs.yml",
+     "line": 21,
+     "excerpt": "uses secrets.UMAMI_WEBSITE_ID"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:azure/setup-helm",
+   "foothold": "Maintainer of azure/setup-helm",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-015",
+   "route": [
+    "Maintainer of azure/setup-helm",
+    "release.yml#release-helm-chart",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 531,
+     "excerpt": "azure/setup-helm@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 523,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:denoland/setup-deno",
+   "foothold": "Maintainer of denoland/setup-deno",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-016",
+   "route": [
+    "Maintainer of denoland/setup-deno",
+    "test.yml#test-typescript-client-deno",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2843,
+     "excerpt": "denoland/setup-deno@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2796,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-017",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "release.yml#release-docker-images",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "docker/build-push-action@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 379,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
+   "jewel": "secret COHERE_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-018",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "test.yml#build-docker-images",
+    "secret COHERE_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1692,
+     "excerpt": "docker/build-push-action@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1621,
+     "excerpt": "uses secrets.COHERE_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-019",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "test.yml#build-docker-images",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1692,
+     "excerpt": "docker/build-push-action@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1621,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-020",
+   "route": [
+    "Maintainer of docker/login-action",
+    "sign-images.yml#sign",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sign-images.yml",
+     "line": 36,
+     "excerpt": "docker/login-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sign-images.yml",
+     "line": 12,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-021",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    "release.yml#release-docker-images",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 449,
+     "excerpt": "docker/metadata-action@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 379,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-022",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "sign-images.yml#sign",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sign-images.yml",
+     "line": 33,
+     "excerpt": "docker/setup-buildx-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sign-images.yml",
+     "line": 12,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
+   "jewel": "secret COHERE_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-023",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "test.yml#build-docker-images",
+    "secret COHERE_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1689,
+     "excerpt": "docker/setup-buildx-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1621,
+     "excerpt": "uses secrets.COHERE_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-024",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "test.yml#build-docker-images",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1689,
+     "excerpt": "docker/setup-buildx-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1621,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-qemu-action",
+   "foothold": "Maintainer of docker/setup-qemu-action",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-025",
+   "route": [
+    "Maintainer of docker/setup-qemu-action",
+    "release.yml#release-docker-images",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 431,
+     "excerpt": "docker/setup-qemu-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 379,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:dtolnay/rust-toolchain",
+   "foothold": "Maintainer of dtolnay/rust-toolchain",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 4,
+   "verdict": "reachable",
+   "id": "R-026",
+   "route": [
+    "Maintainer of dtolnay/rust-toolchain",
+    "test.yml#test-doc-examples",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 5064,
+     "excerpt": "dtolnay/rust-toolchain@stable is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 5025,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:jlumbroso/free-disk-space",
+   "foothold": "Maintainer of jlumbroso/free-disk-space",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-027",
+   "route": [
+    "Maintainer of jlumbroso/free-disk-space",
+    "release.yml#release-docker-images",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 420,
+     "excerpt": "jlumbroso/free-disk-space@main is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 379,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:jlumbroso/free-disk-space",
+   "foothold": "Maintainer of jlumbroso/free-disk-space",
+   "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
+   "jewel": "secret COHERE_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-028",
+   "route": [
+    "Maintainer of jlumbroso/free-disk-space",
+    "test.yml#test-api-oracle",
+    "secret COHERE_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2102,
+     "excerpt": "jlumbroso/free-disk-space@main is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.COHERE_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:jlumbroso/free-disk-space",
+   "foothold": "Maintainer of jlumbroso/free-disk-space",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 4,
+   "verdict": "reachable",
+   "id": "R-029",
+   "route": [
+    "Maintainer of jlumbroso/free-disk-space",
+    "test.yml#test-typescript-client-oracle",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2664,
+     "excerpt": "jlumbroso/free-disk-space@main is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2615,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:jlumbroso/free-disk-space",
+   "foothold": "Maintainer of jlumbroso/free-disk-space",
+   "jewel_key": "secret:PDGamerSG/hindsight:GEMINI_API_KEY",
+   "jewel": "secret GEMINI_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-030",
+   "route": [
+    "Maintainer of jlumbroso/free-disk-space",
+    "test.yml#test-api-oracle",
+    "secret GEMINI_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2102,
+     "excerpt": "jlumbroso/free-disk-space@main is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.GEMINI_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:jlumbroso/free-disk-space",
+   "foothold": "Maintainer of jlumbroso/free-disk-space",
+   "jewel_key": "secret:PDGamerSG/hindsight:OPENAI_API_KEY",
+   "jewel": "secret OPENAI_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-031",
+   "route": [
+    "Maintainer of jlumbroso/free-disk-space",
+    "test.yml#test-api-oracle",
+    "secret OPENAI_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2102,
+     "excerpt": "jlumbroso/free-disk-space@main is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.OPENAI_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:pypa/gh-action-pypi-publish",
+   "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+   "jewel_key": "token:PDGamerSG/hindsight:attestations",
+   "jewel": "GITHUB_TOKEN attestations: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-032",
+   "route": [
+    "Maintainer of pypa/gh-action-pypi-publish",
+    "release-integration.yml#publish",
+    "GITHUB_TOKEN attestations: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 71,
+     "excerpt": "pypa/gh-action-pypi-publish@release/v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 11,
+     "excerpt": "attestations: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:pypa/gh-action-pypi-publish",
+   "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+   "jewel_key": "secret:PDGamerSG/hindsight:NPM_TOKEN",
+   "jewel": "secret NPM_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-033",
+   "route": [
+    "Maintainer of pypa/gh-action-pypi-publish",
+    "release-integration.yml#publish",
+    "secret NPM_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 71,
+     "excerpt": "pypa/gh-action-pypi-publish@release/v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 9,
+     "excerpt": "uses secrets.NPM_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:pypa/gh-action-pypi-publish",
+   "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+   "jewel_key": "secret:PDGamerSG/hindsight:OBSIDIAN_DIST_TOKEN",
+   "jewel": "secret OBSIDIAN_DIST_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-034",
+   "route": [
+    "Maintainer of pypa/gh-action-pypi-publish",
+    "release-integration.yml#publish",
+    "secret OBSIDIAN_DIST_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 71,
+     "excerpt": "pypa/gh-action-pypi-publish@release/v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 9,
+     "excerpt": "uses secrets.OBSIDIAN_DIST_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:sigstore/cosign-installer",
+   "foothold": "Maintainer of sigstore/cosign-installer",
+   "jewel_key": "token:PDGamerSG/hindsight:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-035",
+   "route": [
+    "Maintainer of sigstore/cosign-installer",
+    "sign-images.yml#sign",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sign-images.yml",
+     "line": 43,
+     "excerpt": "sigstore/cosign-installer@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sign-images.yml",
+     "line": 12,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:softprops/action-gh-release",
+   "foothold": "Maintainer of softprops/action-gh-release",
+   "jewel_key": "token:PDGamerSG/hindsight:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-036",
+   "route": [
+    "Maintainer of softprops/action-gh-release",
+    "release.yml#create-github-release",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 655,
+     "excerpt": "softprops/action-gh-release@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 557,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:taiki-e/install-action",
+   "foothold": "Maintainer of taiki-e/install-action",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-037",
+   "route": [
+    "Maintainer of taiki-e/install-action",
+    "test.yml#test-rust-cli",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1425,
+     "excerpt": "taiki-e/install-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 1384,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "known-compromised-action",
+   "severity": "high",
+   "title": "Uses an action with a known compromise",
+   "job": "security-scan.yml#scan-published",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 41,
+   "detail": "aquasecurity/trivy-action@v0.36.0: tags force-pushed on 2026-03-19 (CVE-2026-33634)"
+  },
+  {
+   "id": "known-compromised-action",
+   "severity": "high",
+   "title": "Uses an action with a known compromise",
+   "job": "security-scan.yml#scan-next-build",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 100,
+   "detail": "aquasecurity/trivy-action@v0.36.0: tags force-pushed on 2026-03-19 (CVE-2026-33634)"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "deploy-docs.yml#build",
+   "file": ".github/workflows/deploy-docs.yml",
+   "line": 32,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "perf-test.yml#perf-test",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 79,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "perf-test.yml#amb",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 183,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "perf-test.yml#obs",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 276,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "perf-test.yml#system-evals",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 367,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release-integration.yml#publish",
+   "file": ".github/workflows/release-integration.yml",
+   "line": 54,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release-integration.yml#publish",
+   "file": ".github/workflows/release-integration.yml",
+   "line": 71,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 19,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 87,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 93,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 99,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 105,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 111,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-python-packages",
+   "file": ".github/workflows/release.yml",
+   "line": 117,
+   "detail": "pypa/gh-action-pypi-publish@release/v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-rust-cli",
+   "file": ".github/workflows/release.yml",
+   "line": 322,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-rust-cli",
+   "file": ".github/workflows/release.yml",
+   "line": 332,
+   "detail": "taiki-e/install-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 420,
+   "detail": "jlumbroso/free-disk-space@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 431,
+   "detail": "docker/setup-qemu-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 434,
+   "detail": "docker/setup-buildx-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 437,
+   "detail": "docker/login-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 449,
+   "detail": "docker/metadata-action@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 485,
+   "detail": "docker/build-push-action@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-docker-images",
+   "file": ".github/workflows/release.yml",
+   "line": 497,
+   "detail": "sigstore/cosign-installer@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#release-helm-chart",
+   "file": ".github/workflows/release.yml",
+   "line": 531,
+   "detail": "azure/setup-helm@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#create-github-release",
+   "file": ".github/workflows/release.yml",
+   "line": 655,
+   "detail": "softprops/action-gh-release@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "security-scan.yml#scan-published",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 41,
+   "detail": "aquasecurity/trivy-action@v0.36.0: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "security-scan.yml#scan-next-build",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 65,
+   "detail": "jlumbroso/free-disk-space@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "security-scan.yml#scan-next-build",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 76,
+   "detail": "docker/setup-buildx-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "security-scan.yml#scan-next-build",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 87,
+   "detail": "docker/build-push-action@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "security-scan.yml#scan-next-build",
+   "file": ".github/workflows/security-scan.yml",
+   "line": 100,
+   "detail": "aquasecurity/trivy-action@v0.36.0: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "sign-images.yml#sign",
+   "file": ".github/workflows/sign-images.yml",
+   "line": 33,
+   "detail": "docker/setup-buildx-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "sign-images.yml#sign",
+   "file": ".github/workflows/sign-images.yml",
+   "line": 36,
+   "detail": "docker/login-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "sign-images.yml#sign",
+   "file": ".github/workflows/sign-images.yml",
+   "line": 43,
+   "detail": "sigstore/cosign-installer@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#detect-changes",
+   "file": ".github/workflows/test.yml",
+   "line": 93,
+   "detail": "dorny/paths-filter@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#typecheck-api",
+   "file": ".github/workflows/test.yml",
+   "line": 337,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#build-api-python-versions",
+   "file": ".github/workflows/test.yml",
+   "line": 377,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-github-copilot-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 714,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-ai-sdk-integration-deno",
+   "file": ".github/workflows/test.yml",
+   "line": 807,
+   "detail": "denoland/setup-deno@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-pipecat-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1056,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-google-adk-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1093,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-gemini-spark-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1130,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-meta-muse-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1163,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-roo-code-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1224,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-rust-cli",
+   "file": ".github/workflows/test.yml",
+   "line": 1413,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-rust-cli",
+   "file": ".github/workflows/test.yml",
+   "line": 1425,
+   "detail": "taiki-e/install-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-rust-cli",
+   "file": ".github/workflows/test.yml",
+   "line": 1464,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#lint-helm-chart",
+   "file": ".github/workflows/test.yml",
+   "line": 1553,
+   "detail": "azure/setup-helm@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#build-docker-images",
+   "file": ".github/workflows/test.yml",
+   "line": 1678,
+   "detail": "jlumbroso/free-disk-space@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#build-docker-images",
+   "file": ".github/workflows/test.yml",
+   "line": 1689,
+   "detail": "docker/setup-buildx-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#build-docker-images",
+   "file": ".github/workflows/test.yml",
+   "line": 1692,
+   "detail": "docker/build-push-action@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-api",
+   "file": ".github/workflows/test.yml",
+   "line": 1771,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-api-llm-core",
+   "file": ".github/workflows/test.yml",
+   "line": 1898,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-api-llm-acceptance",
+   "file": ".github/workflows/test.yml",
+   "line": 2001,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-api-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2102,
+   "detail": "jlumbroso/free-disk-space@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-api-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2148,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-python-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2222,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-typescript-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2334,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-python-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2483,
+   "detail": "jlumbroso/free-disk-space@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-python-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2526,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-typescript-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2664,
+   "detail": "jlumbroso/free-disk-space@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-typescript-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2707,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-typescript-client-deno",
+   "file": ".github/workflows/test.yml",
+   "line": 2825,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-typescript-client-deno",
+   "file": ".github/workflows/test.yml",
+   "line": 2843,
+   "detail": "denoland/setup-deno@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#build-rust-cli-arm64",
+   "file": ".github/workflows/test.yml",
+   "line": 2934,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-rust-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2981,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-rust-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2992,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-go-client",
+   "file": ".github/workflows/test.yml",
+   "line": 3097,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-openclaw-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3212,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3341,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-system",
+   "file": ".github/workflows/test.yml",
+   "line": 3441,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-ag2-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3481,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-aider-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3518,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-autogen-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3557,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-composio-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3596,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-continue-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3639,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-smolagents-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3678,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-dify-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3716,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-agent-framework-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3816,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-extension-supabase-tenant",
+   "file": ".github/workflows/test.yml",
+   "line": 3860,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-extension-static-keys-tenant",
+   "file": ".github/workflows/test.yml",
+   "line": 3907,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-extension-bank-llm-routing",
+   "file": ".github/workflows/test.yml",
+   "line": 3954,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-crewai-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3994,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-vapi-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4032,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-superagent-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4069,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-litellm-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4108,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-pydantic-ai-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4147,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-hermes-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4184,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-langgraph-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4217,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-llamaindex-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4256,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-haystack-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4295,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-openai-agents-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4334,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-openhands-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4373,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-devin-desktop-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4412,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-claude-agent-sdk-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4450,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-agentcore-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4489,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-pip-slim",
+   "file": ".github/workflows/test.yml",
+   "line": 4540,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-embed",
+   "file": ".github/workflows/test.yml",
+   "line": 4651,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-embed-windows",
+   "file": ".github/workflows/test.yml",
+   "line": 4728,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-embed-windows",
+   "file": ".github/workflows/test.yml",
+   "line": 4765,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-hermes-compat",
+   "file": ".github/workflows/test.yml",
+   "line": 4899,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-hindsight-all",
+   "file": ".github/workflows/test.yml",
+   "line": 4966,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-doc-examples",
+   "file": ".github/workflows/test.yml",
+   "line": 5064,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-doc-examples",
+   "file": ".github/workflows/test.yml",
+   "line": 5084,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-upgrade",
+   "file": ".github/workflows/test.yml",
+   "line": 5210,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#check-unused-code",
+   "file": ".github/workflows/test.yml",
+   "line": 5289,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#verify-generated-files",
+   "file": ".github/workflows/test.yml",
+   "line": 5334,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#verify-generated-files",
+   "file": ".github/workflows/test.yml",
+   "line": 5351,
+   "detail": "dtolnay/rust-toolchain@stable: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#check-openapi-compatibility",
+   "file": ".github/workflows/test.yml",
+   "line": 5421,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#check-cli-coverage",
+   "file": ".github/workflows/test.yml",
+   "line": 5487,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#check-client-coverage",
+   "file": ".github/workflows/test.yml",
+   "line": 5528,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test.yml#test-dev",
+   "file": ".github/workflows/test.yml",
+   "line": 5565,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "windows-smoke.yml#windows-client-smoke",
+   "file": ".github/workflows/windows-smoke.yml",
+   "line": 45,
+   "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "perf-test.yml#perf-test",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 71,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "perf-test.yml#amb",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 141,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "perf-test.yml#obs",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 253,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "perf-test.yml#system-evals",
+   "file": ".github/workflows/perf-test.yml",
+   "line": 336,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "release.yml#release-typescript-client",
+   "file": ".github/workflows/release.yml",
+   "line": 136,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "release.yml#release-hindsight-all-npm",
+   "file": ".github/workflows/release.yml",
+   "line": 185,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "release.yml#release-control-plane",
+   "file": ".github/workflows/release.yml",
+   "line": 234,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "release.yml#release-rust-cli",
+   "file": ".github/workflows/release.yml",
+   "line": 296,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#check-integration-lockfiles",
+   "file": ".github/workflows/test.yml",
+   "line": 298,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#typecheck-api",
+   "file": ".github/workflows/test.yml",
+   "line": 314,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-api-python-versions",
+   "file": ".github/workflows/test.yml",
+   "line": 359,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-typescript-client",
+   "file": ".github/workflows/test.yml",
+   "line": 412,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-hindsight-all-npm",
+   "file": ".github/workflows/test.yml",
+   "line": 439,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-openclaw-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 469,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#smoke-openclaw-install",
+   "file": ".github/workflows/test.yml",
+   "line": 523,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-coding-agents",
+   "file": ".github/workflows/test.yml",
+   "line": 585,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-cursor-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 621,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-zed-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 647,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-omo-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 673,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-github-copilot-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 699,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-agent-plugin-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 738,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-ai-sdk-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 761,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-ai-sdk-integration-deno",
+   "file": ".github/workflows/test.yml",
+   "line": 792,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-eliza-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 824,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-eve-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 855,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-n8n-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 886,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-zapier-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 917,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-cloudflare-oauth-proxy-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 948,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-chat-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 979,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-paperclip-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1010,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-pipecat-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1041,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-google-adk-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1078,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-gemini-spark-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1115,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-meta-muse-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1148,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-grok-bot-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1181,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-roo-code-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 1208,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-control-plane",
+   "file": ".github/workflows/test.yml",
+   "line": 1246,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-figures",
+   "file": ".github/workflows/test.yml",
+   "line": 1313,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-docs",
+   "file": ".github/workflows/test.yml",
+   "line": 1343,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-rust-cli",
+   "file": ".github/workflows/test.yml",
+   "line": 1384,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#lint-helm-chart",
+   "file": ".github/workflows/test.yml",
+   "line": 1538,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-standalone-start-script",
+   "file": ".github/workflows/test.yml",
+   "line": 1604,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-docker-images",
+   "file": ".github/workflows/test.yml",
+   "line": 1621,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-api",
+   "file": ".github/workflows/test.yml",
+   "line": 1727,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-api-llm-core",
+   "file": ".github/workflows/test.yml",
+   "line": 1853,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-api-llm-acceptance",
+   "file": ".github/workflows/test.yml",
+   "line": 1944,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-api-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2049,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-python-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2192,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-typescript-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2304,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-python-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2434,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-typescript-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2615,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-typescript-client-deno",
+   "file": ".github/workflows/test.yml",
+   "line": 2796,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#build-rust-cli-arm64",
+   "file": ".github/workflows/test.yml",
+   "line": 2919,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-rust-client",
+   "file": ".github/workflows/test.yml",
+   "line": 2951,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-go-client",
+   "file": ".github/workflows/test.yml",
+   "line": 3067,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-openclaw-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3181,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3312,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-system",
+   "file": ".github/workflows/test.yml",
+   "line": 3419,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-ag2-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3466,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-aider-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3503,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-autogen-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3542,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-composio-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3581,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-continue-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3624,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-smolagents-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3663,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-dify-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3700,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-flowise-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3735,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-obsidian-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3766,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-agent-framework-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3801,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-extension-supabase-tenant",
+   "file": ".github/workflows/test.yml",
+   "line": 3844,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-extension-static-keys-tenant",
+   "file": ".github/workflows/test.yml",
+   "line": 3891,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-extension-bank-llm-routing",
+   "file": ".github/workflows/test.yml",
+   "line": 3938,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-crewai-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 3979,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-vapi-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4016,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-superagent-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4054,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-litellm-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4093,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-pydantic-ai-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4132,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-hermes-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4169,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-langgraph-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4202,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-llamaindex-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4241,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-haystack-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4280,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-openai-agents-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4319,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-openhands-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4358,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-devin-desktop-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4397,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-claude-agent-sdk-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4436,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-agentcore-integration",
+   "file": ".github/workflows/test.yml",
+   "line": 4474,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-pip-slim",
+   "file": ".github/workflows/test.yml",
+   "line": 4511,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#verify-embed-control-center-bundle",
+   "file": ".github/workflows/test.yml",
+   "line": 4580,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-embed",
+   "file": ".github/workflows/test.yml",
+   "line": 4623,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-embed-windows",
+   "file": ".github/workflows/test.yml",
+   "line": 4686,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-hindsight-all",
+   "file": ".github/workflows/test.yml",
+   "line": 4934,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-doc-examples",
+   "file": ".github/workflows/test.yml",
+   "line": 5025,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-upgrade",
+   "file": ".github/workflows/test.yml",
+   "line": 5178,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#check-unused-code",
+   "file": ".github/workflows/test.yml",
+   "line": 5274,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#verify-generated-files",
+   "file": ".github/workflows/test.yml",
+   "line": 5318,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#check-openapi-compatibility",
+   "file": ".github/workflows/test.yml",
+   "line": 5406,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#check-cli-coverage",
+   "file": ".github/workflows/test.yml",
+   "line": 5471,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#check-client-coverage",
+   "file": ".github/workflows/test.yml",
+   "line": 5511,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "test.yml#test-dev",
+   "file": ".github/workflows/test.yml",
+   "line": 5550,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "test.yml#test-api-oracle",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-oracle",
+     "routes": 8
+    },
+    {
+     "kind": "Job",
+     "node": "release.yml#release-docker-images",
+     "key": "PDGamerSG/hindsight:.github/workflows/release.yml#release-docker-images",
+     "routes": 7
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-api",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api",
+     "routes": 7
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-api-llm-acceptance",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-llm-acceptance",
+     "routes": 7
+    },
+    {
+     "kind": "Job",
+     "node": "release-integration.yml#publish",
+     "key": "PDGamerSG/hindsight:.github/workflows/release-integration.yml#publish",
+     "routes": 6
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#build-docker-images",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#build-docker-images",
+     "routes": 6
+    },
+    {
+     "kind": "Job",
+     "node": "perf-test.yml#amb",
+     "key": "PDGamerSG/hindsight:.github/workflows/perf-test.yml#amb",
+     "routes": 3
+    },
+    {
+     "kind": "Job",
+     "node": "sign-images.yml#sign",
+     "key": "PDGamerSG/hindsight:.github/workflows/sign-images.yml#sign",
+     "routes": 3
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-rust-cli",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-rust-cli",
+     "routes": 3
+    },
+    {
+     "kind": "Job",
+     "node": "deploy-docs.yml#build",
+     "key": "PDGamerSG/hindsight:.github/workflows/deploy-docs.yml#build",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "perf-test.yml#obs",
+     "key": "PDGamerSG/hindsight:.github/workflows/perf-test.yml#obs",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "perf-test.yml#system-evals",
+     "key": "PDGamerSG/hindsight:.github/workflows/perf-test.yml#system-evals",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-api-llm-core",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-llm-core",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-doc-examples",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-doc-examples",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-embed-windows",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-embed-windows",
+     "routes": 2
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "ALLOWED",
+     "src": "release.yml#release-docker-images",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:4f551059b8404665",
+     "routes": 7
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of astral-sh/setup-uv",
+     "dst": "test.yml#test-api",
+     "edge": "can_run_code_in:c3f92024ec636e66",
+     "routes": 7
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of astral-sh/setup-uv",
+     "dst": "test.yml#test-api-llm-acceptance",
+     "edge": "can_run_code_in:fdb006a52f07e8c7",
+     "routes": 7
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of astral-sh/setup-uv",
+     "dst": "test.yml#test-api-oracle",
+     "edge": "can_run_code_in:9190da4ca34cc3dc",
+     "routes": 4
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of jlumbroso/free-disk-space",
+     "dst": "test.yml#test-api-oracle",
+     "edge": "can_run_code_in:2e4c0014d7e3439c",
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "sign-images.yml#sign",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:28189211efab671d",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "test.yml#build-docker-images",
+     "dst": "secret COHERE_API_KEY",
+     "edge": "allowed:6b622a2cac459de2",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "test.yml#build-docker-images",
+     "dst": "secret GCP_VERTEXAI_CREDENTIALS",
+     "edge": "allowed:0602f54742dcd93f",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "test.yml#test-rust-cli",
+     "dst": "secret GCP_VERTEXAI_CREDENTIALS",
+     "edge": "allowed:c8f29a019008d809",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of astral-sh/setup-uv",
+     "dst": "perf-test.yml#amb",
+     "edge": "can_run_code_in:df9aa00f6ecae9ae",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of astral-sh/setup-uv",
+     "dst": "release-integration.yml#publish",
+     "edge": "can_run_code_in:8a8d8490e3af7bcd",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of pypa/gh-action-pypi-publish",
+     "dst": "release-integration.yml#publish",
+     "edge": "can_run_code_in:4612bed2caa3d35c",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "release-integration.yml#publish",
+     "dst": "GITHUB_TOKEN attestations: write",
+     "edge": "allowed:09cb9c6f8193c6bc",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "release-integration.yml#publish",
+     "dst": "secret NPM_TOKEN",
+     "edge": "allowed:44206da7c794ebfb",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "release-integration.yml#publish",
+     "dst": "secret OBSIDIAN_DIST_TOKEN",
+     "edge": "allowed:01029f611b489132",
+     "routes": 2
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of astral-sh/setup-uv",
+     "key": "maintainer:astral-sh/setup-uv",
+     "crown_jewels": 14,
+     "paths": 14,
+     "reachable": 14,
+     "shortest_hops": 2,
+     "routes": 52,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of jlumbroso/free-disk-space",
+     "key": "maintainer:jlumbroso/free-disk-space",
+     "crown_jewels": 5,
+     "paths": 5,
+     "reachable": 5,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/setup-buildx-action",
+     "key": "maintainer:docker/setup-buildx-action",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 4,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+     "key": "maintainer:pypa/gh-action-pypi-publish",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of dtolnay/rust-toolchain",
+     "key": "maintainer:dtolnay/rust-toolchain",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 4,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of sigstore/cosign-installer",
+     "key": "maintainer:sigstore/cosign-installer",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of azure/setup-helm",
+     "key": "maintainer:azure/setup-helm",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of denoland/setup-deno",
+     "key": "maintainer:denoland/setup-deno",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/metadata-action",
+     "key": "maintainer:docker/metadata-action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/setup-qemu-action",
+     "key": "maintainer:docker/setup-qemu-action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of softprops/action-gh-release",
+     "key": "maintainer:softprops/action-gh-release",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of taiki-e/install-action",
+     "key": "maintainer:taiki-e/install-action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "token:PDGamerSG/hindsight:attestations"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "release-integration.yml#publish",
+     "key": "PDGamerSG/hindsight:.github/workflows/release-integration.yml#publish",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of astral-sh/setup-uv",
+     "key": "maintainer:astral-sh/setup-uv",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of pypa/gh-action-pypi-publish",
+     "key": "maintainer:pypa/gh-action-pypi-publish",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 37,
+  "reachable": 37,
+  "from_anyone": 0,
+  "high": 2,
+  "medium": 112,
+  "low": 98
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Hindsight: Agent Memory That Learns",
+ "stars": 0,
+ "upstream": null
+}

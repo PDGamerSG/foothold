@@ -1,0 +1,193 @@
+{
+ "repo": "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench",
+ "sha": "1bc998ff15d2098197d2e0358223a027736efb1d",
+ "workflows": 2,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 15,
+  "relationships": 18
+ },
+ "footholds": [
+  "Maintainer of pnpm/action-setup"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:pnpm/action-setup",
+   "foothold": "Maintainer of pnpm/action-setup",
+   "jewel_key": "secret:PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench:DATABASE_URL",
+   "jewel": "secret DATABASE_URL",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of pnpm/action-setup",
+    "deploy-db.yml#migrate",
+    "secret DATABASE_URL"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/deploy-db.yml",
+     "line": 18,
+     "excerpt": "pnpm/action-setup@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/deploy-db.yml",
+     "line": 10,
+     "excerpt": "uses secrets.DATABASE_URL"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:pnpm/action-setup",
+   "foothold": "Maintainer of pnpm/action-setup",
+   "jewel_key": "secret:PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench:DIRECT_URL",
+   "jewel": "secret DIRECT_URL",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of pnpm/action-setup",
+    "deploy-db.yml#migrate",
+    "secret DIRECT_URL"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/deploy-db.yml",
+     "line": 18,
+     "excerpt": "pnpm/action-setup@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/deploy-db.yml",
+     "line": 10,
+     "excerpt": "uses secrets.DIRECT_URL"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#verify",
+   "file": ".github/workflows/ci.yml",
+   "line": 34,
+   "detail": "pnpm/action-setup@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "deploy-db.yml#migrate",
+   "file": ".github/workflows/deploy-db.yml",
+   "line": 18,
+   "detail": "pnpm/action-setup@v4: whoever controls the tag runs code here"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "deploy-db.yml#migrate",
+     "key": "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench:.github/workflows/deploy-db.yml#migrate",
+     "routes": 2
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of pnpm/action-setup",
+     "dst": "deploy-db.yml#migrate",
+     "edge": "can_run_code_in:3cdb61dfee4f0c08",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "deploy-db.yml#migrate",
+     "dst": "secret DATABASE_URL",
+     "edge": "allowed:73ef884815a0bd73",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "deploy-db.yml#migrate",
+     "dst": "secret DIRECT_URL",
+     "edge": "allowed:341880d9419a72d7",
+     "routes": 1
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of pnpm/action-setup",
+     "key": "maintainer:pnpm/action-setup",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "secret:PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench:DATABASE_URL"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "deploy-db.yml#migrate",
+     "key": "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench:.github/workflows/deploy-db.yml#migrate",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of pnpm/action-setup",
+     "key": "maintainer:pnpm/action-setup",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 2,
+  "reachable": 2,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 2,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "Plan, approve, migrate, reconcile, and roll back a bounded dataset with a tool-restricted agent and deterministic validation.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,866 @@
+{
+ "repo": "PDGamerSG/bookbrainz-site",
+ "sha": "83011f64cb9d4299ab9a52505c84337c15f24dea",
+ "workflows": 10,
+ "jobs": 10,
+ "notes": [],
+ "graph": {
+  "nodes": 69,
+  "relationships": 95
+ },
+ "footholds": [
+  "Any GitHub user",
+  "Maintainer of docker/build-push-action",
+  "Maintainer of docker/login-action",
+  "Maintainer of docker/setup-buildx-action",
+  "Maintainer of dorny/test-reporter",
+  "Maintainer of release-drafter/release-drafter",
+  "Maintainer of reviewdog/action-setup",
+  "Maintainer of satackey/action-docker-layer-caching"
+ ],
+ "findings": [
+  {
+   "foothold_key": "github:anyone",
+   "foothold": "Any GitHub user",
+   "jewel_key": "token:PDGamerSG/bookbrainz-site:checks",
+   "jewel": "GITHUB_TOKEN checks: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "unknown",
+   "id": "R-001",
+   "route": [
+    "Any GitHub user",
+    "lint-report.yml#report",
+    "GITHUB_TOKEN checks: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/lint-report.yml",
+     "line": 30,
+     "excerpt": "downloads artifacts from the triggering run, which a fork pull request controls"
+    },
+    {
+     "file": ".github/workflows/lint-report.yml",
+     "line": 9,
+     "excerpt": "checks: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_PASSWORD",
+   "jewel": "secret DOCKER_HUB_PASSWORD",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_PASSWORD"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 37,
+     "excerpt": "docker/build-push-action@v2.10.0 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_PASSWORD"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_USERNAME",
+   "jewel": "secret DOCKER_HUB_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 37,
+     "excerpt": "docker/build-push-action@v2.10.0 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_PASSWORD",
+   "jewel": "secret DOCKER_HUB_PASSWORD",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of docker/login-action",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_PASSWORD"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 28,
+     "excerpt": "docker/login-action@v1.14.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_PASSWORD"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_USERNAME",
+   "jewel": "secret DOCKER_HUB_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of docker/login-action",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 28,
+     "excerpt": "docker/login-action@v1.14.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_PASSWORD",
+   "jewel": "secret DOCKER_HUB_PASSWORD",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_PASSWORD"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 25,
+     "excerpt": "docker/setup-buildx-action@v1.6.0 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_PASSWORD"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_USERNAME",
+   "jewel": "secret DOCKER_HUB_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-007",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 25,
+     "excerpt": "docker/setup-buildx-action@v1.6.0 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:dorny/test-reporter",
+   "foothold": "Maintainer of dorny/test-reporter",
+   "jewel_key": "token:PDGamerSG/bookbrainz-site:checks",
+   "jewel": "GITHUB_TOKEN checks: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-008",
+   "route": [
+    "Maintainer of dorny/test-reporter",
+    "test-report.yml#report",
+    "GITHUB_TOKEN checks: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test-report.yml",
+     "line": 25,
+     "excerpt": "dorny/test-reporter@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/test-report.yml",
+     "line": 8,
+     "excerpt": "checks: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:release-drafter/release-drafter",
+   "foothold": "Maintainer of release-drafter/release-drafter",
+   "jewel_key": "token:PDGamerSG/bookbrainz-site:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-009",
+   "route": [
+    "Maintainer of release-drafter/release-drafter",
+    "release-drafter.yml#update_release_draft",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-drafter.yml",
+     "line": 18,
+     "excerpt": "release-drafter/release-drafter@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-drafter.yml",
+     "line": 13,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:reviewdog/action-setup",
+   "foothold": "Maintainer of reviewdog/action-setup",
+   "jewel_key": "token:PDGamerSG/bookbrainz-site:checks",
+   "jewel": "GITHUB_TOKEN checks: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-010",
+   "route": [
+    "Maintainer of reviewdog/action-setup",
+    "lint-report.yml#report",
+    "GITHUB_TOKEN checks: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/lint-report.yml",
+     "line": 39,
+     "excerpt": "reviewdog/action-setup@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/lint-report.yml",
+     "line": 9,
+     "excerpt": "checks: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:satackey/action-docker-layer-caching",
+   "foothold": "Maintainer of satackey/action-docker-layer-caching",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_PASSWORD",
+   "jewel": "secret DOCKER_HUB_PASSWORD",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-011",
+   "route": [
+    "Maintainer of satackey/action-docker-layer-caching",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_PASSWORD"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 33,
+     "excerpt": "satackey/action-docker-layer-caching@v0.0.11 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_PASSWORD"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:satackey/action-docker-layer-caching",
+   "foothold": "Maintainer of satackey/action-docker-layer-caching",
+   "jewel_key": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_USERNAME",
+   "jewel": "secret DOCKER_HUB_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-012",
+   "route": [
+    "Maintainer of satackey/action-docker-layer-caching",
+    "push-prod-docker-image.yml#deploy",
+    "secret DOCKER_HUB_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 33,
+     "excerpt": "satackey/action-docker-layer-caching@v0.0.11 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/push-prod-docker-image.yml",
+     "line": 12,
+     "excerpt": "uses secrets.DOCKER_HUB_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "known-compromised-action",
+   "severity": "high",
+   "title": "Uses an action with a known compromise",
+   "job": "lint-report.yml#report",
+   "file": ".github/workflows/lint-report.yml",
+   "line": 39,
+   "detail": "reviewdog/action-setup@v1: tag repointed in March 2025, the likely start of tj-actions"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#build-test",
+   "file": ".github/workflows/ci.yml",
+   "line": 51,
+   "detail": "elastic/elastic-github-actions/elasticsearch@master: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "jsdoc-gh-pages.yml#deploy",
+   "file": ".github/workflows/jsdoc-gh-pages.yml",
+   "line": 16,
+   "detail": "bahmutov/npm-install@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "jsdoc-gh-pages.yml#deploy",
+   "file": ".github/workflows/jsdoc-gh-pages.yml",
+   "line": 22,
+   "detail": "andstor/jsdoc-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "jsdoc-gh-pages.yml#deploy",
+   "file": ".github/workflows/jsdoc-gh-pages.yml",
+   "line": 31,
+   "detail": "peaceiris/actions-gh-pages@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "outsider-maybe-runs-code",
+   "severity": "medium",
+   "title": "An outsider may be able to run code in this job",
+   "job": "lint-report.yml#report",
+   "file": ".github/workflows/lint-report.yml",
+   "line": 30,
+   "detail": "downloads artifacts from the triggering run, which a fork pull request controls"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "lint-report.yml#report",
+   "file": ".github/workflows/lint-report.yml",
+   "line": 39,
+   "detail": "reviewdog/action-setup@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "lint.yml#run-linters",
+   "file": ".github/workflows/lint.yml",
+   "line": 25,
+   "detail": "bahmutov/npm-install@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "lint.yml#run-linters",
+   "file": ".github/workflows/lint.yml",
+   "line": 28,
+   "detail": "wearerequired/lint-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "push-prod-docker-image.yml#deploy",
+   "file": ".github/workflows/push-prod-docker-image.yml",
+   "line": 25,
+   "detail": "docker/setup-buildx-action@v1.6.0: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "push-prod-docker-image.yml#deploy",
+   "file": ".github/workflows/push-prod-docker-image.yml",
+   "line": 28,
+   "detail": "docker/login-action@v1.14.1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "push-prod-docker-image.yml#deploy",
+   "file": ".github/workflows/push-prod-docker-image.yml",
+   "line": 33,
+   "detail": "satackey/action-docker-layer-caching@v0.0.11: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "push-prod-docker-image.yml#deploy",
+   "file": ".github/workflows/push-prod-docker-image.yml",
+   "line": 37,
+   "detail": "docker/build-push-action@v2.10.0: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release-drafter.yml#update_release_draft",
+   "file": ".github/workflows/release-drafter.yml",
+   "line": 18,
+   "detail": "release-drafter/release-drafter@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "test-report.yml#report",
+   "file": ".github/workflows/test-report.yml",
+   "line": 25,
+   "detail": "dorny/test-reporter@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "jsdoc-gh-pages.yml#deploy",
+   "file": ".github/workflows/jsdoc-gh-pages.yml",
+   "line": 9,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "lint.yml#run-linters",
+   "file": ".github/workflows/lint.yml",
+   "line": 16,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "push-dev-docker-image.yml#dev",
+   "file": ".github/workflows/push-dev-docker-image.yml",
+   "line": 27,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "push-prod-docker-image.yml#deploy",
+   "file": ".github/workflows/push-prod-docker-image.yml",
+   "line": 12,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "push-prod-docker-image.yml#deploy",
+     "key": "PDGamerSG/bookbrainz-site:.github/workflows/push-prod-docker-image.yml#deploy",
+     "routes": 8
+    },
+    {
+     "kind": "Job",
+     "node": "lint-report.yml#report",
+     "key": "PDGamerSG/bookbrainz-site:.github/workflows/lint-report.yml#report",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "release-drafter.yml#update_release_draft",
+     "key": "PDGamerSG/bookbrainz-site:.github/workflows/release-drafter.yml#update_release_draft",
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": "test-report.yml#report",
+     "key": "PDGamerSG/bookbrainz-site:.github/workflows/test-report.yml#report",
+     "routes": 1
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "ALLOWED",
+     "src": "push-prod-docker-image.yml#deploy",
+     "dst": "secret DOCKER_HUB_PASSWORD",
+     "edge": "allowed:7580c13f230c38b0",
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "push-prod-docker-image.yml#deploy",
+     "dst": "secret DOCKER_HUB_USERNAME",
+     "edge": "allowed:43639f1603c1adb7",
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "lint-report.yml#report",
+     "dst": "GITHUB_TOKEN checks: write",
+     "edge": "allowed:ad85c3cfb2f70a9e",
+     "routes": 2
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/build-push-action",
+     "dst": "push-prod-docker-image.yml#deploy",
+     "edge": "can_run_code_in:a1ab2bc394013778",
+     "routes": 2
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/login-action",
+     "dst": "push-prod-docker-image.yml#deploy",
+     "edge": "can_run_code_in:13439bd6e0e4049e",
+     "routes": 2
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/setup-buildx-action",
+     "dst": "push-prod-docker-image.yml#deploy",
+     "edge": "can_run_code_in:c27b08cb6dca92f5",
+     "routes": 2
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of satackey/action-docker-layer-caching",
+     "dst": "push-prod-docker-image.yml#deploy",
+     "edge": "can_run_code_in:c3ba3997916464c9",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "release-drafter.yml#update_release_draft",
+     "dst": "GITHUB_TOKEN contents: write",
+     "edge": "allowed:dbd02a52fde72ff2",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "test-report.yml#report",
+     "dst": "GITHUB_TOKEN checks: write",
+     "edge": "allowed:e506c446e16c5013",
+     "routes": 1
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Any GitHub user",
+     "dst": "lint-report.yml#report",
+     "edge": "can_run_code_in:bd28525f2b1ef78c",
+     "routes": 1
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of dorny/test-reporter",
+     "dst": "test-report.yml#report",
+     "edge": "can_run_code_in:044cac9f3d75297a",
+     "routes": 1
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of release-drafter/release-drafter",
+     "dst": "release-drafter.yml#update_release_draft",
+     "edge": "can_run_code_in:c35801f2b45ae817",
+     "routes": 1
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of reviewdog/action-setup",
+     "dst": "lint-report.yml#report",
+     "edge": "can_run_code_in:a44367b62f17d773",
+     "routes": 1
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/setup-buildx-action",
+     "key": "maintainer:docker/setup-buildx-action",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of satackey/action-docker-layer-caching",
+     "key": "maintainer:satackey/action-docker-layer-caching",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of dorny/test-reporter",
+     "key": "maintainer:dorny/test-reporter",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of release-drafter/release-drafter",
+     "key": "maintainer:release-drafter/release-drafter",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of reviewdog/action-setup",
+     "key": "maintainer:reviewdog/action-setup",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Any GitHub user",
+     "key": "github:anyone",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 0,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "secret:PDGamerSG/bookbrainz-site:DOCKER_HUB_PASSWORD"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "push-dev-docker-image.yml#dev",
+     "key": "PDGamerSG/bookbrainz-site:.github/workflows/push-dev-docker-image.yml#dev",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": "push-prod-docker-image.yml#deploy",
+     "key": "PDGamerSG/bookbrainz-site:.github/workflows/push-prod-docker-image.yml#deploy",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/setup-buildx-action",
+     "key": "maintainer:docker/setup-buildx-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of satackey/action-docker-layer-caching",
+     "key": "maintainer:satackey/action-docker-layer-caching",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 12,
+  "reachable": 11,
+  "from_anyone": 1,
+  "high": 1,
+  "medium": 14,
+  "low": 4
+ },
+ "default_branch": "master",
+ "fork": true,
+ "description": "BookBrainz website, written in node.js.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/FinVeda",
+ "sha": "3cd167c6666686c05f27ef2215cbd9f1b87ee4ea",
+ "workflows": 2,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 11,
+  "relationships": 11
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "A dynamic financial literacy app with Arthsathi AI chatbot, finance blogs, market trends, SIP calculator, and a quiz for effortless finance learning.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,135 @@
+{
+ "repo": "PDGamerSG/releasegate",
+ "sha": "43a1c3f1fa84b84fc4ef5495d93fdb49be05b67a",
+ "workflows": 4,
+ "jobs": 9,
+ "notes": [],
+ "graph": {
+  "nodes": 25,
+  "relationships": 26
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "known-compromised-action",
+   "severity": "high",
+   "title": "Uses an action with a known compromise",
+   "job": "images.yml#image",
+   "file": ".github/workflows/images.yml",
+   "line": 87,
+   "detail": "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25: tags force-pushed on 2026-03-19 (CVE-2026-33634)"
+  },
+  {
+   "id": "known-compromised-action",
+   "severity": "high",
+   "title": "Uses an action with a known compromise",
+   "job": "images.yml#image",
+   "file": ".github/workflows/images.yml",
+   "line": 100,
+   "detail": "aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25: tags force-pushed on 2026-03-19 (CVE-2026-33634)"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#lint",
+   "file": ".github/workflows/ci.yml",
+   "line": 21,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#hygiene",
+   "file": ".github/workflows/ci.yml",
+   "line": 35,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#typecheck",
+   "file": ".github/workflows/ci.yml",
+   "line": 50,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#test",
+   "file": ".github/workflows/ci.yml",
+   "line": 98,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#eval",
+   "file": ".github/workflows/ci.yml",
+   "line": 111,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#web",
+   "file": ".github/workflows/ci.yml",
+   "line": 132,
+   "detail": "pnpm/action-setup@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "images.yml#image",
+   "file": ".github/workflows/images.yml",
+   "line": 52,
+   "detail": "docker/setup-buildx-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "images.yml#image",
+   "file": ".github/workflows/images.yml",
+   "line": 55,
+   "detail": "docker/build-push-action@v7: whoever controls the tag runs code here"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 2,
+  "medium": 8,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "ReleaseGate helps data center procurement teams decide when to release long-lead electrical equipment to manufacturing.",
+ "stars": 0,
+ "upstream": null
+}

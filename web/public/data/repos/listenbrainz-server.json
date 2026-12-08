@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/listenbrainz-server",
+ "sha": "e83a7ab742ef7c348fe0eef220a3734eab450d56",
+ "workflows": 8,
+ "jobs": 8,
+ "notes": [],
+ "graph": {
+  "nodes": 36,
+  "relationships": 50
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "master",
+ "fork": true,
+ "description": "Server for the ListenBrainz project, including the front-end (javascript/react) code that it serves and all of the data processing components that LB uses.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,81 @@
+{
+ "repo": "PDGamerSG/helium",
+ "sha": "af80c8bf2202c63fd289274666b423674d4b474c",
+ "workflows": 1,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 9,
+  "relationships": 7
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "checks.yml#python",
+   "file": ".github/workflows/checks.yml",
+   "line": 12,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "checks.yml#site",
+   "file": ".github/workflows/checks.yml",
+   "line": 28,
+   "detail": "pnpm/action-setup@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "checks.yml#python",
+   "file": ".github/workflows/checks.yml",
+   "line": 8,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "checks.yml#site",
+   "file": ".github/workflows/checks.yml",
+   "line": 21,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 2,
+  "low": 2
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "",
+ "stars": 0,
+ "upstream": null
+}

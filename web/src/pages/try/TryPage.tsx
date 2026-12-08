@@ -1,17 +1,19 @@
 import { PlayIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { AppShell } from "@/components/AppShell";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Kicker } from "@/components/Kicker";
 import { VerdictChip } from "@/components/VerdictChip";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   apiUp, CheckError, checkEdit, checkPatch, headline, inputFiles, inputText, loadScenarios, type CheckChange, type CheckResult, type Scenario,
 } from "@/lib/check";
 import { useSite } from "@/lib/DataProvider";
+import { loadRepoIndex, riskScore, type RepoIndexRow } from "@/lib/repos";
+import { ScanBox } from "@/pages/repos/ReposPage";
 import type { SiteData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FlatView } from "@/pages/explore/FlatView";
@@ -224,11 +226,45 @@ function OwnEdit({ up, data }: { up: boolean | null; data: SiteData }) {
   );
 }
 
+/** The account's real repositories, scanned: the worst first, each opening its routes and checks. */
+function YourRepos() {
+  const [rows, setRows] = useState<RepoIndexRow[] | null>(null);
+  useEffect(() => { loadRepoIndex().then((d) => setRows(d.repos), () => setRows([])); }, []);
+  const top = (rows ?? []).filter((r) => r.summary.routes || r.summary.high).sort((a, b) => riskScore(b.summary) - riskScore(a.summary)).slice(0, 8);
+  return (
+    <div className="space-y-5">
+      <p className="max-w-3xl text-body-m text-ink-2">
+        Real repositories, not a fixture: each one's GitHub Actions workflows were read into a Relate graph. Open one to see who can
+        reach its secrets, tokens and runners, with the workflow line for every hop, or scan any public repository.
+      </p>
+      <ScanBox />
+      {rows === null ? <p className="text-body-s text-ink-3">Loading…</p> : (
+        <ul className="grid gap-3 md:grid-cols-2">
+          {top.map((r) => (
+            <li key={r.repo}>
+              <Link href={`/repos/${encodeURIComponent(r.name)}`} className="surface block space-y-2 rounded-lg p-4 transition-colors hover:border-line-hover">
+                <span className="flex items-center justify-between gap-3">
+                  <span className="truncate text-heading-s text-snow">{r.repo}</span>
+                  {r.summary.high > 0 && <span className="label shrink-0 rounded-xs bg-rope-fill px-1.5 py-[3px] text-snow">{r.summary.high} high</span>}
+                </span>
+                <span className="block text-body-s text-ink-3">
+                  {r.summary.routes} routes{r.summary.from_anyone ? `, ${r.summary.from_anyone} from any GitHub user` : ""} · {r.workflows} workflows, {r.jobs} jobs
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href="/repos" className={buttonVariants({ variant: "outline" })}>All {rows?.length ?? ""} repositories</Link>
+    </div>
+  );
+}
+
 export default function TryPage() {
   const { data } = useSite();
   const up = useApiStatus();
   const [scenarios, setScenarios] = useState<Scenario[] | null>(null);
-  const [tab, setTab] = useState("examples");
+  const [tab, setTab] = useState("repos");
   useEffect(() => { loadScenarios().then(setScenarios, () => setScenarios([])); }, []);
   const status = useMemo(() => (
     up === null ? { tone: "bg-ink-3 animate-pulse", text: "Checking the hosted check endpoint…" }
@@ -243,21 +279,22 @@ export default function TryPage() {
           <Kicker label="Try a pull request" />
           <h1 className="font-display text-display-m text-snow md:text-display-l">Would this change let someone reach production data?</h1>
           <p className="text-body-l text-ink-2">
-            Pick a pull request against Acme, or write your own edit. Foothold applies it to a copy of the configuration,
-            rebuilds the graph, and compares every route before and after. A change that opens a route or breaks an
-            intended flow is blocked.
+            Start with real repositories: yours, or any public one. Then try pull requests against Acme, the full example with
+            AWS IAM, or write your own edit: Foothold applies it to a copy of the configuration, rebuilds the graph and compares
+            every route before and after. A change that opens a route or breaks an intended flow is blocked.
           </p>
           <p className="label flex items-center gap-2 text-ink-3" role="status"><span aria-hidden className={`size-1.5 rounded-full ${status.tone}`} />{status.text}</p>
         </header>
         <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
           <TabsList variant="line" className="gap-4">
+            <TabsTrigger value="repos">Your repositories</TabsTrigger>
             <TabsTrigger value="examples">Example pull requests</TabsTrigger>
             <TabsTrigger value="own">Write your own edit</TabsTrigger>
           </TabsList>
         </Tabs>
-        {tab === "examples"
-          ? (scenarios ? <Examples scenarios={scenarios} up={up} data={data} /> : <p className="text-body-s text-ink-3">Loading the examples…</p>)
-          : <OwnEdit up={up} data={data} />}
+        {tab === "repos" && <YourRepos />}
+        {tab === "examples" && (scenarios ? <Examples scenarios={scenarios} up={up} data={data} /> : <p className="text-body-s text-ink-3">Loading the examples…</p>)}
+        {tab === "own" && <OwnEdit up={up} data={data} />}
       </div>
       <Footer />
     </AppShell>

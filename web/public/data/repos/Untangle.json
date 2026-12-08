@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/Untangle",
+ "sha": "e1185cd791f7f15554beb46d5187935f9b2ed99a",
+ "workflows": 3,
+ "jobs": 5,
+ "notes": [],
+ "graph": {
+  "nodes": 21,
+  "relationships": 26
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "",
+ "stars": 1,
+ "upstream": null
+}
