@@ -17,12 +17,13 @@ agent = [
 ]
 fleet = ["neo4j>=5.28"]
 mcp = ["mcp>=2.3"]
+api = ["starlette>=1.0", "uvicorn>=0.31"]
 
 [project.scripts]
 foothold = "foothold.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.0", "ruff>=0.8"]
+dev = ["httpx2>=2.10", "pytest>=8.0", "ruff>=0.8"]
 
 [build-system]
 requires = ["hatchling>=1.25"]

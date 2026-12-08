@@ -825,6 +825,34 @@ def cmd_mcp(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_api(args: argparse.Namespace) -> int:
+    import os
+
+    err = Console(stderr=True)
+    for path in [args.store] + ([args.history] if args.history else []):
+        if not Path(path).exists():
+            err.print(f"[red]no store at {escape(path)}[/red] (run `foothold scan` first)")
+            return 2
+    try:
+        from foothold.api import serve
+    except ImportError:
+        err.print("[red]the HTTP API needs the optional extra:[/red] uv sync --extra api")
+        return 2
+    os.environ["DO_NOT_TRACK"] = "1"
+    err.print(
+        f"[dim]Serving the Foothold API for {escape(args.store)} read-only on "
+        f"http://{args.host}:{args.port}/api/v1[/dim]"
+    )
+    serve(
+        args.store,
+        history=args.history,
+        host=args.host,
+        port=args.port,
+        origins=args.origin or (),
+    )
+    return 0
+
+
 def cmd_history(args: argparse.Namespace) -> int:
     import json
 
@@ -1311,6 +1339,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--print-config", action="store_true", help="print an MCP client config and exit"
     )
     mcp.set_defaults(func=cmd_mcp)
+
+    api = sub.add_parser("api", help="serve a scan read-only as a JSON HTTP API")
+    api.add_argument("store", help="Relate store written by `foothold scan`")
+    api.add_argument("--history", help="history store from `foothold history add`")
+    api.add_argument("--host", default="127.0.0.1", help="address to listen on")
+    api.add_argument("--port", type=int, default=8000, help="port to listen on")
+    api.add_argument(
+        "--origin",
+        action="append",
+        help="browser origin allowed to call the API (repeatable; default: none)",
+    )
+    api.set_defaults(func=cmd_api)
 
     serve = sub.add_parser("serve", help="serve a scan read-only over MCP for coding agents")
     serve.add_argument("store", help="Relate store written by `foothold scan`")
