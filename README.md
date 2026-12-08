@@ -251,7 +251,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
-| `foothold api <store> [--input dir] [--history h.rl] [--port N] [--origin URL]` | Serve a scan read-only as a JSON HTTP API: paths, evidence, fixes, choke points, reach, plan, named queries, access review, history; with `--input`, check an edit or patch |
+| `foothold api <store> [--input dir] [--history h.rl] [--port N] [--origin URL] [--allow-host H]` | Serve a scan read-only as a JSON HTTP API (paths, evidence, fixes, choke points, reach, plan, named queries, access review, history; with `--input`, edit and patch checks) and Foothold's MCP tools at `/foothold/mcp` |
 | `foothold gate <dir> [--print-config]` | Check a coding agent's edit before it is made, as a Claude Code `PreToolUse` hook |
 
 ## Pull request check (GitHub Action)
@@ -508,7 +508,7 @@ Decisions are stored on the finding (`decision_json`, `decided_by`) and the chos
 
 ## HTTP API
 
-`foothold api` answers the same questions as the CLI over HTTP, as JSON, from one scan store opened read-only (needs `uv sync --extra api`). Every endpoint runs a fixed, bounded query; there is no raw Cypher endpoint (use `foothold serve --http` for that). The store never changes while the server runs, so GET answers carry a strong `ETag` and are cached.
+`foothold api` answers the same questions as the CLI over HTTP, as JSON, from one scan store opened read-only (needs `uv sync --extra api`, which includes the MCP package). Every endpoint runs a fixed, bounded query; there is no raw Cypher endpoint (use `foothold serve --http` for that). The store never changes while the server runs, so GET answers carry a strong `ETag` and are cached.
 
 ```bash
 uv run foothold api stores/acme.rl --history stores/acme-history.rl --port 8000
@@ -546,7 +546,13 @@ jq -Rs '{patch: .}' plan.patch | curl -s localhost:8000/api/v1/check-patch \
   -H 'Content-Type: application/json' -d @- | jq '{decision, closed: [.closed[].id]}'
 ```
 
-Errors are JSON (`{"error": {"code": "not_found", "message": "..."}}`) with a 4xx status. Browsers on other origins get CORS headers only for the origins passed with `--origin`.
+**Foothold's MCP tools over HTTP.** The same server answers MCP (streamable HTTP, stateless) at `/foothold/mcp` with the tools of `foothold mcp`, except `run_cypher`, whose query is not bounded. With `--input`, `check_edit` takes only paths relative to the input folder:
+
+```bash
+claude mcp add --transport http foothold-local http://127.0.0.1:8000/foothold/mcp
+```
+
+Errors are JSON (`{"error": {"code": "not_found", "message": "..."}}`) with a 4xx status. Browsers on other origins get CORS headers only for the origins passed with `--origin`. The server answers only the Host names `127.0.0.1` and `localhost` unless `--allow-host` adds more, so a web page cannot reach a local server through DNS rebinding.
 
 ## Evaluation
 

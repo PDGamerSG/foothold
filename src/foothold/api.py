@@ -30,9 +30,10 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
+from starlette.routing import Mount, Route
 
 from foothold import __version__, gate, mcp_tools, queries
 from foothold.paths import load_findings
@@ -213,6 +214,7 @@ class Context:
     worker: StoreWorker
     endpoints: list[Endpoint]
     root: Path | None = None
+    mcp_path: str | None = None
     cache: OrderedDict[str, tuple[bytes, str, str]] = field(default_factory=OrderedDict)
     checks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(MAX_CHECKS))
 
@@ -248,6 +250,7 @@ async def h_index(request: Request, ctx: Context) -> dict:
             else None
         ),
         "openapi": f"{PREFIX}/openapi.json",
+        "mcp": ctx.mcp_path,
         "endpoints": [
             {"method": e.method, "path": PREFIX + _doc_path(e.path), "summary": e.summary}
             for e in ctx.endpoints
@@ -763,43 +766,72 @@ async def _server_error(request: Request, exc: Exception) -> JSONResponse:
     return _error(500, "internal_error", "the server could not answer this request")
 
 
+MCP_MOUNT = "/foothold"  # Foothold's MCP tools answer at /foothold/mcp
+
+
 def create_app(
     store: str | Path,
     *,
     input_dir: str | Path | None = None,
     history: str | Path | None = None,
     origins: Sequence[str] = (),
+    allowed_hosts: Sequence[str] | None = None,
+    mcp: bool = True,
 ) -> Starlette:
     """The API app. Opens the stores read-only now; they close when the app shuts down.
-    With input_dir (the folder the store was scanned from), it also checks edits and
-    patches by scanning copies of those inputs; the inputs themselves are never changed."""
+
+    input_dir (the folder the store was scanned from) adds the edit and patch checks,
+    which scan copies of those inputs; the inputs themselves are never changed.
+    origins: browser origins that get CORS headers. allowed_hosts: Host header values
+    the app answers (None answers any; a local server should list only its own names,
+    so a web page cannot reach it through DNS rebinding). mcp: also serve Foothold's MCP
+    tools over streamable HTTP at /foothold/mcp (without run_cypher, whose query is not
+    bounded)."""
     root = Path(input_dir).resolve() if input_dir is not None else None
     if root is not None and not root.is_dir():
         raise FileNotFoundError(f"no input folder at {root}")
     worker = StoreWorker(store, history=history)
     endpoints = list(ENDPOINTS) + (CHECK_ENDPOINTS if root is not None else [])
     ctx = Context(worker, endpoints, root)
-    routes = [
+    routes: list[Route | Mount] = [
         Route(PREFIX + e.path, _wrap(e, ctx), methods=[e.method], name=e.path or "index")
         for e in ctx.endpoints
     ]
     routes.append(Route(PREFIX + "/", _wrap(ctx.endpoints[0], ctx), methods=["GET"]))
 
+    session_manager = None
+    if mcp:
+        from foothold import mcp_server
+
+        server, _ = mcp_server.build(
+            store, root, worker=worker, cypher=False, remote=True, checks=ctx.checks
+        )
+        routes.append(Mount(MCP_MOUNT, app=mcp_server.http_app(server, max_body=MAX_BODY)))
+        session_manager = server.session_manager
+        ctx.mcp_path = MCP_MOUNT + "/mcp"
+
     @asynccontextmanager
     async def lifespan(app: Starlette):
         try:
-            yield
+            if session_manager is not None:
+                async with session_manager.run():
+                    yield
+            else:
+                yield
         finally:
             worker.close()
 
     middleware = []
+    if allowed_hosts is not None and "*" not in allowed_hosts:
+        middleware.append(Middleware(TrustedHostMiddleware, allowed_hosts=list(allowed_hosts)))
     if origins:
         middleware.append(
             Middleware(
                 CORSMiddleware,
                 allow_origins=list(origins),
                 allow_methods=["GET", "POST"],
-                allow_headers=["Content-Type"],
+                allow_headers=["Content-Type", "Accept", "Mcp-Protocol-Version", "Mcp-Session-Id"],
+                expose_headers=["ETag", "Mcp-Session-Id"],
                 max_age=600,
             )
         )
@@ -814,6 +846,9 @@ def create_app(
     return app
 
 
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+
+
 def serve(
     store: str | Path,
     *,
@@ -822,8 +857,15 @@ def serve(
     host: str = "127.0.0.1",
     port: int = 8000,
     origins: Sequence[str] = (),
+    allowed_hosts: Sequence[str] = (),
 ) -> None:
     import uvicorn
 
-    app = create_app(store, input_dir=input_dir, history=history, origins=origins)
+    app = create_app(
+        store,
+        input_dir=input_dir,
+        history=history,
+        origins=origins,
+        allowed_hosts=[*LOCAL_HOSTS, *allowed_hosts],
+    )
     uvicorn.run(app, host=host, port=port, log_level="info", proxy_headers=True)

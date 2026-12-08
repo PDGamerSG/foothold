@@ -156,3 +156,29 @@ def test_server_lists_its_tools_over_stdio():
     assert not result.is_error
     body = result.structured_content or json.loads(result.content[0].text)
     assert body["id"] == "F-5b7793" and len(body["hops"]) == 4
+
+
+@pytest.mark.skipif(importlib.util.find_spec("mcp") is None, reason="mcp extra not installed")
+def test_tool_errors_reach_the_client_in_words():
+    from mcp import Client
+
+    from foothold.mcp_server import build
+
+    server, close = build(STORE, ROOT / "fixtures" / "acme", remote=True)
+
+    async def talk():
+        async with Client(server) as client:
+            unknown = await client.call_tool("explain_path", {"finding_id": "F-000000"})
+            write = await client.call_tool("run_cypher", {"cypher": "CREATE (:X)"})
+            outside = await client.call_tool(
+                "check_edit", {"file_path": "/etc/hosts", "new_content": "x"}
+            )
+            return unknown, write, outside
+
+    try:
+        unknown, write, outside = asyncio.run(talk())
+    finally:
+        close()
+    assert unknown.is_error and "no finding F-000000" in unknown.content[0].text
+    assert write.is_error and "read-only" in write.content[0].text
+    assert outside.is_error and "relative to the input folder" in outside.content[0].text
