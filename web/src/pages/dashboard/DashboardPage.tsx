@@ -93,7 +93,12 @@ export default function DashboardPage() {
             ];
             return (
               <div className="grid grid-cols-2 gap-6 py-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
-                {tiles.map(([label, v]) => <Stat key={label} value={v === null || v === undefined ? "–" : num(v)} label={label} />)}
+                {tiles.map(([label, v]) => (
+                  <Stat
+                    key={label} value={v === null || v === undefined ? "–" : num(v)} label={label}
+                    tone={label === "Routes to production data" || label === "Reachable" ? "rope" : "snow"}
+                  />
+                ))}
               </div>
             );
           }}

@@ -43,7 +43,7 @@ export function LivePanel({ title, question, cypher, params = {}, fallback, cont
     <section className={cn("surface flex min-w-0 flex-col rounded-lg", className)} aria-label={title}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
         <div className="min-w-0 space-y-0.5">
-          <h3 className="text-heading-s text-snow">{title}</h3>
+          <h3 className="flex items-center gap-2 text-heading-s text-snow"><span aria-hidden className="h-3.5 w-1 rounded-full bg-rope" />{title}</h3>
           <p className="text-body-s text-ink-3">{question}</p>
         </div>
         <div className="flex items-center gap-2">

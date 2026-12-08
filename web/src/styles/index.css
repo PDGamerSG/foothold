@@ -49,11 +49,14 @@
   --color-rope-fill-press: #a53428;
   --color-rope-edge: #8f2b20;
   --color-rope-tint: #391a15;
-  /* Chalk: unknown. Lichen: closed or kept. */
-  --color-chalk: #e4bb65;
-  --color-chalk-tint: #2f2512;
-  --color-lichen: #b8c687;
-  --color-lichen-tint: #242716;
+  /*
+   * Two accents only: rope orange and snow white. Chalk (unknown) is a pale orange, so an undecided route still
+   * reads as part of the rope family; lichen (closed, kept, live) is white. The names stay so every use follows.
+   */
+  --color-chalk: #f6a184;
+  --color-chalk-tint: #36211a;
+  --color-lichen: #f7f3ec;
+  --color-lichen-tint: #2c2925;
 
   --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif;

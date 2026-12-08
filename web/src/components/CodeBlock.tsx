@@ -8,12 +8,12 @@ const theme = {
   name: "ascent-night", type: "dark" as const,
   colors: { "editor.background": "#15120f", "editor.foreground": "#c4bcb3" },
   tokenColors: [
-    { scope: ["markup.inserted"], settings: { foreground: "#b8c687" } },
+    { scope: ["markup.inserted"], settings: { foreground: "#f7f3ec" } },
     { scope: ["markup.deleted"], settings: { foreground: "#f2573b" } },
     { scope: ["keyword", "storage", "support.function"], settings: { foreground: "#f1ece4" } },
-    { scope: ["string"], settings: { foreground: "#b8c687" } },
+    { scope: ["string"], settings: { foreground: "#f6a184" } },
     { scope: ["comment"], settings: { foreground: "#9c948b" } },
-    { scope: ["variable", "entity.name"], settings: { foreground: "#e4bb65" } },
+    { scope: ["variable", "entity.name"], settings: { foreground: "#f2573b" } },
   ],
 };
 function highlighter() {
