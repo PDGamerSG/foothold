@@ -31,15 +31,26 @@ function RouteRope({ rope, index, count, draw, cutState }: { rope: Rope; index: 
   const ref = useRef<Line2>(null);
   const reduced = useReducedMotion();
   const L = rope.length;
+  const phase = useRef(0);
+  const flow = useRef(0); // 0..1 ramp of the flowing pattern after draw-in
   useFrame((_, delta) => {
     const m = ref.current?.material;
     if (!m) return;
     // Each hop draws during its share of the route's draw-in.
     const p = Math.min(1, Math.max(0, draw.current * count - index));
-    m.dashSize = L;
-    m.gapSize = L;
-    m.dashOffset = L * (1 - p);
-    if (p >= 1 && !reduced) { m.dashSize = 0.22; m.gapSize = 0.1; m.dashOffset -= delta * 0.35; }
+    if (p < 1 || reduced) {
+      flow.current = 0;
+      m.dashSize = L;
+      m.gapSize = L;
+      m.dashOffset = L * (1 - p);
+      return;
+    }
+    // Drawn in: switch to a slow flowing dash; the gap opens over ~0.3 s so there is no pop.
+    flow.current = Math.min(1, flow.current + delta / 0.3);
+    phase.current -= delta * 0.35;
+    m.dashSize = 0.22;
+    m.gapSize = 0.1 * flow.current;
+    m.dashOffset = phase.current;
   });
   if (cutState === "beyond") {
     return <Line points={rope.points} color={C.snow} lineWidth={1.6} transparent opacity={0.3} dashed dashSize={0.12} gapSize={0.12} />;

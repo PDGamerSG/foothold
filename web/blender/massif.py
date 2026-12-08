@@ -145,7 +145,7 @@ def build_terrain(name: str, size: float, res: int):
         verts.append(row)
     for j in range(res):
         for i in range(res):
-            bm.faces.new((verts[j][i], verts[j][i + 1], verts[j + 1][i + 1], verts[j + 1][i]))
+            bm.faces.new((verts[j][i], verts[j + 1][i], verts[j + 1][i + 1], verts[j][i + 1]))  # normals up (+Y in three)
     bm.to_mesh(me)
     bm.free()
     for poly in me.polygons:
@@ -257,7 +257,7 @@ def bake_ao(ob) -> None:
 
 
 # --- web mesh: lower resolution, AO baked, exported alone
-web = build_terrain("massif", 30.0, 160)
+web = build_terrain("massif", 30.0, 220)
 web.data.materials.append(bpy.data.materials.new("MassifWeb"))
 bake_ao(web)
 bpy.ops.object.select_all(action="DESELECT")

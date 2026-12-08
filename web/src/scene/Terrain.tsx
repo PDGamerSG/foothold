@@ -22,6 +22,7 @@ export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial
         float dist = abs(fract(level - 0.5) - 0.5);
         float w = max(fwidth(level), 1e-4);
         float line = 1.0 - smoothstep(0.35 * w, 1.15 * w, dist);
+        line *= 1.0 - smoothstep(0.35, 0.7, w); // near-flat ground at a grazing angle: no filled patches
         float isIndex = 1.0 - step(0.5, mod(floor(level + 0.5), 5.0));
         float fade = 1.0 - smoothstep(uFade.x, uFade.y, length(vWorld.xz));
         totalEmissiveRadiance += uLine * line * mix(0.32, 0.85, isIndex) * fade;
@@ -33,26 +34,6 @@ export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial
   return m;
 }
 
-/** A copy of `source` with reversed winding and negated normals. Returns it unchanged if the normals already point up. */
-export function faceUp(source: THREE.BufferGeometry): THREE.BufferGeometry {
-  const normal = source.getAttribute("normal");
-  let sum = 0;
-  for (let i = 0; i < normal.count; i++) sum += normal.getY(i);
-  if (sum >= 0) return source;
-  const g = source.clone();
-  const index = g.getIndex();
-  if (index) {
-    for (let i = 0; i < index.count; i += 3) {
-      const b = index.getX(i + 1);
-      index.setX(i + 1, index.getX(i + 2));
-      index.setX(i + 2, b);
-    }
-  }
-  const n = g.getAttribute("normal");
-  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-  return g;
-}
-
 export function Terrain({ spacing }: { spacing: number }) {
   const gltf = useGLTF("/models/massif.glb", false, true);
   const material = useMemo(() => makeTerrainMaterial(spacing), [spacing]);
@@ -61,10 +42,7 @@ export function Terrain({ spacing }: { spacing: number }) {
     gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && !found) found = o as THREE.Mesh; });
     return found as THREE.Mesh | null;
   }, [gltf]);
-  // massif.glb is exported inside out (normals point down, winding is clockwise seen from above).
-  // Flip a copy at load time so FrontSide culling and lighting are right.
-  const geometry = useMemo(() => (mesh ? faceUp(mesh.geometry) : null), [mesh]);
-  if (!geometry) return null;
-  return <mesh geometry={geometry} material={material} />;
+  if (!mesh) return null;
+  return <mesh geometry={mesh.geometry} material={material} />;
 }
 useGLTF.preload("/models/massif.glb", false, true);
