@@ -25,7 +25,7 @@ Each layer already has its own scanner. Secret scanners see laptops, workflow li
 
 ### Out of scope (v1)
 
-Live credential discovery on laptops, live AWS API calls, SCPs, multi-account, GCP, Azure, Kubernetes, exploit execution, automatic PRs, hosted backend. The optional fleet summaries (section 10) go to a Neo4j database the user runs, and carry counts only.
+Live credential discovery on laptops, live AWS API calls, resource control policies, multi-account, GCP, Azure, Kubernetes, exploit execution, automatic PRs, hosted backend. The optional fleet summaries (section 10) go to a Neo4j database the user runs, and carry counts only.
 
 ## 3. Verdicts are three-valued
 
@@ -146,6 +146,8 @@ Supported, following the AWS evaluation order:
 8. Non-default managed policy versions are kept for the `iam:SetDefaultPolicyVersion` check (section 6).
 
 9. Resource policies (`aws/resource-policies.json`, S3 buckets and Secrets Manager secrets) for access to crown jewels. Inside one account an Allow in the identity policy or the resource policy is enough and an explicit Deny in either wins. A resource-policy grant naming a role ARN is still limited by the role's permissions boundary; a grant naming a user ARN or a role session ARN is not ([AWS evaluation logic](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html)). A grant to the account root delegates to identity policies and adds nothing. Principals of other accounts are noted, not modelled. An administrator's edge is not limited, because an administrator can rewrite the resource policy.
+
+10. Service control policies (`aws/scps.json`), as levels from the root to the account: an action must be allowed by some SCP at every level and denied by none ([AWS Organizations, SCP evaluation](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html)). The filter applies after identity policies and boundaries, to resource-policy grants for principals of the account, and to the administrator node's crown-jewel access. The management account and service-linked roles, which SCPs do not restrict, are not told apart; the scan notes say so.
 
 Any other condition key makes the statement's effect `unknown`. A permission boundary on a principal makes its allowed set `unknown` unless the boundary is a plain managed policy with no conditions, in which case Foothold intersects it.
 

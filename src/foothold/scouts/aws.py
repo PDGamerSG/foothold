@@ -13,6 +13,7 @@ from foothold.iam.inventory import Inventory, load_inventory
 from foothold.iam.policy import Decision, evaluate
 from foothold.iam.resource_policy import ResourcePolicies
 from foothold.iam.rules import Analyzer, admin_key
+from foothold.iam.scp import load_guardrails
 from foothold.model import Evidence, Graph
 from foothold.sourcemap import pointer
 
@@ -48,7 +49,7 @@ def access(
     rd = resource_policy.decide(stmts, p, layer.account.account_id, action, resource, ctx)
     if identity.deny or rd.deny:
         return Decision("unreachable", deny=identity.deny + rd.deny), ""
-    grant = rd.grant
+    grant = layer.analyzer.guard(rd.grant, action, resource, ctx)
     if rd.limited and grant.verdict != "unreachable" and p.boundary is not None:
         # A grant to the role ARN still stops at the role's permissions boundary.
         limit = evaluate(layer.account.boundary_for(p) or [], action, resource, ctx)
@@ -85,9 +86,10 @@ def load(cfg: Config) -> AwsLayer | None:
         return None
     account = load_account(authz, cfg.root, cfg.aws_account)
     inventory = load_inventory(cfg.root / "aws" / "resources.json", cfg.root, account)
-    analyzer = Analyzer(account, inventory, now=cfg.as_of)
+    guardrails = load_guardrails(cfg.root)
+    analyzer = Analyzer(account, inventory, now=cfg.as_of, guardrails=guardrails.levels)
     policies = resource_policy.load_resource_policies(cfg.root, account.account_id)
-    notes = list(account.notes) + inventory.notes + policies.notes
+    notes = list(account.notes) + inventory.notes + policies.notes + guardrails.notes
     return AwsLayer(account, analyzer, inventory, notes, policies)
 
 
@@ -223,14 +225,26 @@ def scout(cfg: Config, graph: Graph) -> AwsLayer | None:
             f"crown jewel {jewel.arn}: {jewel.reason}",
             cfg.doc.line(pointer("crown_jewels", jewel.index)),
         )
-        graph.add_edge(
-            "ALLOWED",
-            admin,
-            jewel_ref,
-            evidence=[jewel_ev],
-            discriminator="*",
-            action="*",
+        # An administrator can do anything the organization's SCPs leave allowed.
+        verdicts = {
+            layer.analyzer.guard(
+                Decision("reachable"), action, request_resource(jewel.arn, action)
+            ).verdict
+            for action in jewel.actions
+        }
+        admin_verdict = (
+            "reachable" if "reachable" in verdicts else "unknown" if "unknown" in verdicts else None
         )
+        if admin_verdict is not None:
+            graph.add_edge(
+                "ALLOWED",
+                admin,
+                jewel_ref,
+                verdict=admin_verdict,
+                evidence=[jewel_ev],
+                discriminator="*",
+                action="*",
+            )
         for p in actors:
             for action in jewel.actions:
                 d, granted_by = access(layer, p, action, request_resource(jewel.arn, action))

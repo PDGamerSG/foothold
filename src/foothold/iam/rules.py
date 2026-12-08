@@ -19,6 +19,8 @@ from foothold.iam.inventory import CONDITIONS, Inventory, Item, kind_for
 from foothold.iam.policy import (
     ANY_RESOURCE,
     Decision,
+    Statement,
+    apply_guardrails,
     evaluate_with_boundary,
     is_full_admin,
 )
@@ -165,9 +167,12 @@ class Analyzer:
         account: Account,
         inventory: Inventory | None = None,
         now: datetime | None = None,
+        guardrails: list[list[Statement]] | None = None,
     ) -> None:
         self.account = account
         self.inventory = inventory or Inventory()
+        # Service control policy levels, outermost first (see iam/scp.py).
+        self.guardrails = guardrails or []
         self._cache: dict[tuple, Decision] = {}
         # Requests are evaluated as if made at `now`. A role's session is assumed to be
         # fresh, so aws:TokenIssueTime is `now` too; an attacker can always get one.
@@ -217,14 +222,21 @@ class Analyzer:
         identity = self.account.statements_for(principal)
         boundary = self.account.boundary_for(principal)
         ctx = self.context_for(principal, context)
-        decision = evaluate_with_boundary(identity, boundary, action, resource, ctx)
+        decision = self.guard(
+            evaluate_with_boundary(identity, boundary, action, resource, ctx), action, resource, ctx
+        )
         if principal.type != "user" or not self._token_time:
             return decision
         # A user calls with long-term keys (no aws:TokenIssueTime) or with a session
         # from sts:GetSessionToken (a fresh one). Foothold does not check whether the
         # second is possible, so when the two differ the answer is unknown.
         session = {**ctx, "aws:TokenIssueTime": self.stamp}
-        other = evaluate_with_boundary(identity, boundary, action, resource, session)
+        other = self.guard(
+            evaluate_with_boundary(identity, boundary, action, resource, session),
+            action,
+            resource,
+            session,
+        )
         if other.verdict == decision.verdict:
             return decision
         return Decision(
@@ -232,6 +244,13 @@ class Analyzer:
             allow=decision.allow + [s for s in other.allow if s not in decision.allow],
             uncertain=decision.uncertain + other.uncertain,
         )
+
+    def guard(
+        self, decision: Decision, action: str, resource: str, context: dict | None = None
+    ) -> Decision:
+        """The decision after the organization's service control policies."""
+        ctx = context if context is not None else self.time_context
+        return apply_guardrails(decision, self.guardrails, action, resource, ctx)
 
     def is_admin(self, principal: IamPrincipal) -> bool:
         if principal.boundary is not None:
