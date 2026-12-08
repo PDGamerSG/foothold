@@ -2,7 +2,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { Link, useSearch, useLocation } from "wouter";
 import { Kicker } from "@/components/Kicker";
-import { NavBar } from "@/components/NavBar";
+import { AppShell } from "@/components/AppShell";
 import { Stat } from "@/components/Stat";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -164,8 +164,7 @@ export default function HowItWorksPage() {
   const ex = example(data);
   const { stats } = data;
   return (
-    <main className="min-h-full bg-canvas">
-      <NavBar />
+    <AppShell title="How it works">
       <div className="mx-auto max-w-6xl space-y-16 px-6 py-14 md:px-10">
         <header className="space-y-8">
           <div className="space-y-4">
@@ -213,6 +212,6 @@ export default function HowItWorksPage() {
         </section>
       </div>
       <Footer />
-    </main>
+    </AppShell>
   );
 }
