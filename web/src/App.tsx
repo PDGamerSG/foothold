@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import { Toaster } from "@/components/ui/sonner";
 import { DataProvider } from "@/lib/DataProvider";
+import { loadMassif } from "@/scene/massif";
 import NotFound from "@/pages/NotFound";
 
 const Landing = lazy(() => import("@/pages/landing/LandingPage"));
@@ -11,7 +12,7 @@ const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
 
 export default function App() {
   return (
-    <DataProvider>
+    <DataProvider loadMassif={loadMassif}>
       <Suspense fallback={null}>
         <Switch>
           <Route path="/" component={Landing} />
