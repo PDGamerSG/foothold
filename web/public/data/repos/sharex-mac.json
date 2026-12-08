@@ -1,0 +1,163 @@
+{
+ "repo": "PDGamerSG/sharex-mac",
+ "sha": "29836a67e70b94df00eabe855b9b6a59b2aa3088",
+ "workflows": 2,
+ "jobs": 6,
+ "notes": [],
+ "graph": {
+  "nodes": 17,
+  "relationships": 15
+ },
+ "footholds": [
+  "Maintainer of softprops/action-gh-release"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:softprops/action-gh-release",
+   "foothold": "Maintainer of softprops/action-gh-release",
+   "jewel_key": "token:PDGamerSG/sharex-mac:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of softprops/action-gh-release",
+    "release.yml#publish",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 96,
+     "excerpt": "softprops/action-gh-release@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 86,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "linux.yml#test",
+   "file": ".github/workflows/linux.yml",
+   "line": 14,
+   "detail": "swift-actions/setup-swift@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "release.yml#publish",
+   "file": ".github/workflows/release.yml",
+   "line": 96,
+   "detail": "softprops/action-gh-release@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "linux.yml#test",
+   "file": ".github/workflows/linux.yml",
+   "line": 10,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "release.yml#publish",
+     "key": "PDGamerSG/sharex-mac:.github/workflows/release.yml#publish",
+     "routes": 1
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "ALLOWED",
+     "src": "release.yml#publish",
+     "dst": "GITHUB_TOKEN contents: write",
+     "edge": "allowed:4b0e14b0e8d30ffe",
+     "routes": 1
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of softprops/action-gh-release",
+     "dst": "release.yml#publish",
+     "edge": "can_run_code_in:2c74a604b7ed059f",
+     "routes": 1
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of softprops/action-gh-release",
+     "key": "maintainer:softprops/action-gh-release",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "token:PDGamerSG/sharex-mac:contents"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "release.yml#publish",
+     "key": "PDGamerSG/sharex-mac:.github/workflows/release.yml#publish",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of softprops/action-gh-release",
+     "key": "maintainer:softprops/action-gh-release",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 1,
+  "reachable": 1,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 2,
+  "low": 1
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "sharex :)",
+ "stars": 0,
+ "upstream": null
+}

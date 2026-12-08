@@ -1,0 +1,262 @@
+{
+ "repo": "PDGamerSG/papermark",
+ "sha": "7625870878b36714415c8aa7097214d7512420f9",
+ "workflows": 2,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 21,
+  "relationships": 28
+ },
+ "footholds": [
+  "Maintainer of contributor-assistant/github-action"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:contributor-assistant/github-action",
+   "foothold": "Maintainer of contributor-assistant/github-action",
+   "jewel_key": "token:PDGamerSG/papermark:actions",
+   "jewel": "GITHUB_TOKEN actions: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of contributor-assistant/github-action",
+    "cla.yml#CLAAssistant",
+    "GITHUB_TOKEN actions: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 21,
+     "excerpt": "contributor-assistant/github-action@v2.5.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 8,
+     "excerpt": "actions: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:contributor-assistant/github-action",
+   "foothold": "Maintainer of contributor-assistant/github-action",
+   "jewel_key": "token:PDGamerSG/papermark:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of contributor-assistant/github-action",
+    "cla.yml#CLAAssistant",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 21,
+     "excerpt": "contributor-assistant/github-action@v2.5.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 8,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:contributor-assistant/github-action",
+   "foothold": "Maintainer of contributor-assistant/github-action",
+   "jewel_key": "token:PDGamerSG/papermark:statuses",
+   "jewel": "GITHUB_TOKEN statuses: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of contributor-assistant/github-action",
+    "cla.yml#CLAAssistant",
+    "GITHUB_TOKEN statuses: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 21,
+     "excerpt": "contributor-assistant/github-action@v2.5.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 8,
+     "excerpt": "statuses: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:contributor-assistant/github-action",
+   "foothold": "Maintainer of contributor-assistant/github-action",
+   "jewel_key": "secret:PDGamerSG/papermark:PERSONAL_ACCESS_TOKEN",
+   "jewel": "secret PERSONAL_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of contributor-assistant/github-action",
+    "cla.yml#CLAAssistant",
+    "secret PERSONAL_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 21,
+     "excerpt": "contributor-assistant/github-action@v2.5.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cla.yml",
+     "line": 15,
+     "excerpt": "uses secrets.PERSONAL_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cla.yml#CLAAssistant",
+   "file": ".github/workflows/cla.yml",
+   "line": 21,
+   "detail": "contributor-assistant/github-action@v2.5.1: whoever controls the tag runs code here"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "cla.yml#CLAAssistant",
+     "key": "PDGamerSG/papermark:.github/workflows/cla.yml#CLAAssistant",
+     "routes": 4
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of contributor-assistant/github-action",
+     "dst": "cla.yml#CLAAssistant",
+     "edge": "can_run_code_in:35b83dc8d371c8a3",
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cla.yml#CLAAssistant",
+     "dst": "GITHUB_TOKEN actions: write",
+     "edge": "allowed:bcdcf5bb630f1413",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cla.yml#CLAAssistant",
+     "dst": "GITHUB_TOKEN pull-requests: write",
+     "edge": "allowed:b310b72b8dde1a9e",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cla.yml#CLAAssistant",
+     "dst": "GITHUB_TOKEN statuses: write",
+     "edge": "allowed:17bdc552b5a31c57",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cla.yml#CLAAssistant",
+     "dst": "secret PERSONAL_ACCESS_TOKEN",
+     "edge": "allowed:1247521510b35c4a",
+     "routes": 1
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of contributor-assistant/github-action",
+     "key": "maintainer:contributor-assistant/github-action",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 4,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "token:PDGamerSG/papermark:actions"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "cla.yml#CLAAssistant",
+     "key": "PDGamerSG/papermark:.github/workflows/cla.yml#CLAAssistant",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of contributor-assistant/github-action",
+     "key": "maintainer:contributor-assistant/github-action",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 4,
+  "reachable": 4,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 1,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Papermark is the open-source DocSend alternative with built-in analytics and custom domains.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/CuratorKIT",
+ "sha": "ed45ae3489bfb6ee12c969e5d07e0309b758e829",
+ "workflows": 3,
+ "jobs": 9,
+ "notes": [],
+ "graph": {
+  "nodes": 20,
+  "relationships": 14
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "CuratorKIT : Data curation and synthetic data generation for LLM post-training.",
+ "stars": 0,
+ "upstream": null
+}

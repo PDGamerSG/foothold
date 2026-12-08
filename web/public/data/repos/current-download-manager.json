@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/current-download-manager",
+ "sha": "2503670c65b369c48edb63ecb8b0da2a0a3beb93",
+ "workflows": 1,
+ "jobs": 1,
+ "notes": [],
+ "graph": {
+  "nodes": 3,
+  "relationships": 0
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "Native macOS download manager with resumable segmented transfers, media downloads, and Chrome/Firefox integration.",
+ "stars": 0,
+ "upstream": null
+}

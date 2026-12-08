@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/offertrust",
+ "sha": "c7f7258e766395dee64d0a978a2738e67cd8fdf3",
+ "workflows": 1,
+ "jobs": 1,
+ "notes": [],
+ "graph": {
+  "nodes": 3,
+  "relationships": 0
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "OfferTrust is a recruitment offer portal with issuer review, private decisions and public verification.",
+ "stars": 0,
+ "upstream": null
+}

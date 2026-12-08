@@ -1,0 +1,925 @@
+{
+ "repo": "PDGamerSG/pd-winutil",
+ "sha": "7413065eef9d9a774ddf921fc2c2c1b2ca927f56",
+ "workflows": 13,
+ "jobs": 16,
+ "notes": [],
+ "graph": {
+  "nodes": 81,
+  "relationships": 123
+ },
+ "footholds": [
+  "Maintainer of JamesIves/github-sponsors-readme-action",
+  "Maintainer of astral-sh/setup-uv",
+  "Maintainer of peter-evans/create-pull-request",
+  "Maintainer of release-drafter/release-drafter",
+  "Maintainer of softprops/action-gh-release",
+  "Maintainer of withastro/action"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:JamesIves/github-sponsors-readme-action",
+   "foothold": "Maintainer of JamesIves/github-sponsors-readme-action",
+   "jewel_key": "token:PDGamerSG/pd-winutil:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of JamesIves/github-sponsors-readme-action",
+    "sponsors.yaml#deploy",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 20,
+     "excerpt": "JamesIves/github-sponsors-readme-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 6,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:JamesIves/github-sponsors-readme-action",
+   "foothold": "Maintainer of JamesIves/github-sponsors-readme-action",
+   "jewel_key": "token:PDGamerSG/pd-winutil:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of JamesIves/github-sponsors-readme-action",
+    "sponsors.yaml#deploy",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 20,
+     "excerpt": "JamesIves/github-sponsors-readme-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 6,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:JamesIves/github-sponsors-readme-action",
+   "foothold": "Maintainer of JamesIves/github-sponsors-readme-action",
+   "jewel_key": "secret:PDGamerSG/pd-winutil:AUTO_MERGE",
+   "jewel": "secret AUTO_MERGE",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of JamesIves/github-sponsors-readme-action",
+    "sponsors.yaml#deploy",
+    "secret AUTO_MERGE"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 20,
+     "excerpt": "JamesIves/github-sponsors-readme-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 10,
+     "excerpt": "uses secrets.AUTO_MERGE"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:JamesIves/github-sponsors-readme-action",
+   "foothold": "Maintainer of JamesIves/github-sponsors-readme-action",
+   "jewel_key": "secret:PDGamerSG/pd-winutil:PAT",
+   "jewel": "secret PAT",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of JamesIves/github-sponsors-readme-action",
+    "sponsors.yaml#deploy",
+    "secret PAT"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 20,
+     "excerpt": "JamesIves/github-sponsors-readme-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 10,
+     "excerpt": "uses secrets.PAT"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "secret:PDGamerSG/pd-winutil:AUTO_MERGE",
+   "jewel": "secret AUTO_MERGE",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "generate-title-screen.yaml#generate",
+    "secret AUTO_MERGE"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/generate-title-screen.yaml",
+     "line": 33,
+     "excerpt": "astral-sh/setup-uv@v10.3.3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/generate-title-screen.yaml",
+     "line": 14,
+     "excerpt": "uses secrets.AUTO_MERGE"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "token:PDGamerSG/pd-winutil:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "sponsors.yaml#deploy",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 27,
+     "excerpt": "peter-evans/create-pull-request@v8 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 6,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "token:PDGamerSG/pd-winutil:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-007",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "sponsors.yaml#deploy",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 27,
+     "excerpt": "peter-evans/create-pull-request@v8 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 6,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "secret:PDGamerSG/pd-winutil:AUTO_MERGE",
+   "jewel": "secret AUTO_MERGE",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-008",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "sponsors.yaml#deploy",
+    "secret AUTO_MERGE"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 27,
+     "excerpt": "peter-evans/create-pull-request@v8 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 10,
+     "excerpt": "uses secrets.AUTO_MERGE"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "secret:PDGamerSG/pd-winutil:CERTIFICATE_BASE64",
+   "jewel": "secret CERTIFICATE_BASE64",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-009",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "pre-release.yaml#build-runspace",
+    "secret CERTIFICATE_BASE64"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 36,
+     "excerpt": "peter-evans/create-pull-request@v8 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 12,
+     "excerpt": "uses secrets.CERTIFICATE_BASE64"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "secret:PDGamerSG/pd-winutil:PAT",
+   "jewel": "secret PAT",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-010",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "sponsors.yaml#deploy",
+    "secret PAT"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 27,
+     "excerpt": "peter-evans/create-pull-request@v8 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/sponsors.yaml",
+     "line": 10,
+     "excerpt": "uses secrets.PAT"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:release-drafter/release-drafter",
+   "foothold": "Maintainer of release-drafter/release-drafter",
+   "jewel_key": "token:PDGamerSG/pd-winutil:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-011",
+   "route": [
+    "Maintainer of release-drafter/release-drafter",
+    "pre-release.yaml#release",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 107,
+     "excerpt": "release-drafter/release-drafter@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 3,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:release-drafter/release-drafter",
+   "foothold": "Maintainer of release-drafter/release-drafter",
+   "jewel_key": "token:PDGamerSG/pd-winutil:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-012",
+   "route": [
+    "Maintainer of release-drafter/release-drafter",
+    "pre-release.yaml#release",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 107,
+     "excerpt": "release-drafter/release-drafter@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 3,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:softprops/action-gh-release",
+   "foothold": "Maintainer of softprops/action-gh-release",
+   "jewel_key": "token:PDGamerSG/pd-winutil:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-013",
+   "route": [
+    "Maintainer of softprops/action-gh-release",
+    "pre-release.yaml#release",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 131,
+     "excerpt": "softprops/action-gh-release@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 3,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:softprops/action-gh-release",
+   "foothold": "Maintainer of softprops/action-gh-release",
+   "jewel_key": "token:PDGamerSG/pd-winutil:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-014",
+   "route": [
+    "Maintainer of softprops/action-gh-release",
+    "pre-release.yaml#release",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 131,
+     "excerpt": "softprops/action-gh-release@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/pre-release.yaml",
+     "line": 3,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:withastro/action",
+   "foothold": "Maintainer of withastro/action",
+   "jewel_key": "token:PDGamerSG/pd-winutil:pages",
+   "jewel": "GITHUB_TOKEN pages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-015",
+   "route": [
+    "Maintainer of withastro/action",
+    "docs.yaml#build",
+    "GITHUB_TOKEN pages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/docs.yaml",
+     "line": 34,
+     "excerpt": "withastro/action@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/docs.yaml",
+     "line": 11,
+     "excerpt": "pages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "docs.yaml#build",
+   "file": ".github/workflows/docs.yaml",
+   "line": 34,
+   "detail": "withastro/action@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "generate-title-screen.yaml#generate",
+   "file": ".github/workflows/generate-title-screen.yaml",
+   "line": 33,
+   "detail": "astral-sh/setup-uv@v10.3.3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "generate-title-screen.yaml#generate",
+   "file": ".github/workflows/generate-title-screen.yaml",
+   "line": 153,
+   "detail": "peter-evans/create-pull-request@v8: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "pre-release.yaml#build-runspace",
+   "file": ".github/workflows/pre-release.yaml",
+   "line": 36,
+   "detail": "peter-evans/create-pull-request@v8: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "pre-release.yaml#release",
+   "file": ".github/workflows/pre-release.yaml",
+   "line": 107,
+   "detail": "release-drafter/release-drafter@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "pre-release.yaml#release",
+   "file": ".github/workflows/pre-release.yaml",
+   "line": 131,
+   "detail": "softprops/action-gh-release@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "sponsors.yaml#deploy",
+   "file": ".github/workflows/sponsors.yaml",
+   "line": 20,
+   "detail": "JamesIves/github-sponsors-readme-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "sponsors.yaml#deploy",
+   "file": ".github/workflows/sponsors.yaml",
+   "line": 27,
+   "detail": "peter-evans/create-pull-request@v8: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "close-discussion-on-pr.yaml#closeDiscussion",
+   "file": ".github/workflows/close-discussion-on-pr.yaml",
+   "line": 8,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "compile-check.yaml#Compile-and-Check",
+   "file": ".github/workflows/compile-check.yaml",
+   "line": 12,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "remove-winutil.yaml#check-and-delete-file",
+   "file": ".github/workflows/remove-winutil.yaml",
+   "line": 9,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "unittests.yaml#lint",
+   "file": ".github/workflows/unittests.yaml",
+   "line": 7,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "unittests.yaml#test",
+   "file": ".github/workflows/unittests.yaml",
+   "line": 28,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "sponsors.yaml#deploy",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/sponsors.yaml#deploy",
+     "routes": 8
+    },
+    {
+     "kind": "Job",
+     "node": "pre-release.yaml#build-runspace",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/pre-release.yaml#build-runspace",
+     "routes": 4
+    },
+    {
+     "kind": "Job",
+     "node": "pre-release.yaml#release",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/pre-release.yaml#release",
+     "routes": 4
+    },
+    {
+     "kind": "Job",
+     "node": "generate-title-screen.yaml#generate",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/generate-title-screen.yaml#generate",
+     "routes": 2
+    },
+    {
+     "kind": "Job",
+     "node": "docs.yaml#build",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/docs.yaml#build",
+     "routes": 1
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of JamesIves/github-sponsors-readme-action",
+     "dst": "sponsors.yaml#deploy",
+     "edge": "can_run_code_in:98c7f23ba8938384",
+     "routes": 4
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of peter-evans/create-pull-request",
+     "dst": "pre-release.yaml#build-runspace",
+     "edge": "can_run_code_in:2f4dbc1caf777ccf",
+     "routes": 4
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of peter-evans/create-pull-request",
+     "dst": "sponsors.yaml#deploy",
+     "edge": "can_run_code_in:d5b1ee636261d0fb",
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "generate-title-screen.yaml#generate",
+     "dst": "secret AUTO_MERGE",
+     "edge": "allowed:bce5086dbd538704",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "pre-release.yaml#release",
+     "dst": "GITHUB_TOKEN contents: write",
+     "edge": "allowed:d29ebfef7399cea5",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "pre-release.yaml#release",
+     "dst": "GITHUB_TOKEN pull-requests: write",
+     "edge": "allowed:c63b65b3df2ebf14",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "sponsors.yaml#deploy",
+     "dst": "GITHUB_TOKEN contents: write",
+     "edge": "allowed:0ad8db29c87b1815",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "sponsors.yaml#deploy",
+     "dst": "GITHUB_TOKEN pull-requests: write",
+     "edge": "allowed:9994a438917d24e9",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "sponsors.yaml#deploy",
+     "dst": "secret AUTO_MERGE",
+     "edge": "allowed:341987d4c17abbcc",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "sponsors.yaml#deploy",
+     "dst": "secret PAT",
+     "edge": "allowed:c2871bf6e03ca08b",
+     "routes": 2
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of release-drafter/release-drafter",
+     "dst": "pre-release.yaml#release",
+     "edge": "can_run_code_in:5ed34f732626ed35",
+     "routes": 2
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of softprops/action-gh-release",
+     "dst": "pre-release.yaml#release",
+     "edge": "can_run_code_in:e268883c237abd31",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "docs.yaml#build",
+     "dst": "GITHUB_TOKEN pages: write",
+     "edge": "allowed:2df4833dec3e22d6",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "pre-release.yaml#build-runspace",
+     "dst": "GITHUB_TOKEN contents: write",
+     "edge": "allowed:a34f0a9278b32cc9",
+     "routes": 1
+    },
+    {
+     "type": "ALLOWED",
+     "src": "pre-release.yaml#build-runspace",
+     "dst": "GITHUB_TOKEN pull-requests: write",
+     "edge": "allowed:ef60efa90fb23de3",
+     "routes": 1
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of peter-evans/create-pull-request",
+     "key": "maintainer:peter-evans/create-pull-request",
+     "crown_jewels": 5,
+     "paths": 5,
+     "reachable": 5,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of JamesIves/github-sponsors-readme-action",
+     "key": "maintainer:JamesIves/github-sponsors-readme-action",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 4,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of release-drafter/release-drafter",
+     "key": "maintainer:release-drafter/release-drafter",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of softprops/action-gh-release",
+     "key": "maintainer:softprops/action-gh-release",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of astral-sh/setup-uv",
+     "key": "maintainer:astral-sh/setup-uv",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of withastro/action",
+     "key": "maintainer:withastro/action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "token:PDGamerSG/pd-winutil:contents"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "auto-merge-docs.yaml#auto-merge",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/auto-merge-docs.yaml#auto-merge",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": "pd-update.yml#verify-and-release",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/pd-update.yml#verify-and-release",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": "pre-release.yaml#build-runspace",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/pre-release.yaml#build-runspace",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": "pre-release.yaml#release",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/pre-release.yaml#release",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": "sponsors.yaml#deploy",
+     "key": "PDGamerSG/pd-winutil:.github/workflows/sponsors.yaml#deploy",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of JamesIves/github-sponsors-readme-action",
+     "key": "maintainer:JamesIves/github-sponsors-readme-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of peter-evans/create-pull-request",
+     "key": "maintainer:peter-evans/create-pull-request",
+     "hops": 2,
+     "routes": 2
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of release-drafter/release-drafter",
+     "key": "maintainer:release-drafter/release-drafter",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of softprops/action-gh-release",
+     "key": "maintainer:softprops/action-gh-release",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 15,
+  "reachable": 15,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 8,
+  "low": 5
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Pallab Das Windows Utility \u2014 PD-branded WinUtil fork with tested automatic upstream updates. Based on ChrisTitusTech/winutil.",
+ "stars": 0,
+ "upstream": null
+}

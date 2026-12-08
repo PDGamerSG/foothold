@@ -1,0 +1,494 @@
+{
+ "repo": "PDGamerSG/todo-app-gitops",
+ "sha": "231c82dc7aa75fc03970df0f3254edafb3f0b1be",
+ "workflows": 1,
+ "jobs": 1,
+ "notes": [],
+ "graph": {
+  "nodes": 25,
+  "relationships": 37
+ },
+ "footholds": [
+  "Maintainer of docker/build-push-action",
+  "Maintainer of docker/login-action",
+  "Maintainer of docker/setup-buildx-action"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
+   "jewel": "secret DOCKER_SECRET",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "prod.yml#build-and-deploy",
+    "secret DOCKER_SECRET"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 25,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_SECRET"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_USERNAME",
+   "jewel": "secret DOCKER_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "prod.yml#build-and-deploy",
+    "secret DOCKER_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 25,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:PAT",
+   "jewel": "secret PAT",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "prod.yml#build-and-deploy",
+    "secret PAT"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 25,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.PAT"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
+   "jewel": "secret DOCKER_SECRET",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of docker/login-action",
+    "prod.yml#build-and-deploy",
+    "secret DOCKER_SECRET"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 16,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_SECRET"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_USERNAME",
+   "jewel": "secret DOCKER_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of docker/login-action",
+    "prod.yml#build-and-deploy",
+    "secret DOCKER_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 16,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:PAT",
+   "jewel": "secret PAT",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of docker/login-action",
+    "prod.yml#build-and-deploy",
+    "secret PAT"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 16,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.PAT"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
+   "jewel": "secret DOCKER_SECRET",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-007",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "prod.yml#build-and-deploy",
+    "secret DOCKER_SECRET"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 22,
+     "excerpt": "docker/setup-buildx-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_SECRET"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_USERNAME",
+   "jewel": "secret DOCKER_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-008",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "prod.yml#build-and-deploy",
+    "secret DOCKER_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 22,
+     "excerpt": "docker/setup-buildx-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:PAT",
+   "jewel": "secret PAT",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-009",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "prod.yml#build-and-deploy",
+    "secret PAT"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 22,
+     "excerpt": "docker/setup-buildx-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.PAT"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "prod.yml#build-and-deploy",
+   "file": ".github/workflows/prod.yml",
+   "line": 16,
+   "detail": "docker/login-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "prod.yml#build-and-deploy",
+   "file": ".github/workflows/prod.yml",
+   "line": 22,
+   "detail": "docker/setup-buildx-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "prod.yml#build-and-deploy",
+   "file": ".github/workflows/prod.yml",
+   "line": 25,
+   "detail": "docker/build-push-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "prod.yml#build-and-deploy",
+   "file": ".github/workflows/prod.yml",
+   "line": 8,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "prod.yml#build-and-deploy",
+     "key": "PDGamerSG/todo-app-gitops:.github/workflows/prod.yml#build-and-deploy",
+     "routes": 9
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "ALLOWED",
+     "src": "prod.yml#build-and-deploy",
+     "dst": "secret DOCKER_SECRET",
+     "edge": "allowed:b0eab441db3dc8f2",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "prod.yml#build-and-deploy",
+     "dst": "secret DOCKER_USERNAME",
+     "edge": "allowed:14c3c9c4adbe45f3",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "prod.yml#build-and-deploy",
+     "dst": "secret PAT",
+     "edge": "allowed:e66ed3b8df1d2e99",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/build-push-action",
+     "dst": "prod.yml#build-and-deploy",
+     "edge": "can_run_code_in:8df196c64e49be70",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/login-action",
+     "dst": "prod.yml#build-and-deploy",
+     "edge": "can_run_code_in:4fcf9d25817eb37f",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/setup-buildx-action",
+     "dst": "prod.yml#build-and-deploy",
+     "edge": "can_run_code_in:af438e74f3365b7e",
+     "routes": 3
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/setup-buildx-action",
+     "key": "maintainer:docker/setup-buildx-action",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "prod.yml#build-and-deploy",
+     "key": "PDGamerSG/todo-app-gitops:.github/workflows/prod.yml#build-and-deploy",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/setup-buildx-action",
+     "key": "maintainer:docker/setup-buildx-action",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 9,
+  "reachable": 9,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 3,
+  "low": 1
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/Touch-Tab",
+ "sha": "588465c819e869ef7748204889cffbe321ee382b",
+ "workflows": 1,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 7,
+  "relationships": 6
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "master",
+ "fork": true,
+ "description": "Switch apps with a 3 or 4-finger trackpad swipe on macOS",
+ "stars": 1,
+ "upstream": null
+}

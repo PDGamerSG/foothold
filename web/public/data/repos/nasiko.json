@@ -1,0 +1,54 @@
+{
+ "repo": "PDGamerSG/nasiko",
+ "sha": "10a085818d585fcc487487df89d09c87f74bd577",
+ "workflows": 1,
+ "jobs": 1,
+ "notes": [],
+ "graph": {
+  "nodes": 6,
+  "relationships": 4
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "notify-private.yml#dispatch-pr",
+   "file": ".github/workflows/notify-private.yml",
+   "line": 22,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 1
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "The Open Runtime for AI Agents",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/afterflag",
+ "sha": "be5f756dcd84fbd7f6a94a08f32784247337b182",
+ "workflows": 1,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 7,
+  "relationships": 4
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "Flagsmith release gate for safely retiring queued-message decoders",
+ "stars": 0,
+ "upstream": null
+}

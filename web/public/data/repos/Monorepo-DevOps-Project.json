@@ -1,0 +1,563 @@
+{
+ "repo": "PDGamerSG/Monorepo-DevOps-Project",
+ "sha": "63255ee198f3b80075956d02d58b20a013317756",
+ "workflows": 3,
+ "jobs": 3,
+ "notes": [],
+ "graph": {
+  "nodes": 37,
+  "relationships": 64
+ },
+ "footholds": [
+  "Maintainer of docker/build-push-action",
+  "Maintainer of docker/login-action"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DATABASE_URL",
+   "jewel": "secret DATABASE_URL",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "cd_frontend.yml#build",
+    "secret DATABASE_URL"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_frontend.yml",
+     "line": 19,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_frontend.yml",
+     "line": 6,
+     "excerpt": "uses secrets.DATABASE_URL"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DOCKERHUB_TOKEN",
+   "jewel": "secret DOCKERHUB_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "cd_ws.yml#build",
+    "secret DOCKERHUB_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 19,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 6,
+     "excerpt": "uses secrets.DOCKERHUB_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DOCKERHUB_USERNAME",
+   "jewel": "secret DOCKERHUB_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "cd_ws.yml#build",
+    "secret DOCKERHUB_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 19,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 6,
+     "excerpt": "uses secrets.DOCKERHUB_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:SSH_PRIVATE_KEY",
+   "jewel": "secret SSH_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "cd_ws.yml#build",
+    "secret SSH_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 19,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 6,
+     "excerpt": "uses secrets.SSH_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DATABASE_URL",
+   "jewel": "secret DATABASE_URL",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of docker/login-action",
+    "cd_frontend.yml#build",
+    "secret DATABASE_URL"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_frontend.yml",
+     "line": 13,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_frontend.yml",
+     "line": 6,
+     "excerpt": "uses secrets.DATABASE_URL"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DOCKERHUB_TOKEN",
+   "jewel": "secret DOCKERHUB_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of docker/login-action",
+    "cd_ws.yml#build",
+    "secret DOCKERHUB_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 13,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 6,
+     "excerpt": "uses secrets.DOCKERHUB_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DOCKERHUB_USERNAME",
+   "jewel": "secret DOCKERHUB_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-007",
+   "route": [
+    "Maintainer of docker/login-action",
+    "cd_ws.yml#build",
+    "secret DOCKERHUB_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 13,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 6,
+     "excerpt": "uses secrets.DOCKERHUB_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:SSH_PRIVATE_KEY",
+   "jewel": "secret SSH_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-008",
+   "route": [
+    "Maintainer of docker/login-action",
+    "cd_ws.yml#build",
+    "secret SSH_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 13,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 6,
+     "excerpt": "uses secrets.SSH_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cd_backend.yml#build",
+   "file": ".github/workflows/cd_backend.yml",
+   "line": 13,
+   "detail": "docker/login-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cd_backend.yml#build",
+   "file": ".github/workflows/cd_backend.yml",
+   "line": 19,
+   "detail": "docker/build-push-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cd_frontend.yml#build",
+   "file": ".github/workflows/cd_frontend.yml",
+   "line": 13,
+   "detail": "docker/login-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cd_frontend.yml#build",
+   "file": ".github/workflows/cd_frontend.yml",
+   "line": 19,
+   "detail": "docker/build-push-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cd_ws.yml#build",
+   "file": ".github/workflows/cd_ws.yml",
+   "line": 13,
+   "detail": "docker/login-action@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "cd_ws.yml#build",
+   "file": ".github/workflows/cd_ws.yml",
+   "line": 19,
+   "detail": "docker/build-push-action@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "cd_backend.yml#build",
+   "file": ".github/workflows/cd_backend.yml",
+   "line": 6,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "cd_frontend.yml#build",
+   "file": ".github/workflows/cd_frontend.yml",
+   "line": 6,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "cd_ws.yml#build",
+   "file": ".github/workflows/cd_ws.yml",
+   "line": 6,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "cd_backend.yml#build",
+     "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_backend.yml#build",
+     "routes": 6
+    },
+    {
+     "kind": "Job",
+     "node": "cd_frontend.yml#build",
+     "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_frontend.yml#build",
+     "routes": 6
+    },
+    {
+     "kind": "Job",
+     "node": "cd_ws.yml#build",
+     "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_ws.yml#build",
+     "routes": 6
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/build-push-action",
+     "dst": "cd_backend.yml#build",
+     "edge": "can_run_code_in:31306d454aec59e0",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/build-push-action",
+     "dst": "cd_frontend.yml#build",
+     "edge": "can_run_code_in:fca2933d83663501",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/build-push-action",
+     "dst": "cd_ws.yml#build",
+     "edge": "can_run_code_in:1d9594ac3f4b262f",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/login-action",
+     "dst": "cd_backend.yml#build",
+     "edge": "can_run_code_in:87ac5270a307b5c4",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/login-action",
+     "dst": "cd_frontend.yml#build",
+     "edge": "can_run_code_in:a47b9b9a3d253c50",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/login-action",
+     "dst": "cd_ws.yml#build",
+     "edge": "can_run_code_in:85dfe50b55aab8a3",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_backend.yml#build",
+     "dst": "secret DOCKERHUB_TOKEN",
+     "edge": "allowed:22eb355eb9cbcbea",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_backend.yml#build",
+     "dst": "secret DOCKERHUB_USERNAME",
+     "edge": "allowed:fed10851357c9947",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_backend.yml#build",
+     "dst": "secret SSH_PRIVATE_KEY",
+     "edge": "allowed:d32e95e444c0b07a",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_frontend.yml#build",
+     "dst": "secret DATABASE_URL",
+     "edge": "allowed:5f03f374d42cd082",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_frontend.yml#build",
+     "dst": "secret DOCKERHUB_TOKEN",
+     "edge": "allowed:bdecde9a718041e0",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_frontend.yml#build",
+     "dst": "secret DOCKERHUB_USERNAME",
+     "edge": "allowed:70cae7ec03cc121e",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_ws.yml#build",
+     "dst": "secret DOCKERHUB_TOKEN",
+     "edge": "allowed:65591f2aa3d3cd96",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_ws.yml#build",
+     "dst": "secret DOCKERHUB_USERNAME",
+     "edge": "allowed:e81eee546ba730df",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_ws.yml#build",
+     "dst": "secret SSH_PRIVATE_KEY",
+     "edge": "allowed:b625c2786fd4c51b",
+     "routes": 2
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "secret:PDGamerSG/Monorepo-DevOps-Project:DATABASE_URL"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "cd_frontend.yml#build",
+     "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_frontend.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 8,
+  "reachable": 8,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 6,
+  "low": 3
+ },
+ "default_branch": "master",
+ "fork": false,
+ "description": "",
+ "stars": 0,
+ "upstream": null
+}

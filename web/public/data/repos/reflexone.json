@@ -1,0 +1,90 @@
+{
+ "repo": "PDGamerSG/reflexone",
+ "sha": "0743db2b1dbe61ed8ae075e0e575dc524adc4867",
+ "workflows": 1,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 11,
+  "relationships": 10
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#unit",
+   "file": ".github/workflows/ci.yml",
+   "line": 10,
+   "detail": "astral-sh/setup-uv@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#container",
+   "file": ".github/workflows/ci.yml",
+   "line": 22,
+   "detail": "docker/setup-buildx-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#container",
+   "file": ".github/workflows/ci.yml",
+   "line": 23,
+   "detail": "docker/build-push-action@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "ci.yml#unit",
+   "file": ".github/workflows/ci.yml",
+   "line": 6,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "ci.yml#container",
+   "file": ".github/workflows/ci.yml",
+   "line": 18,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 3,
+  "low": 2
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "Locally trained typed ML decision engine: parallel intent and entity models, calibrated routing, OOS detection, and spam screening",
+ "stars": 0,
+ "upstream": null
+}

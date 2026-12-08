@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/padlock-mac",
+ "sha": "bd5de0098e14ca2c0cea8b34e0569bc60beaafad",
+ "workflows": 2,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 7,
+  "relationships": 4
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "Native macOS port of takuyakanbr/padlock. Block keyboard and mouse input with customizable sequences, idle locking, and a menu bar app.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/CircuitKIT",
+ "sha": "6e9782bbf47f85e02a12853cb412dc09426b61d5",
+ "workflows": 4,
+ "jobs": 6,
+ "notes": [],
+ "graph": {
+  "nodes": 17,
+  "relationships": 14
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Discover, evaluate, and intervene on circuits in transformer models.",
+ "stars": 0,
+ "upstream": null
+}

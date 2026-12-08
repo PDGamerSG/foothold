@@ -1,0 +1,63 @@
+{
+ "repo": "PDGamerSG/turborepo-project",
+ "sha": "0fc78878c7d2bec6b17772bcfd642065c8a6050c",
+ "workflows": 2,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 12,
+  "relationships": 14
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "cd_production.yml#redeploy_everything",
+   "file": ".github/workflows/cd_production.yml",
+   "line": 7,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "cd_staging.yml#redeploy_everything",
+   "file": ".github/workflows/cd_staging.yml",
+   "line": 7,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 2
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "",
+ "stars": 0,
+ "upstream": null
+}

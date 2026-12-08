@@ -1,0 +1,63 @@
+{
+ "repo": "PDGamerSG/relayproof",
+ "sha": "798aaf0303320802e339a100c9fa3994c2c5c801",
+ "workflows": 1,
+ "jobs": 2,
+ "notes": [],
+ "graph": {
+  "nodes": 4,
+  "relationships": 0
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "shadow.yml#backend",
+   "file": ".github/workflows/shadow.yml",
+   "line": 16,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "shadow.yml#client",
+   "file": ".github/workflows/shadow.yml",
+   "line": 48,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 2
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "RelayProof: Bifrost compatibility research, product specification, and implementation handoff.",
+ "stars": 1,
+ "upstream": null
+}

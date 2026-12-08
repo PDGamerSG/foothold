@@ -1,0 +1,44 @@
+{
+ "repo": "PDGamerSG/RemoveMacAI",
+ "sha": "f430bd2b79e9a7ccf141a4f399a8b2d09371b46d",
+ "workflows": 3,
+ "jobs": 3,
+ "notes": [],
+ "graph": {
+  "nodes": 12,
+  "relationships": 11
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 0,
+  "low": 0
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Turn off Apple Intelligence and delete its models on your Mac. Optional tweaks for analytics, ads and pop-ups. A native app and CLI, and every change can be undone.",
+ "stars": 0,
+ "upstream": null
+}

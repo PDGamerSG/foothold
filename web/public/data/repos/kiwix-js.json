@@ -1,0 +1,399 @@
+{
+ "repo": "PDGamerSG/kiwix-js",
+ "sha": "e809ccd993cca12ded4dfc40b9ad79233ed71a19",
+ "workflows": 4,
+ "jobs": 6,
+ "notes": [],
+ "graph": {
+  "nodes": 42,
+  "relationships": 52
+ },
+ "footholds": [
+  "Maintainer of actions-hub/kubectl",
+  "Maintainer of openzim/docker-publish-action"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:actions-hub/kubectl",
+   "foothold": "Maintainer of actions-hub/kubectl",
+   "jewel_key": "secret:PDGamerSG/kiwix-js:GHCR_TOKEN",
+   "jewel": "secret GHCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of actions-hub/kubectl",
+    "publish-extension.yaml#build-and-push",
+    "secret GHCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 82,
+     "excerpt": "actions-hub/kubectl@v1.37.2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 40,
+     "excerpt": "uses secrets.GHCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:actions-hub/kubectl",
+   "foothold": "Maintainer of actions-hub/kubectl",
+   "jewel_key": "secret:PDGamerSG/kiwix-js:GHCR_USERNAME",
+   "jewel": "secret GHCR_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-002",
+   "route": [
+    "Maintainer of actions-hub/kubectl",
+    "publish-extension.yaml#build-and-push",
+    "secret GHCR_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 82,
+     "excerpt": "actions-hub/kubectl@v1.37.2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 40,
+     "excerpt": "uses secrets.GHCR_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:actions-hub/kubectl",
+   "foothold": "Maintainer of actions-hub/kubectl",
+   "jewel_key": "secret:PDGamerSG/kiwix-js:KUBE_CONFIG",
+   "jewel": "secret KUBE_CONFIG",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of actions-hub/kubectl",
+    "publish-extension.yaml#build-and-push",
+    "secret KUBE_CONFIG"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 82,
+     "excerpt": "actions-hub/kubectl@v1.37.2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 40,
+     "excerpt": "uses secrets.KUBE_CONFIG"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:openzim/docker-publish-action",
+   "foothold": "Maintainer of openzim/docker-publish-action",
+   "jewel_key": "secret:PDGamerSG/kiwix-js:GHCR_TOKEN",
+   "jewel": "secret GHCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of openzim/docker-publish-action",
+    "publish-extension.yaml#build-and-push",
+    "secret GHCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 67,
+     "excerpt": "openzim/docker-publish-action@v10 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 40,
+     "excerpt": "uses secrets.GHCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:openzim/docker-publish-action",
+   "foothold": "Maintainer of openzim/docker-publish-action",
+   "jewel_key": "secret:PDGamerSG/kiwix-js:GHCR_USERNAME",
+   "jewel": "secret GHCR_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of openzim/docker-publish-action",
+    "publish-extension.yaml#build-and-push",
+    "secret GHCR_USERNAME"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 67,
+     "excerpt": "openzim/docker-publish-action@v10 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 40,
+     "excerpt": "uses secrets.GHCR_USERNAME"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:openzim/docker-publish-action",
+   "foothold": "Maintainer of openzim/docker-publish-action",
+   "jewel_key": "secret:PDGamerSG/kiwix-js:KUBE_CONFIG",
+   "jewel": "secret KUBE_CONFIG",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of openzim/docker-publish-action",
+    "publish-extension.yaml#build-and-push",
+    "secret KUBE_CONFIG"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 67,
+     "excerpt": "openzim/docker-publish-action@v10 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/publish-extension.yaml",
+     "line": 40,
+     "excerpt": "uses secrets.KUBE_CONFIG"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "publish-extension.yaml#build-and-push",
+   "file": ".github/workflows/publish-extension.yaml",
+   "line": 67,
+   "detail": "openzim/docker-publish-action@v10: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "publish-extension.yaml#build-and-push",
+   "file": ".github/workflows/publish-extension.yaml",
+   "line": 82,
+   "detail": "actions-hub/kubectl@v1.37.2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "CI.yml#tests-files-windows",
+   "file": ".github/workflows/CI.yml",
+   "line": 13,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "CI.yml#tests-linux",
+   "file": ".github/workflows/CI.yml",
+   "line": 33,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "CI.yml#tests-windows",
+   "file": ".github/workflows/CI.yml",
+   "line": 184,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "Release.yml#build",
+   "file": ".github/workflows/Release.yml",
+   "line": 32,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "publish-extension.yaml#build-and-push",
+   "file": ".github/workflows/publish-extension.yaml",
+   "line": 40,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "publish-extension.yaml#build-and-push",
+     "key": "PDGamerSG/kiwix-js:.github/workflows/publish-extension.yaml#build-and-push",
+     "routes": 6
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of actions-hub/kubectl",
+     "dst": "publish-extension.yaml#build-and-push",
+     "edge": "can_run_code_in:fad9801266a05684",
+     "routes": 3
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of openzim/docker-publish-action",
+     "dst": "publish-extension.yaml#build-and-push",
+     "edge": "can_run_code_in:02ede91ae5529eba",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "publish-extension.yaml#build-and-push",
+     "dst": "secret GHCR_TOKEN",
+     "edge": "allowed:bd6b5a3e07675a28",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "publish-extension.yaml#build-and-push",
+     "dst": "secret GHCR_USERNAME",
+     "edge": "allowed:d9e41480d173942a",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "publish-extension.yaml#build-and-push",
+     "dst": "secret KUBE_CONFIG",
+     "edge": "allowed:368da54a0766cbbe",
+     "routes": 2
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of actions-hub/kubectl",
+     "key": "maintainer:actions-hub/kubectl",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of openzim/docker-publish-action",
+     "key": "maintainer:openzim/docker-publish-action",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "secret:PDGamerSG/kiwix-js:GHCR_TOKEN"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": "publish-extension.yaml#build-and-push",
+     "key": "PDGamerSG/kiwix-js:.github/workflows/publish-extension.yaml#build-and-push",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of actions-hub/kubectl",
+     "key": "maintainer:actions-hub/kubectl",
+     "hops": 2,
+     "routes": 1
+    },
+    {
+     "kind": "Identity",
+     "node": "Maintainer of openzim/docker-publish-action",
+     "key": "maintainer:openzim/docker-publish-action",
+     "hops": 2,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 6,
+  "reachable": 6,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 2,
+  "low": 5
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Fully portable and lightweight ZIM reader written entirely in Javascript. Runs both as a Browser Extension and as a Progressive Web App.",
+ "stars": 0,
+ "upstream": null
+}

@@ -1,0 +1,3327 @@
+{
+ "repo": "PDGamerSG/flagsmith",
+ "sha": "9f128730e6d88591a51d381c1dc8c1a81449a288",
+ "workflows": 27,
+ "jobs": 101,
+ "notes": [],
+ "graph": {
+  "nodes": 338,
+  "relationships": 882
+ },
+ "footholds": [
+  "Maintainer of Flagsmith/actions/trivy-scan-image",
+  "Maintainer of Flagsmith/ci/.github/workflows/collect-code-references.yml",
+  "Maintainer of aws-actions/amazon-ecr-login",
+  "Maintainer of aws-actions/configure-aws-credentials",
+  "Maintainer of chromaui/action",
+  "Maintainer of codecov/codecov-action",
+  "Maintainer of daun/playwright-report-summary",
+  "Maintainer of dawidd6/action-download-artifact",
+  "Maintainer of depot/build-push-action",
+  "Maintainer of depot/setup-action",
+  "Maintainer of depot/use-action",
+  "Maintainer of docker/login-action",
+  "Maintainer of docker/metadata-action",
+  "Maintainer of kphrx/docker-buildx-imagetools-action",
+  "Maintainer of kramen22/conventional-release-labels",
+  "Maintainer of marocchino/sticky-pull-request-comment",
+  "Maintainer of nick-fields/retry",
+  "Maintainer of oras-project/setup-oras",
+  "Maintainer of peter-evans/create-pull-request"
+ ],
+ "findings": [
+  {
+   "foothold_key": "maintainer:aws-actions/amazon-ecr-login",
+   "foothold": "Maintainer of aws-actions/amazon-ecr-login",
+   "jewel_key": "cloud:${{ vars.AWS_ROLE_ARN }}",
+   "jewel": "AWS role from vars.AWS_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-001",
+   "route": [
+    "Maintainer of aws-actions/amazon-ecr-login",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "AWS role from vars.AWS_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 43,
+     "excerpt": "aws-actions/amazon-ecr-login@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 38,
+     "excerpt": "role-to-assume: ${{ vars.AWS_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/amazon-ecr-login",
+   "foothold": "Maintainer of aws-actions/amazon-ecr-login",
+   "jewel_key": "cloud:${{ vars.MCP_ECR_GITHUB_ROLE_ARN }}",
+   "jewel": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-002",
+   "route": [
+    "Maintainer of aws-actions/amazon-ecr-login",
+    "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+    "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 152,
+     "excerpt": "aws-actions/amazon-ecr-login@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 148,
+     "excerpt": "role-to-assume: ${{ vars.MCP_ECR_GITHUB_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/configure-aws-credentials",
+   "foothold": "Maintainer of aws-actions/configure-aws-credentials",
+   "jewel_key": "cloud:${{ vars.AWS_ROLE_ARN }}",
+   "jewel": "AWS role from vars.AWS_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-003",
+   "route": [
+    "Maintainer of aws-actions/configure-aws-credentials",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "AWS role from vars.AWS_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 36,
+     "excerpt": "aws-actions/configure-aws-credentials@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 38,
+     "excerpt": "role-to-assume: ${{ vars.AWS_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/configure-aws-credentials",
+   "foothold": "Maintainer of aws-actions/configure-aws-credentials",
+   "jewel_key": "cloud:${{ vars.MCP_ECR_GITHUB_ROLE_ARN }}",
+   "jewel": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-004",
+   "route": [
+    "Maintainer of aws-actions/configure-aws-credentials",
+    "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+    "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 146,
+     "excerpt": "aws-actions/configure-aws-credentials@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 148,
+     "excerpt": "role-to-assume: ${{ vars.MCP_ECR_GITHUB_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "cloud:${{ vars.AWS_ROLE_ARN }}",
+   "jewel": "AWS role from vars.AWS_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-005",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "AWS role from vars.AWS_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 60,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 38,
+     "excerpt": "role-to-assume: ${{ vars.AWS_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "cloud:${{ vars.AWS_ROLE_ARN }}",
+   "jewel": "AWS role from vars.AWS_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-006",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "AWS role from vars.AWS_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 33,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 38,
+     "excerpt": "role-to-assume: ${{ vars.AWS_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/use-action",
+   "foothold": "Maintainer of depot/use-action",
+   "jewel_key": "cloud:${{ vars.MCP_ECR_GITHUB_ROLE_ARN }}",
+   "jewel": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-007",
+   "route": [
+    "Maintainer of depot/use-action",
+    "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+    "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 165,
+     "excerpt": "depot/use-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 148,
+     "excerpt": "role-to-assume: ${{ vars.MCP_ECR_GITHUB_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "cloud:${{ vars.MCP_ECR_GITHUB_ROLE_ARN }}",
+   "jewel": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-008",
+   "route": [
+    "Maintainer of docker/login-action",
+    "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+    "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 139,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 148,
+     "excerpt": "role-to-assume: ${{ vars.MCP_ECR_GITHUB_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "cloud:${{ vars.AWS_ROLE_ARN }}",
+   "jewel": "AWS role from vars.AWS_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-009",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "AWS role from vars.AWS_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 47,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 38,
+     "excerpt": "role-to-assume: ${{ vars.AWS_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "cloud:${{ vars.MCP_ECR_GITHUB_ROLE_ARN }}",
+   "jewel": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-010",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+    "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 156,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 148,
+     "excerpt": "role-to-assume: ${{ vars.MCP_ECR_GITHUB_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:kphrx/docker-buildx-imagetools-action",
+   "foothold": "Maintainer of kphrx/docker-buildx-imagetools-action",
+   "jewel_key": "cloud:${{ vars.MCP_ECR_GITHUB_ROLE_ARN }}",
+   "jewel": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+   "kind": "cloud-role",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "unknown",
+   "id": "R-011",
+   "route": [
+    "Maintainer of kphrx/docker-buildx-imagetools-action",
+    "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+    "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 168,
+     "excerpt": "kphrx/docker-buildx-imagetools-action@v0.1.2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+     "line": 148,
+     "excerpt": "role-to-assume: ${{ vars.MCP_ECR_GITHUB_ROLE_ARN }} (trust policy not scanned)"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ASSUMES_VIA_OIDC"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:Flagsmith/actions/trivy-scan-image",
+   "foothold": "Maintainer of Flagsmith/actions/trivy-scan-image",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-012",
+   "route": [
+    "Maintainer of Flagsmith/actions/trivy-scan-image",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 164,
+     "excerpt": "Flagsmith/actions/trivy-scan-image@v0.4.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:Flagsmith/actions/trivy-scan-image",
+   "foothold": "Maintainer of Flagsmith/actions/trivy-scan-image",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-013",
+   "route": [
+    "Maintainer of Flagsmith/actions/trivy-scan-image",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 164,
+     "excerpt": "Flagsmith/actions/trivy-scan-image@v0.4.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:Flagsmith/actions/trivy-scan-image",
+   "foothold": "Maintainer of Flagsmith/actions/trivy-scan-image",
+   "jewel_key": "token:PDGamerSG/flagsmith:security-events",
+   "jewel": "GITHUB_TOKEN security-events: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 17,
+   "verdict": "reachable",
+   "id": "R-014",
+   "route": [
+    "Maintainer of Flagsmith/actions/trivy-scan-image",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN security-events: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 164,
+     "excerpt": "Flagsmith/actions/trivy-scan-image@v0.4.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "security-events: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:Flagsmith/actions/trivy-scan-image",
+   "foothold": "Maintainer of Flagsmith/actions/trivy-scan-image",
+   "jewel_key": "secret:PDGamerSG/flagsmith:secrets",
+   "jewel": "secret secrets",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-015",
+   "route": [
+    "Maintainer of Flagsmith/actions/trivy-scan-image",
+    ".reusable-docker-build.yml#build",
+    "secret secrets"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 164,
+     "excerpt": "Flagsmith/actions/trivy-scan-image@v0.4.1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 77,
+     "excerpt": "uses secrets.secrets"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:Flagsmith/ci/.github/workflows/collect-code-references.yml",
+   "foothold": "Maintainer of Flagsmith/ci/.github/workflows/collect-code-references.yml",
+   "jewel_key": "secret:PDGamerSG/flagsmith:FLAGSMITH_CODE_REFERENCES_API_KEY",
+   "jewel": "secret FLAGSMITH_CODE_REFERENCES_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-016",
+   "route": [
+    "Maintainer of Flagsmith/ci/.github/workflows/collect-code-references.yml",
+    "platform-collect-code-references.yml#collect-code-references",
+    "secret FLAGSMITH_CODE_REFERENCES_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/platform-collect-code-references.yml",
+     "line": 12,
+     "excerpt": "Flagsmith/ci/.github/workflows/collect-code-references.yml@v1.0.0 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/platform-collect-code-references.yml",
+     "line": 10,
+     "excerpt": "uses secrets.FLAGSMITH_CODE_REFERENCES_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/amazon-ecr-login",
+   "foothold": "Maintainer of aws-actions/amazon-ecr-login",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GH_PRIVATE_ACCESS_TOKEN",
+   "jewel": "secret GH_PRIVATE_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-017",
+   "route": [
+    "Maintainer of aws-actions/amazon-ecr-login",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret GH_PRIVATE_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 43,
+     "excerpt": "aws-actions/amazon-ecr-login@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.GH_PRIVATE_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/amazon-ecr-login",
+   "foothold": "Maintainer of aws-actions/amazon-ecr-login",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SSE_PGP_PRIVATE_KEY",
+   "jewel": "secret SSE_PGP_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-018",
+   "route": [
+    "Maintainer of aws-actions/amazon-ecr-login",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret SSE_PGP_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 43,
+     "excerpt": "aws-actions/amazon-ecr-login@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.SSE_PGP_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/configure-aws-credentials",
+   "foothold": "Maintainer of aws-actions/configure-aws-credentials",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GH_PRIVATE_ACCESS_TOKEN",
+   "jewel": "secret GH_PRIVATE_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-019",
+   "route": [
+    "Maintainer of aws-actions/configure-aws-credentials",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret GH_PRIVATE_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 36,
+     "excerpt": "aws-actions/configure-aws-credentials@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.GH_PRIVATE_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:aws-actions/configure-aws-credentials",
+   "foothold": "Maintainer of aws-actions/configure-aws-credentials",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SSE_PGP_PRIVATE_KEY",
+   "jewel": "secret SSE_PGP_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-020",
+   "route": [
+    "Maintainer of aws-actions/configure-aws-credentials",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret SSE_PGP_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 36,
+     "excerpt": "aws-actions/configure-aws-credentials@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.SSE_PGP_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:chromaui/action",
+   "foothold": "Maintainer of chromaui/action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:CHROMATIC_PROJECT_TOKEN",
+   "jewel": "secret CHROMATIC_PROJECT_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-021",
+   "route": [
+    "Maintainer of chromaui/action",
+    "frontend-chromatic.yml#chromatic",
+    "secret CHROMATIC_PROJECT_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/frontend-chromatic.yml",
+     "line": 59,
+     "excerpt": "chromaui/action@v16 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/frontend-chromatic.yml",
+     "line": 26,
+     "excerpt": "uses secrets.CHROMATIC_PROJECT_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:codecov/codecov-action",
+   "foothold": "Maintainer of codecov/codecov-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GH_PRIVATE_ACCESS_TOKEN",
+   "jewel": "secret GH_PRIVATE_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-022",
+   "route": [
+    "Maintainer of codecov/codecov-action",
+    "api-tests-with-private-packages.yml#test",
+    "secret GH_PRIVATE_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/api-tests-with-private-packages.yml",
+     "line": 70,
+     "excerpt": "codecov/codecov-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/api-tests-with-private-packages.yml",
+     "line": 29,
+     "excerpt": "uses secrets.GH_PRIVATE_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:daun/playwright-report-summary",
+   "foothold": "Maintainer of daun/playwright-report-summary",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-023",
+   "route": [
+    "Maintainer of daun/playwright-report-summary",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 176,
+     "excerpt": "daun/playwright-report-summary@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 58,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:daun/playwright-report-summary",
+   "foothold": "Maintainer of daun/playwright-report-summary",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GCR_TOKEN",
+   "jewel": "secret GCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-024",
+   "route": [
+    "Maintainer of daun/playwright-report-summary",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret GCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 176,
+     "excerpt": "daun/playwright-report-summary@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.GCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:daun/playwright-report-summary",
+   "foothold": "Maintainer of daun/playwright-report-summary",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SLACK_TOKEN",
+   "jewel": "secret SLACK_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-025",
+   "route": [
+    "Maintainer of daun/playwright-report-summary",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret SLACK_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 176,
+     "excerpt": "daun/playwright-report-summary@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.SLACK_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:dawidd6/action-download-artifact",
+   "foothold": "Maintainer of dawidd6/action-download-artifact",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-026",
+   "route": [
+    "Maintainer of dawidd6/action-download-artifact",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 105,
+     "excerpt": "dawidd6/action-download-artifact@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 58,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:dawidd6/action-download-artifact",
+   "foothold": "Maintainer of dawidd6/action-download-artifact",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GCR_TOKEN",
+   "jewel": "secret GCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-027",
+   "route": [
+    "Maintainer of dawidd6/action-download-artifact",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret GCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 105,
+     "excerpt": "dawidd6/action-download-artifact@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.GCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:dawidd6/action-download-artifact",
+   "foothold": "Maintainer of dawidd6/action-download-artifact",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SLACK_TOKEN",
+   "jewel": "secret SLACK_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-028",
+   "route": [
+    "Maintainer of dawidd6/action-download-artifact",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret SLACK_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 105,
+     "excerpt": "dawidd6/action-download-artifact@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.SLACK_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-029",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 120,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-030",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 120,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:security-events",
+   "jewel": "GITHUB_TOKEN security-events: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-031",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN security-events: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 120,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "security-events: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GH_PRIVATE_ACCESS_TOKEN",
+   "jewel": "secret GH_PRIVATE_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-032",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret GH_PRIVATE_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 60,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.GH_PRIVATE_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SSE_PGP_PRIVATE_KEY",
+   "jewel": "secret SSE_PGP_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-033",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret SSE_PGP_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 60,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.SSE_PGP_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/build-push-action",
+   "foothold": "Maintainer of depot/build-push-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:secrets",
+   "jewel": "secret secrets",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-034",
+   "route": [
+    "Maintainer of depot/build-push-action",
+    ".reusable-docker-build.yml#build",
+    "secret secrets"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 120,
+     "excerpt": "depot/build-push-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 77,
+     "excerpt": "uses secrets.secrets"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-035",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 95,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 19,
+   "verdict": "reachable",
+   "id": "R-036",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 91,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 58,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:security-events",
+   "jewel": "GITHUB_TOKEN security-events: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-037",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN security-events: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 95,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "security-events: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GCR_TOKEN",
+   "jewel": "secret GCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-038",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret GCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 91,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.GCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GH_PRIVATE_ACCESS_TOKEN",
+   "jewel": "secret GH_PRIVATE_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-039",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret GH_PRIVATE_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 33,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.GH_PRIVATE_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SLACK_TOKEN",
+   "jewel": "secret SLACK_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-040",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret SLACK_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 91,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.SLACK_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SSE_PGP_PRIVATE_KEY",
+   "jewel": "secret SSE_PGP_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-041",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret SSE_PGP_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 33,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.SSE_PGP_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:depot/setup-action",
+   "foothold": "Maintainer of depot/setup-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:secrets",
+   "jewel": "secret secrets",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-042",
+   "route": [
+    "Maintainer of depot/setup-action",
+    ".reusable-docker-build.yml#build",
+    "secret secrets"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 95,
+     "excerpt": "depot/setup-action@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 77,
+     "excerpt": "uses secrets.secrets"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-043",
+   "route": [
+    "Maintainer of docker/login-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 99,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 19,
+   "verdict": "reachable",
+   "id": "R-044",
+   "route": [
+    "Maintainer of docker/login-action",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 84,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 58,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:security-events",
+   "jewel": "GITHUB_TOKEN security-events: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-045",
+   "route": [
+    "Maintainer of docker/login-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN security-events: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 99,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "security-events: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GCR_TOKEN",
+   "jewel": "secret GCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-046",
+   "route": [
+    "Maintainer of docker/login-action",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret GCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 84,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.GCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SLACK_TOKEN",
+   "jewel": "secret SLACK_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-047",
+   "route": [
+    "Maintainer of docker/login-action",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret SLACK_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 84,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.SLACK_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:secrets",
+   "jewel": "secret secrets",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-048",
+   "route": [
+    "Maintainer of docker/login-action",
+    ".reusable-docker-build.yml#build",
+    "secret secrets"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 99,
+     "excerpt": "docker/login-action@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 77,
+     "excerpt": "uses secrets.secrets"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-049",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 107,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-050",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 107,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "token:PDGamerSG/flagsmith:security-events",
+   "jewel": "GITHUB_TOKEN security-events: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-051",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-docker-build.yml#build",
+    "GITHUB_TOKEN security-events: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 107,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 83,
+     "excerpt": "security-events: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GH_PRIVATE_ACCESS_TOKEN",
+   "jewel": "secret GH_PRIVATE_ACCESS_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-052",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret GH_PRIVATE_ACCESS_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 47,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.GH_PRIVATE_ACCESS_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SSE_PGP_PRIVATE_KEY",
+   "jewel": "secret SSE_PGP_PRIVATE_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-053",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-deploy-ecs.yml#docker-build-saas-api",
+    "secret SSE_PGP_PRIVATE_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 47,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-deploy-ecs.yml",
+     "line": 18,
+     "excerpt": "uses secrets.SSE_PGP_PRIVATE_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "secret:PDGamerSG/flagsmith:secrets",
+   "jewel": "secret secrets",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 16,
+   "verdict": "reachable",
+   "id": "R-054",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    ".reusable-docker-build.yml#build",
+    "secret secrets"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 107,
+     "excerpt": "docker/metadata-action@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-build.yml",
+     "line": 77,
+     "excerpt": "uses secrets.secrets"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:kramen22/conventional-release-labels",
+   "foothold": "Maintainer of kramen22/conventional-release-labels",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-055",
+   "route": [
+    "Maintainer of kramen22/conventional-release-labels",
+    "platform-pull-request.yml#conventional-commit-label",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/platform-pull-request.yml",
+     "line": 31,
+     "excerpt": "kramen22/conventional-release-labels@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/platform-pull-request.yml",
+     "line": 27,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:marocchino/sticky-pull-request-comment",
+   "foothold": "Maintainer of marocchino/sticky-pull-request-comment",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-056",
+   "route": [
+    "Maintainer of marocchino/sticky-pull-request-comment",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 292,
+     "excerpt": "marocchino/sticky-pull-request-comment@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 58,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:marocchino/sticky-pull-request-comment",
+   "foothold": "Maintainer of marocchino/sticky-pull-request-comment",
+   "jewel_key": "secret:PDGamerSG/flagsmith:GCR_TOKEN",
+   "jewel": "secret GCR_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-057",
+   "route": [
+    "Maintainer of marocchino/sticky-pull-request-comment",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret GCR_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 292,
+     "excerpt": "marocchino/sticky-pull-request-comment@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.GCR_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:marocchino/sticky-pull-request-comment",
+   "foothold": "Maintainer of marocchino/sticky-pull-request-comment",
+   "jewel_key": "secret:PDGamerSG/flagsmith:SLACK_TOKEN",
+   "jewel": "secret SLACK_TOKEN",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-058",
+   "route": [
+    "Maintainer of marocchino/sticky-pull-request-comment",
+    ".reusable-docker-e2e-tests.yml#run-e2e",
+    "secret SLACK_TOKEN"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 292,
+     "excerpt": "marocchino/sticky-pull-request-comment@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+     "line": 54,
+     "excerpt": "uses secrets.SLACK_TOKEN"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:nick-fields/retry",
+   "foothold": "Maintainer of nick-fields/retry",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-059",
+   "route": [
+    "Maintainer of nick-fields/retry",
+    "platform-docker-trivy-scan.yml#pull-trivy-db",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/platform-docker-trivy-scan.yml",
+     "line": 58,
+     "excerpt": "nick-fields/retry@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/platform-docker-trivy-scan.yml",
+     "line": 50,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:oras-project/setup-oras",
+   "foothold": "Maintainer of oras-project/setup-oras",
+   "jewel_key": "token:PDGamerSG/flagsmith:packages",
+   "jewel": "GITHUB_TOKEN packages: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-060",
+   "route": [
+    "Maintainer of oras-project/setup-oras",
+    "platform-docker-trivy-scan.yml#pull-trivy-db",
+    "GITHUB_TOKEN packages: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/platform-docker-trivy-scan.yml",
+     "line": 55,
+     "excerpt": "oras-project/setup-oras@v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/platform-docker-trivy-scan.yml",
+     "line": 50,
+     "excerpt": "packages: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "token:PDGamerSG/flagsmith:contents",
+   "jewel": "GITHUB_TOKEN contents: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-061",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "api-run-makefile-target.yml#run-makefile-target",
+    "GITHUB_TOKEN contents: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/api-run-makefile-target.yml",
+     "line": 49,
+     "excerpt": "peter-evans/create-pull-request@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/api-run-makefile-target.yml",
+     "line": 21,
+     "excerpt": "contents: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:peter-evans/create-pull-request",
+   "foothold": "Maintainer of peter-evans/create-pull-request",
+   "jewel_key": "token:PDGamerSG/flagsmith:pull-requests",
+   "jewel": "GITHUB_TOKEN pull-requests: write",
+   "kind": "token",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-062",
+   "route": [
+    "Maintainer of peter-evans/create-pull-request",
+    "api-run-makefile-target.yml#run-makefile-target",
+    "GITHUB_TOKEN pull-requests: write"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/api-run-makefile-target.yml",
+     "line": 49,
+     "excerpt": "peter-evans/create-pull-request@v5 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/api-run-makefile-target.yml",
+     "line": 21,
+     "excerpt": "pull-requests: write"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+   "file": ".github/workflows/.reusable-deploy-ecs.yml",
+   "line": 33,
+   "detail": "depot/setup-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+   "file": ".github/workflows/.reusable-deploy-ecs.yml",
+   "line": 36,
+   "detail": "aws-actions/configure-aws-credentials@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+   "file": ".github/workflows/.reusable-deploy-ecs.yml",
+   "line": 43,
+   "detail": "aws-actions/amazon-ecr-login@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+   "file": ".github/workflows/.reusable-deploy-ecs.yml",
+   "line": 47,
+   "detail": "docker/metadata-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+   "file": ".github/workflows/.reusable-deploy-ecs.yml",
+   "line": 60,
+   "detail": "depot/build-push-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-build.yml#build",
+   "file": ".github/workflows/.reusable-docker-build.yml",
+   "line": 95,
+   "detail": "depot/setup-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-build.yml#build",
+   "file": ".github/workflows/.reusable-docker-build.yml",
+   "line": 99,
+   "detail": "docker/login-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-build.yml#build",
+   "file": ".github/workflows/.reusable-docker-build.yml",
+   "line": 107,
+   "detail": "docker/metadata-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-build.yml#build",
+   "file": ".github/workflows/.reusable-docker-build.yml",
+   "line": 120,
+   "detail": "depot/build-push-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-build.yml#build",
+   "file": ".github/workflows/.reusable-docker-build.yml",
+   "line": 164,
+   "detail": "Flagsmith/actions/trivy-scan-image@v0.4.1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+   "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+   "line": 84,
+   "detail": "docker/login-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+   "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+   "line": 91,
+   "detail": "depot/setup-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+   "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+   "line": 105,
+   "detail": "dawidd6/action-download-artifact@v6: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+   "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+   "line": 176,
+   "detail": "daun/playwright-report-summary@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+   "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+   "line": 187,
+   "detail": "daun/playwright-report-summary@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+   "file": ".github/workflows/.reusable-docker-e2e-tests.yml",
+   "line": 292,
+   "detail": "marocchino/sticky-pull-request-comment@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-publish.yml#publish",
+   "file": ".github/workflows/.reusable-docker-publish.yml",
+   "line": 49,
+   "detail": "docker/login-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-publish.yml#publish",
+   "file": ".github/workflows/.reusable-docker-publish.yml",
+   "line": 56,
+   "detail": "docker/login-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-publish.yml#publish",
+   "file": ".github/workflows/.reusable-docker-publish.yml",
+   "line": 64,
+   "detail": "docker/metadata-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-publish.yml#publish",
+   "file": ".github/workflows/.reusable-docker-publish.yml",
+   "line": 72,
+   "detail": "depot/use-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": ".reusable-docker-publish.yml#publish",
+   "file": ".github/workflows/.reusable-docker-publish.yml",
+   "line": 75,
+   "detail": "kphrx/docker-buildx-imagetools-action@v0.1.2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "api-pull-request.yml#test",
+   "file": ".github/workflows/api-pull-request.yml",
+   "line": 58,
+   "detail": "liskin/gh-problem-matcher-wrap@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "api-pull-request.yml#test",
+   "file": ".github/workflows/api-pull-request.yml",
+   "line": 66,
+   "detail": "liskin/gh-problem-matcher-wrap@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "api-pull-request.yml#test",
+   "file": ".github/workflows/api-pull-request.yml",
+   "line": 77,
+   "detail": "codecov/codecov-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "api-run-makefile-target.yml#run-makefile-target",
+   "file": ".github/workflows/api-run-makefile-target.yml",
+   "line": 49,
+   "detail": "peter-evans/create-pull-request@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "api-tests-with-private-packages.yml#test",
+   "file": ".github/workflows/api-tests-with-private-packages.yml",
+   "line": 70,
+   "detail": "codecov/codecov-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "frontend-chromatic.yml#chromatic",
+   "file": ".github/workflows/frontend-chromatic.yml",
+   "line": 59,
+   "detail": "chromaui/action@v16: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 82,
+   "detail": "docker/login-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 89,
+   "detail": "aws-actions/configure-aws-credentials@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 95,
+   "detail": "aws-actions/amazon-ecr-login@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 99,
+   "detail": "docker/metadata-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 108,
+   "detail": "depot/use-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 111,
+   "detail": "kphrx/docker-buildx-imagetools-action@v0.1.2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 139,
+   "detail": "docker/login-action@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 146,
+   "detail": "aws-actions/configure-aws-credentials@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 152,
+   "detail": "aws-actions/amazon-ecr-login@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 156,
+   "detail": "docker/metadata-action@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 165,
+   "detail": "depot/use-action@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 168,
+   "detail": "kphrx/docker-buildx-imagetools-action@v0.1.2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-pull-request.yml#test",
+   "file": ".github/workflows/mcp-pull-request.yml",
+   "line": 39,
+   "detail": "liskin/gh-problem-matcher-wrap@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "mcp-pull-request.yml#test",
+   "file": ".github/workflows/mcp-pull-request.yml",
+   "line": 47,
+   "detail": "liskin/gh-problem-matcher-wrap@v2: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "platform-collect-code-references.yml#collect-code-references",
+   "file": ".github/workflows/platform-collect-code-references.yml",
+   "line": 12,
+   "detail": "Flagsmith/ci/.github/workflows/collect-code-references.yml@v1.0.0: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "platform-docker-trivy-scan.yml#pull-trivy-db",
+   "file": ".github/workflows/platform-docker-trivy-scan.yml",
+   "line": 55,
+   "detail": "oras-project/setup-oras@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "platform-docker-trivy-scan.yml#pull-trivy-db",
+   "file": ".github/workflows/platform-docker-trivy-scan.yml",
+   "line": 58,
+   "detail": "nick-fields/retry@v3: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "platform-docker-trivy-scan.yml#scan-images",
+   "file": ".github/workflows/platform-docker-trivy-scan.yml",
+   "line": 104,
+   "detail": "Flagsmith/actions/trivy-scan-image@v0.4.1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "platform-pull-request.yml#permissions-check",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 17,
+   "detail": "actions-cool/check-user-permission@main: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "platform-pull-request.yml#conventional-commit-label",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 31,
+   "detail": "kramen22/conventional-release-labels@v1: whoever controls the tag runs code here"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": ".reusable-deploy-ecs.yml#run-tests",
+   "file": ".github/workflows/.reusable-deploy-ecs.yml",
+   "line": 110,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "api-deploy-production-ecs.yml#deploy-ecs",
+   "file": ".github/workflows/api-deploy-production-ecs.yml",
+   "line": 17,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "api-deploy-staging-ecs.yml#deploy-ecs",
+   "file": ".github/workflows/api-deploy-staging-ecs.yml",
+   "line": 18,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "docs-cron-vercel-deploy.yml#vercel-deploy",
+   "file": ".github/workflows/docs-cron-vercel-deploy.yml",
+   "line": 9,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "docs-pull-request.yml#checks",
+   "file": ".github/workflows/docs-pull-request.yml",
+   "line": 15,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "frontend-deploy-production.yml#run-unit-tests",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 43,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "frontend-deploy-production.yml#run-tests",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 68,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "frontend-deploy-production.yml#deploy-production",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 104,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "frontend-deploy-production.yml#deploy-demo",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 179,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "frontend-deploy-production.yml#deploy-demo2",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 188,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "frontend-test-staging.yml#run-staging-e2e-tests",
+   "file": ".github/workflows/frontend-test-staging.yml",
+   "line": 6,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "manual-e2e-tests.yml#run-e2e-tests",
+   "file": ".github/workflows/manual-e2e-tests.yml",
+   "line": 14,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-build-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 25,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 36,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-quay-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 47,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 12,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-frontend",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 19,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-unified",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 26,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-private-cloud-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 33,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-private-cloud",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 44,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-api-test",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 55,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-api-private-test",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 63,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-build-e2e",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 75,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#run-e2e-tests",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 83,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 110,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-frontend",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 119,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-unified",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 128,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-private-cloud-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 137,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-private-cloud",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 146,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-quay-enterprise",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 157,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-quay-enterprise-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 169,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-quay-frontend",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 181,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#permissions-check",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 11,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-unified",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 62,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-api",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 73,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-frontend",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 84,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-api-test",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 95,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-api-private-test",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 107,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-e2e",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 121,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#docker-build-private-cloud",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 133,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#run-e2e-tests",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 147,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "no-permissions",
+   "severity": "low",
+   "title": "No permissions block",
+   "job": "platform-pull-request.yml#run-e2e-tests-private-cloud",
+   "file": ".github/workflows/platform-pull-request.yml",
+   "line": 164,
+   "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": [
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-private-cloud>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-e2e>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-api-private-test>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-api-test>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-frontend>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-api>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-unified>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-e2e>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-api-private-test>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-api-test>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-private-cloud>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-private-cloud-api>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-unified>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-frontend>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-api>.github/workflows/.reusable-docker-build.yml#build",
+     "routes": 20
+    }
+   ]
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": [
+    {
+     "type": "ASSUMES_VIA_OIDC",
+     "src": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+     "dst": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+     "edge": "assumes_via_oidc:e9f1b0dcb93946ca",
+     "routes": 6
+    },
+    {
+     "type": "ASSUMES_VIA_OIDC",
+     "src": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-staging-mcp",
+     "dst": "AWS role from vars.MCP_ECR_GITHUB_ROLE_ARN",
+     "edge": "assumes_via_oidc:6f8b3f71ab6f108b",
+     "routes": 6
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+     "dst": "secret GH_PRIVATE_ACCESS_TOKEN",
+     "edge": "allowed:0b23c1afc8347496",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+     "dst": "secret GH_PRIVATE_ACCESS_TOKEN",
+     "edge": "allowed:f0a418805d970168",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+     "dst": "secret SSE_PGP_PRIVATE_KEY",
+     "edge": "allowed:754693c13f8bf1ed",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+     "dst": "secret SSE_PGP_PRIVATE_KEY",
+     "edge": "allowed:7a8e898436ac418c",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:07601444e40f5101",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:3911a6387840ce4e",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:3b04d4e522845e29",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:b4dd69e4aa923d6b",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:f21117d002c845c3",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:03a06a27c2101a49",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:9adfcde3237c4ec2",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:d149305593621cb3",
+     "routes": 5
+    },
+    {
+     "type": "ALLOWED",
+     "src": ".reusable-docker-build.yml#build",
+     "dst": "GITHUB_TOKEN packages: write",
+     "edge": "allowed:64921df39c8dfc7b",
+     "routes": 5
+    }
+   ]
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": [
+    {
+     "foothold": "Maintainer of depot/setup-action",
+     "key": "maintainer:depot/setup-action",
+     "crown_jewels": 9,
+     "paths": 9,
+     "reachable": 8,
+     "shortest_hops": 2,
+     "routes": 79,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/metadata-action",
+     "key": "maintainer:docker/metadata-action",
+     "crown_jewels": 8,
+     "paths": 8,
+     "reachable": 6,
+     "shortest_hops": 2,
+     "routes": 72,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "crown_jewels": 7,
+     "paths": 7,
+     "reachable": 6,
+     "shortest_hops": 2,
+     "routes": 75,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of depot/build-push-action",
+     "key": "maintainer:depot/build-push-action",
+     "crown_jewels": 7,
+     "paths": 7,
+     "reachable": 6,
+     "shortest_hops": 2,
+     "routes": 70,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of Flagsmith/actions/trivy-scan-image",
+     "key": "maintainer:Flagsmith/actions/trivy-scan-image",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 65,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of aws-actions/amazon-ecr-login",
+     "key": "maintainer:aws-actions/amazon-ecr-login",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 8,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of aws-actions/configure-aws-credentials",
+     "key": "maintainer:aws-actions/configure-aws-credentials",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 8,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of daun/playwright-report-summary",
+     "key": "maintainer:daun/playwright-report-summary",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of dawidd6/action-download-artifact",
+     "key": "maintainer:dawidd6/action-download-artifact",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of marocchino/sticky-pull-request-comment",
+     "key": "maintainer:marocchino/sticky-pull-request-comment",
+     "crown_jewels": 3,
+     "paths": 3,
+     "reachable": 3,
+     "shortest_hops": 2,
+     "routes": 9,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of peter-evans/create-pull-request",
+     "key": "maintainer:peter-evans/create-pull-request",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of Flagsmith/ci/.github/workflows/collect-code-references.yml",
+     "key": "maintainer:Flagsmith/ci/.github/workflows/collect-code-references.yml",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of chromaui/action",
+     "key": "maintainer:chromaui/action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of codecov/codecov-action",
+     "key": "maintainer:codecov/codecov-action",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of kramen22/conventional-release-labels",
+     "key": "maintainer:kramen22/conventional-release-labels",
+     "crown_jewels": 1,
+     "paths": 1,
+     "reachable": 1,
+     "shortest_hops": 2,
+     "routes": 1,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    }
+   ]
+  },
+  "who-can-reach": {
+   "question": "Who and what can reach this crown jewel?",
+   "params": {
+    "jewel": "token:PDGamerSG/flagsmith:packages"
+   },
+   "rows": [
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/mcp-docker-build-publish-deploy.yml#docker-build-mcp>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-api>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-frontend>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-unified>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-private-cloud-api>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-private-cloud>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-api-test>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-api-private-test>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-docker-build-test-publish.yml#docker-build-e2e>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-unified>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-api>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-frontend>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-api-test>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-api-private-test>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
+     "kind": "Job",
+     "node": ".reusable-docker-build.yml#build",
+     "key": "PDGamerSG/flagsmith:.github/workflows/platform-pull-request.yml#docker-build-e2e>.github/workflows/.reusable-docker-build.yml#build",
+     "hops": 1,
+     "routes": 1
+    }
+   ]
+  }
+ },
+ "summary": {
+  "routes": 62,
+  "reachable": 51,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 47,
+  "low": 42
+ },
+ "default_branch": "main",
+ "fork": true,
+ "description": "Flagsmith is an open-source feature flag platform with remote config and experimentation. Choose from self-hosted or cloud deployment options.",
+ "stars": 0,
+ "upstream": null
+}
