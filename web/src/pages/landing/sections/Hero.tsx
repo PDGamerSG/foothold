@@ -19,8 +19,8 @@ export function Hero({ data }: { data: SiteData }) {
       </h1>
       <p className="mt-6 max-w-[540px] text-body-l text-ink-2">
         Foothold joins developer identities, AI agents, GitHub Actions and AWS IAM into one graph. It finds every route from a
-        foothold to your production data, shows the file and line behind each hop, and proves which fix cuts the route without
-        breaking the deploy.
+        foothold to your production data, shows the file and line behind each hop, and tests which fix cuts the route and keeps
+        every intended flow working.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ size: "lg" })}>Explore the {orgName(data)} scan</Link>

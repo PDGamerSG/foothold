@@ -25,7 +25,7 @@ export default function QueriesPage() {
       <NavBar />
       <div className="mx-auto max-w-6xl space-y-10 px-6 py-16 md:px-10">
         <header className="max-w-3xl space-y-4">
-          <Kicker n="04" label="Queries" />
+          <Kicker label="Queries" />
           <h1 className="font-display text-display-m text-snow">Ask the graph.</h1>
           <p className="text-body-m text-ink-2">Every query runs on the committed store stores/acme.rl and is bounded, so it also runs through Relate's read-only MCP tool.</p>
         </header>

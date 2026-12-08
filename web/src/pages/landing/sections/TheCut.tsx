@@ -55,7 +55,7 @@ export function TheCut({ data, finding, cutOn, reduced }: { data: SiteData; find
           <VerdictChip verdict="fixed">Closes {closes} {plural(closes, "route")}</VerdictChip>
           <VerdictChip verdict="fixed">{kept} of {flows} flows kept</VerdictChip>
           {fix.lines_changed !== null && (
-            <VerdictChip verdict="neutral">{fix.lines_changed} lines{file ? ` · ${file}` : ""}</VerdictChip>
+            <VerdictChip verdict="neutral">{fix.lines_changed} {plural(fix.lines_changed, "line")}{file ? ` · ${file}` : ""}</VerdictChip>
           )}
         </div>
         {fix.diff && <CodeBlock code={diffBody(fix.diff)} lang="diff" className="mt-4" />}

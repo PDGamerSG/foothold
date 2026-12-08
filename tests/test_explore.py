@@ -88,7 +88,7 @@ def test_hosted_endpoint_matches_the_site_and_the_pinned_relate():
     services = {s["name"]: s for s in blueprint["services"]}
     query, site = services["foothold-query"], services["foothold-demo"]
     assert query["runtime"] == "docker" and query["dockerfilePath"] == "./deploy/query/Dockerfile"
-    csp = next(h["value"] for h in site["headers"] if h["name"] == "Content-Security-Policy")
+    csp = next(h["value"] for h in site["headers"] if h["path"] == "/query.html")
     build = (ROOT / "scripts" / "build_site.sh").read_text()
     url = re.search(r"FOOTHOLD_QUERY_URL:-(https://[^}]+)\}", build).group(1)
     assert f"connect-src {url};" in csp

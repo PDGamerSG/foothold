@@ -10,6 +10,7 @@ import { Footer } from "@/pages/landing/sections/Footer";
 import { PlanSteps } from "@/pages/plan/PlanSteps";
 import { useSite } from "@/lib/DataProvider";
 import { saveText } from "@/lib/download";
+import { plural } from "@/lib/words";
 
 const CMD = "uv run foothold fix fixtures/acme --plan --patch-dir scans/plan";
 
@@ -29,11 +30,11 @@ export default function PlanPage() {
       <NavBar />
       <div className="mx-auto max-w-5xl space-y-12 px-6 py-16 md:px-10">
         <header className="space-y-6">
-          <Kicker n="03" label="Remediation plan" />
-          <h1 className="font-display text-display-l text-snow">{plan.steps.length} patches, verified as one change.</h1>
+          <Kicker label="Remediation plan" />
+          <h1 className="font-display text-display-l text-snow">{plan.steps.length} patches{plan.verified ? ", verified as one change" : ""}.</h1>
           <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
             <Stat value={plan.closed.length} label="routes closed" />
-            <Stat value={plan.remaining.length} label="routes remaining" />
+            <Stat value={plan.uncovered.length} label={`${plural(plan.uncovered.length, "route")} left open · accepted risk`} />
             <Stat value={plan.lines_changed} label="lines changed" />
             <Stat value={plan.opened.length} label="routes opened" />
           </div>

@@ -10,6 +10,8 @@ services:
     buildCommand: python3 -m pip install '.[fleet]' && scripts/build_site.sh site
     staticPublishPath: site
     envVars:
+      - key: NODE_VERSION
+        value: "24"
       - key: NEO4J_URI
         sync: false
       - key: NEO4J_USERNAME
@@ -23,7 +25,6 @@ services:
         - scripts/build_site.sh
         - scripts/export_site_data.py
         - web/**
-        - '!web/node_modules/**'
         - pyproject.toml
         - render.yaml
     routes:

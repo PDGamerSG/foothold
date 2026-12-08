@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { CodeBlock } from "@/components/CodeBlock";
 import { VerdictChip } from "@/components/VerdictChip";
 import type { SiteData } from "@/lib/types";
+import { plural } from "@/lib/words";
 
 /** The diff for a plan step: the fix with the same candidate id carries the step's own patch. */
 function stepDiff(data: SiteData, candidate: string): string | null {
@@ -26,8 +27,8 @@ export function PlanSteps({ data }: { data: SiteData }) {
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 p-4 focus-visible:outline-2 focus-visible:outline-rope [&::-webkit-details-marker]:hidden">
                 <span className="label text-rope">{String(s.order).padStart(2, "0")}</span>
                 <span className="min-w-0 flex-1 basis-64 text-heading-s text-snow">{s.title}</span>
-                <span className="label text-ink-3">{s.lines_changed} lines</span>
-                <span className="label text-ink-3">{closes.length} routes closed</span>
+                <span className="label text-ink-3">{s.lines_changed} {plural(s.lines_changed, "line")}</span>
+                <span className="label text-ink-3">{closes.length} {plural(closes.length, "route")} closed</span>
               </summary>
               <div className="space-y-4 border-t border-line p-4">
                 {s.needs && s.needs.length > 0 && (

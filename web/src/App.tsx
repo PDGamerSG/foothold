@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
+import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Toaster } from "@/components/ui/sonner";
 import { DataProvider } from "@/lib/DataProvider";
 import { loadMassif } from "@/scene/massif";
@@ -13,6 +14,7 @@ const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
 export default function App() {
   return (
     <DataProvider loadMassif={loadMassif}>
+      <AppErrorBoundary>
       <Suspense fallback={null}>
         <Switch>
           <Route path="/" component={Landing} />
@@ -22,6 +24,7 @@ export default function App() {
           <Route component={NotFound} />
         </Switch>
       </Suspense>
+      </AppErrorBoundary>
       <Toaster theme="dark" position="bottom-center" />
     </DataProvider>
   );
