@@ -35,7 +35,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Mount, Route
 
-from foothold import __version__, gate, mcp_tools, queries
+from foothold import __version__, gate, mcp_tools, queries, repo_api
 from foothold.paths import load_findings
 from foothold.store import query
 from foothold.worker import StoreWorker
@@ -215,6 +215,7 @@ class Context:
     endpoints: list[Endpoint]
     root: Path | None = None
     mcp_path: str | None = None
+    repos: repo_api.RepoService | None = None
     cache: OrderedDict[str, tuple[bytes, str, str]] = field(default_factory=OrderedDict)
     checks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(MAX_CHECKS))
 
@@ -640,6 +641,69 @@ CHECK_ENDPOINTS: list[Endpoint] = [
 ]
 
 
+# --- Public GitHub repositories (with repo_scan; the only part that uses the network) ----
+
+
+def _need_repos(ctx: Context) -> repo_api.RepoService:
+    if ctx.repos is None:
+        raise ApiError(404, "no_repo_scan", "this server was started without repository scans")
+    return ctx.repos
+
+
+async def h_repos(request: Request, ctx: Context) -> dict:
+    return {"featured": list(_need_repos(ctx).featured)}
+
+
+async def h_scan_repo(request: Request, ctx: Context) -> Response | dict:
+    service = _need_repos(ctx)
+    body = await _body(request)
+    repo = repo_api.valid_repo(body.get("repo"))
+    if repo is None:
+        raise ApiError(400, "bad_repo", "repo must be a public GitHub repository as owner/name")
+    hit = service.cached(repo)
+    if hit is not None:
+        return {**hit, "cached": True}
+    client = repo_api.client_key(request.headers, request.client.host if request.client else None)
+    wait = service.admit(client)
+    if wait:
+        response = _error(429, "rate_limited", f"too many repository scans; retry in {wait} s")
+        response.headers["Retry-After"] = str(wait)
+        return response
+    try:
+        result = await _checked(ctx, service.scan, repo)
+    except ApiError:
+        raise
+    except Exception as exc:  # RepoScanError from foothold.repo_scan
+        code = getattr(exc, "code", None)
+        if type(exc).__name__ != "RepoScanError" or code not in repo_api.ERROR_STATUS:
+            raise
+        status, public = repo_api.ERROR_STATUS[code]
+        message = getattr(exc, "message", None) or str(exc)
+        raise ApiError(status, public, message) from None
+    result = {**result, "repo": repo, "featured": service.is_featured(repo)}
+    service.remember(repo, result)
+    return {**result, "cached": False}
+
+
+REPO_BODY = {
+    "type": "object",
+    "required": ["repo"],
+    "properties": {"repo": {"type": "string", "pattern": repo_api.REPO_RE.pattern}},
+}
+
+REPO_ENDPOINTS: list[Endpoint] = [
+    Endpoint("GET", "/repos", "Repositories this server features for scanning", h_repos),
+    Endpoint(
+        "POST",
+        "/scan-repo",
+        "Scan the workflows of one public GitHub repository (rate limited, cached 10 min)",
+        h_scan_repo,
+        body=REPO_BODY,
+        cache=False,
+    ),
+]
+
+
 def _doc_path(path: str) -> str:
     """A Starlette path as OpenAPI writes it: {path:path} becomes {path}."""
     return re.sub(r"\{(\w+):\w+\}", r"{\1}", path)
@@ -777,6 +841,7 @@ def create_app(
     origins: Sequence[str] = (),
     allowed_hosts: Sequence[str] | None = None,
     mcp: bool = True,
+    repos: repo_api.RepoService | None = None,
 ) -> Starlette:
     """The API app. Opens the stores read-only now; they close when the app shuts down.
 
@@ -786,13 +851,14 @@ def create_app(
     the app answers (None answers any; a local server should list only its own names,
     so a web page cannot reach it through DNS rebinding). mcp: also serve Foothold's MCP
     tools over streamable HTTP at /foothold/mcp (without run_cypher, whose query is not
-    bounded)."""
+    bounded). repos: scan public GitHub repositories at /scan-repo (network access)."""
     root = Path(input_dir).resolve() if input_dir is not None else None
     if root is not None and not root.is_dir():
         raise FileNotFoundError(f"no input folder at {root}")
     worker = StoreWorker(store, history=history)
     endpoints = list(ENDPOINTS) + (CHECK_ENDPOINTS if root is not None else [])
-    ctx = Context(worker, endpoints, root)
+    endpoints += REPO_ENDPOINTS if repos is not None else []
+    ctx = Context(worker, endpoints, root, repos=repos)
     routes: list[Route | Mount] = [
         Route(PREFIX + e.path, _wrap(e, ctx), methods=[e.method], name=e.path or "index")
         for e in ctx.endpoints
@@ -858,6 +924,7 @@ def serve(
     port: int = 8000,
     origins: Sequence[str] = (),
     allowed_hosts: Sequence[str] = (),
+    repos: repo_api.RepoService | None = None,
 ) -> None:
     import uvicorn
 
@@ -867,5 +934,6 @@ def serve(
         history=history,
         origins=origins,
         allowed_hosts=[*LOCAL_HOSTS, *allowed_hosts],
+        repos=repos,
     )
     uvicorn.run(app, host=host, port=port, log_level="info", proxy_headers=True)

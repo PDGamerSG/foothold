@@ -84,6 +84,13 @@ services:
       # Host names foothold api (/api/v1, /foothold/mcp) answers.
       - key: FOOTHOLD_HOSTS
         value: foothold-query.onrender.com
+      # Repositories /api/v1/repos lists for /api/v1/scan-repo.
+      - key: FOOTHOLD_FEATURED_REPOS
+        value: PDGamerSG/foothold
+      # Optional: a fine-grained token with no permissions, for GitHub's higher rate
+      # limit on public repositories. Entered in the dashboard, never committed.
+      - key: GITHUB_TOKEN
+        sync: false
     buildFilter:
       paths:
         - deploy/query/**

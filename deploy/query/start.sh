@@ -33,7 +33,10 @@ relate serve --database "$store" --read-only \
   --query-timeout-secs 10 --query-timeout-max-secs 10 \
   --max-traversal-depth 12 --expression-memory-limit 64mb \
   --concurrent-logical-workspace-limit 256mb --max-connections 64 &
-foothold api "$store" --history "$history" --input "$input" \
+# --repo-scan: POST /api/v1/scan-repo fetches a public repository's workflows from
+# api.github.com (rate limited, cached); GITHUB_TOKEN and FOOTHOLD_FEATURED_REPOS come
+# from the service's environment.
+foothold api "$store" --history "$history" --input "$input" --repo-scan \
   --host 127.0.0.1 --port 7476 "${origins[@]}" "${hosts[@]}" &
 caddy run --config /etc/foothold/Caddyfile --adapter caddyfile &
 
