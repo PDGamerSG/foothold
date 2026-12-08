@@ -88,10 +88,13 @@ def test_hosted_endpoint_matches_the_site_and_the_pinned_relate():
     services = {s["name"]: s for s in blueprint["services"]}
     query, site = services["foothold-query"], services["foothold-demo"]
     assert query["runtime"] == "docker" and query["dockerfilePath"] == "./deploy/query/Dockerfile"
-    csp = next(h["value"] for h in site["headers"] if h["path"] == "/query.html")
     build = (ROOT / "scripts" / "build_site.sh").read_text()
     url = re.search(r"FOOTHOLD_QUERY_URL:-(https://[^}]+)\}", build).group(1)
-    assert f"connect-src {url};" in csp
+    # Every CSP rule that can match /query.html (the /* rule too) must let it reach the endpoint.
+    for h in site["headers"]:
+        if h["name"] == "Content-Security-Policy" and h["path"] in ("/*", "/query.html"):
+            directives = dict(d.strip().split(" ", 1) for d in h["value"].split(";") if d.strip())
+            assert url in directives["connect-src"].split()
     origins = next(e["value"] for e in query["envVars"] if e["key"] == "FOOTHOLD_ORIGINS")
     assert "https://foothold-demo.onrender.com" in origins.split()
     start = (ROOT / "deploy" / "query" / "start.sh").read_text()
