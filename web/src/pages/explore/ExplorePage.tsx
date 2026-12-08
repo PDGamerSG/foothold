@@ -8,15 +8,16 @@ import {
 } from "@/components/ui/command";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSite } from "@/lib/DataProvider";
-import { chokeRanks, cutOf, findingById, findingsThrough, routeKeys } from "@/lib/data";
+import { chokeRanks, cutOf, findingById, findingsThrough, orgName, routeKeys } from "@/lib/data";
 import { useExplore } from "@/lib/explore-store";
 import { useReducedMotion } from "@/lib/motion";
-import type { Finding, SiteData } from "@/lib/types";
+import { useMediaQuery } from "@/lib/useMediaQuery";
+import type { Finding } from "@/lib/types";
 import { parseExploreUrl, serializeExploreUrl, type View } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
-import { computeLayout, MAX_SPAN, type Layout, type Vec3 } from "@/scene/layout";
-import type { Massif } from "@/scene/massif";
+import { computeLayout, type Layout } from "@/scene/layout";
 import { SceneCanvas } from "@/scene/SceneCanvas";
+import { CutDriver, CutMarker, Deferred, DrawDriver, LedgeTags, ledgeTags } from "@/scene/SceneParts";
 import { hasWebGL2 } from "@/scene/webgl";
 import { ExploreCamera } from "./ExploreCamera";
 import { FlatView } from "./FlatView";
@@ -24,7 +25,6 @@ import { HoldCard, type HoldInfo } from "./HoldCard";
 import { MobileSheet } from "./MobileSheet";
 import { RoutePanel } from "./RoutePanel";
 import { RoutesPanel } from "./RoutesPanel";
-import { CutDriver, CutMarker, Deferred, DrawDriver, LedgeTags, type LedgeTag } from "./SceneParts";
 import { Stepper } from "./Stepper";
 import { TableView } from "./TableView";
 import { useExploreKeys } from "./useExploreKeys";
@@ -32,18 +32,6 @@ import { useExploreKeys } from "./useExploreKeys";
 // Room the glass panels take on each side (panel width + 16 px margin), for the camera's view offset.
 const LEFT_PX = 352;
 const RIGHT_PX = 368;
-
-function useMediaQuery(query: string): boolean {
-  const [match, setMatch] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    const on = () => setMatch(mq.matches);
-    on();
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return match;
-}
 
 /** Store ⇄ query string: read once on mount, then mirror every change with replaceState. */
 function useUrlSync() {
@@ -59,12 +47,6 @@ function useUrlSync() {
   }, []);
 }
 
-/** The scanned organisation's display name, from the scan input ("acme" → "Acme"). */
-const orgName = (data: SiteData) => {
-  const s = String(data.scan.input ?? "");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
-
 function formatScanned(iso: string | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -72,16 +54,6 @@ function formatScanned(iso: string | undefined): string {
   const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(d);
   return `${date} ${time} UTC`;
-}
-
-function ledgeTags(data: SiteData, massif: Massif, layout: Layout): LedgeTag[] {
-  const a = -MAX_SPAN / 2 - 0.25;
-  const placed = [...layout.nodes.values()];
-  return data.graph.layers.map((layer, k) => {
-    const r = massif.ledgeMid(k, a);
-    const x = r * Math.sin(a), z = r * Math.cos(a);
-    return { level: `L${k}`, layer, count: placed.filter((p) => p.ledge === k).length, position: [x, massif.height(x, z) + 0.12, z] as Vec3 };
-  });
 }
 
 function ViewToggle({ view, can3d }: { view: View; can3d: boolean }) {

@@ -1,12 +1,14 @@
-// Small pieces that live inside the explorer's Canvas: animation drivers and DOM overlays.
+// Small pieces that live inside a scene Canvas (explorer and landing): animation drivers and DOM overlays.
 import { Html } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { motion } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LayerTag } from "@/components/LayerTag";
 import { EASE_OUT } from "@/lib/motion";
-import { hopFocus } from "@/scene/camera";
-import type { Layout, Vec3 } from "@/scene/layout";
+import type { SiteData } from "@/lib/types";
+import { hopFocus } from "./camera";
+import { MAX_SPAN, type Layout, type Vec3 } from "./layout";
+import type { Massif } from "./massif";
 import { useCut } from "./useCut";
 
 /**
@@ -57,16 +59,18 @@ export function CutDriver({ enabled, reduced, progress }: { enabled: boolean; re
 /**
  * The X where the rope parts, with a callout naming the pitch and the fix. Fades in past 40% of the cut.
  * Stays mounted while the canvas lives (see HoldCard on drei's Html); with no cut it is simply hidden.
+ * `hidden` fades it out while the cut stays applied (the landing hides it past the cut beat).
  */
-export function CutMarker({ layout, cut, progress }: {
+export function CutMarker({ layout, cut, progress, hidden = false }: {
   layout: Layout; progress: { current: number };
   cut: { edge: string; pitch: number; technique: string; title: string } | null;
+  hidden?: boolean;
 }) {
   const position = useMemo<Vec3>(() => (cut ? hopFocus(layout, cut.edge) : [0, 0, 0]), [layout, cut]);
   const [shown, setShown] = useState(false);
   const last = useRef(false);
   useFrame(() => {
-    const s = cut !== null && progress.current > 0.4;
+    const s = cut !== null && !hidden && progress.current > 0.4;
     if (s !== last.current) { last.current = s; setShown(s); }
   });
   return (
@@ -85,6 +89,21 @@ export function CutMarker({ layout, cut, progress }: {
 }
 
 export interface LedgeTag { level: string; layer: string; count: number; position: Vec3 }
+
+/** A point on ledge k's mid line at angle a (radians, 0 faces +Z), just above the rock. */
+export function ledgePoint(massif: Massif, k: number, a: number): Vec3 {
+  const r = massif.ledgeMid(k, a);
+  const x = r * Math.sin(a), z = r * Math.cos(a);
+  return [x, massif.height(x, z) + 0.12, z];
+}
+
+/** One tag per ledge on its mid line, by default just past the left end of the holds' arc. */
+export function ledgeTags(data: SiteData, massif: Massif, layout: Layout, angleOf: (ledge: number) => number = () => -MAX_SPAN / 2 - 0.25): LedgeTag[] {
+  const placed = [...layout.nodes.values()];
+  return data.graph.layers.map((layer, k) => (
+    { level: `L${k}`, layer, count: placed.filter((p) => p.ledge === k).length, position: ledgePoint(massif, k, angleOf(k)) }
+  ));
+}
 
 /** "— L3 CLOUD 9" beside the left rim of each ledge. Hidden (not unmounted) below the two-panel layout. */
 export function LedgeTags({ tags }: { tags: LedgeTag[] }) {

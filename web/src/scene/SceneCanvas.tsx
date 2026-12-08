@@ -1,6 +1,6 @@
 import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
-import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { useSite } from "@/lib/DataProvider";
 import type { SiteData } from "@/lib/types";
@@ -26,6 +26,14 @@ export interface SceneProps {
   children?: ReactNode;
   poster: string;
   label: string;
+  /** Called once the terrain and everything else in the scene has loaded and the canvas starts to fade in. */
+  onReady?: () => void;
+}
+
+/** Mounts only when everything in the scene's Suspense boundary has loaded (the terrain model). */
+function Ready({ onReady }: { onReady: () => void }) {
+  useEffect(() => { onReady(); }, [onReady]);
+  return null;
 }
 
 export function SceneCanvas(p: SceneProps) {
@@ -33,6 +41,9 @@ export function SceneCanvas(p: SceneProps) {
   const [ready, setReady] = useState(false);
   const [fx, setFx] = useState(true);
   const webgl = useMemo(() => hasWebGL2(), []);
+  // Keep the poster until the terrain is in: fading in on canvas creation would show an empty night sky while the model loads.
+  const { onReady } = p;
+  const markReady = useCallback(() => { setReady(true); onReady?.(); }, [onReady]);
   const routeSet = useMemo(() => (p.route ? new Set(p.route) : null), [p.route]);
   const cutAfter = useMemo(() => {
     if (!p.cut || !p.route || !p.routeEdges) return null;
@@ -51,7 +62,6 @@ export function SceneCanvas(p: SceneProps) {
           frameloop={p.frameloop ?? "always"}
           gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.AgXToneMapping }}
           camera={{ fov: 32, near: 0.1, far: 80, position: [0, 9, 20] }}
-          onCreated={() => setReady(true)}
         >
           <color attach="background" args={[C.canvas]} />
           <fog attach="fog" args={[C.canvas, 20, 42]} />
@@ -64,6 +74,7 @@ export function SceneCanvas(p: SceneProps) {
             <Terrain spacing={massif.meta.contour_spacing} />
             <Ropes edges={p.graph.edges} layout={p.layout} routeEdges={p.routeEdges} draw={p.draw} cut={p.cut} />
             <Holds nodes={p.graph.nodes} layout={p.layout} route={routeSet} cutAfter={cutAfter} hovered={p.hovered} onHover={p.onHover} onSelect={p.onSelectNode} />
+            <Ready onReady={markReady} />
           </Suspense>
           {p.children}
           <Effects enabled={fx} />

@@ -31,6 +31,12 @@ export const closesCount = (fix: Fix): number => 1 + (fix.also_closed?.length ??
 export const routeKeys = (f: Finding): string[] => [f.hops[0].src.key, ...f.hops.map((h) => h.dst.key)];
 export const findingById = (data: SiteData, id: string) => data.findings.find((f) => f.id === id);
 
+/** The scanned organisation's display name, from the scan input ("acme" → "Acme"). */
+export const orgName = (data: SiteData): string => {
+  const s = String(data.scan.input ?? "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
 /** The pitch the best tested fix cuts: its index in f.hops and the hop id. A combined fix names
  *  several hops (comma-separated); the cut falls on the first of them on this route. */
 export function cutOf(f: Finding): { fix: Fix; index: number; edge: string } | null {
