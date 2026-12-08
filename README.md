@@ -54,7 +54,42 @@ $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 
 `uv run scripts/demo_diff.sh` reproduces this example: it applies the best tested fix to a copy of the fixture as `before/`, and compares it with the fixture as committed.
 
-Built for the Relate by Neo4j Hackathon 2026. Live demo: [foothold-demo.onrender.com](https://foothold-demo.onrender.com/), with scan history from Neo4j Aura at [/fleet.html](https://foothold-demo.onrender.com/fleet.html). Design: [docs/design.md](docs/design.md).
+Built for the Relate by Neo4j Hackathon 2026. Live demo: [foothold.pallabdas.me](https://foothold.pallabdas.me/) (also [foothold-demo.onrender.com](https://foothold-demo.onrender.com/)), with scan history from Neo4j Aura at [/fleet.html](https://foothold-demo.onrender.com/fleet.html). Design: [docs/design.md](docs/design.md).
+
+## For judges
+
+**No install:** [how it works in five steps](https://foothold.pallabdas.me/how-it-works) · [live dashboard](https://foothold.pallabdas.me/dashboard) (every panel is a Cypher query on the hosted Relate store) · [try a pull request](https://foothold.pallabdas.me/try) (run the check on an example change or your own edit) · [3D explorer](https://foothold.pallabdas.me/explore) · [Cypher console](https://foothold.pallabdas.me/query.html) · MCP endpoint `https://foothold-query.onrender.com/mcp`.
+
+**60 seconds on your machine** (needs [uv](https://docs.astral.sh/uv/); no account, token or API key; Relate pinned to 1.5.0):
+
+```bash
+git clone https://github.com/PDGamerSG/foothold && cd foothold && uv sync
+uv run foothold scan fixtures/acme --out scans/acme.rl     # build the graph
+uv run foothold why scans/acme.rl F-5b7793                 # one route, file and line on every hop
+uv run foothold choke stores/acme.rl                       # where the routes converge
+uv run foothold fix fixtures/acme --plan                   # the fewest tested patches, verified together
+```
+
+## How Foothold uses Relate
+
+| | |
+|---|---|
+| **Mode** | Embedded. The Python package `relate-db` (pinned to 1.5.0) writes each scan into one `.rl` file. For the demo, `relate serve --read-only` serves the committed file over Relate's HTTP Query API and MCP. |
+| **Why this mode** | Foothold runs where a pull request is checked: a CI job, a laptop, a coding agent's pre-tool hook. An embedded store needs no server, network or credential, and the result is a file: it can be committed, hashed, compared with the base branch's scan, attached to a pull request and opened read-only by any MCP client. The same file, served read-only, is what the hosted dashboard queries. |
+| **What the graph models** | Who or what can start an attack and how it gets to production data, across four layers. Identities `HOLDS` credentials that `AUTHENTICATES_AS` AWS principals or `CAN_PUSH_TO` repos; jobs `ASSUMES_VIA_OIDC` roles; derived attack edges `CAN_RUN_CODE_IN`, `CAN_ESCALATE_TO` and `ALLOWED`; AI agents `CAN_INSTRUCT`, `RUNS_IN` and `CONNECTS_TO`. The scan's results are part of the graph too: each `Finding` `STARTS_AT` a foothold, `REACHES` a crown jewel and has ordered `STEP`s; each tested `Fix` `CLOSES` findings or `BREAKS` an `IntendedFlow`; every fact is `EVIDENCED_BY` an `Evidence` node `IN_FILE` a `SourceFile`. 20 labels and about 35 relationship types, from a closed vocabulary (`src/foothold/schema.py`). |
+| **Where the data lives** | [`stores/acme.rl`](stores/acme.rl): the committed Acme scan (215 nodes, 733 relationships). [`stores/acme-history.rl`](stores/acme-history.rl): an append-only store of findings across revisions. A read-only copy of `acme.rl` on Render (`deploy/query`). Neo4j Aura holds only aggregate counts per project and revision (`foothold fleet`); scan details stay in the `.rl` file. |
+
+Relate features Foothold relies on:
+
+| Feature | Where | Why |
+|---|---|---|
+| Quantified path patterns with `ACYCLIC` and bounded `{1,12}` | `src/foothold/paths.py`, `src/foothold/queries.py` | One query walks every layer from foothold to crown jewel |
+| `SHORTEST k` | `queries.py` (`ranked-routes`) | The three shortest routes between a foothold and a crown jewel |
+| `COUNT { }`, `EXISTS { }`, `COLLECT { }` subqueries | `plan.py`, `history.py`, `mcp_tools.py`, `cli.py` | Answers stay one statement, which Relate's read-only MCP tool accepts (no `CALL { }`) |
+| Uniqueness constraints on every label's `key` | `src/foothold/store.py` | Idempotent writes; one node per thing |
+| Read-only open (`relate.Database(path, read_only=True)`) | `store.py` | Queries never rewrite the committed file or change its hash |
+| `relate serve --read-only` with timeouts and a hop limit | `deploy/query` | The hosted store behind the dashboard, the Cypher console and the MCP endpoint |
+| Relationships as results (`Finding`, `Fix`, `Plan`, `Evidence`) | `src/foothold/store.py` | Choke points, fix coverage, broken flows and evidence hotspots are single traversals |
 
 ## Quick start
 
