@@ -109,6 +109,17 @@ export default function DashboardPage() {
           )}
         </LivePanel>
 
+        <NamedPanel
+          name="exposure" title="Exposure by foothold"
+          render={(_, columns, raw) => (
+            <MiniTable
+              columns={columns.filter((c) => c !== "key")}
+              rows={raw.map((r) => r.filter((_, i) => columns[i] !== "key"))}
+              labels={{ foothold: "Foothold", crown_jewels: "Crown jewels", paths: "Paths", reachable: "Reachable", shortest_hops: "Shortest", routes: "Routes", with_tested_fix: "With a tested fix", accepted_risk: "Accepted risk" }}
+            />
+          )}
+        />
+
         <WhatIfCut />
 
         <div className="grid gap-6 lg:grid-cols-2">
