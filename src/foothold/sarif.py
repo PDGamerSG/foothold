@@ -12,7 +12,7 @@ import hashlib
 
 from foothold import __version__
 from foothold.paths import Finding, Hop
-from foothold.vocab import SARIF_VERB, verb
+from foothold.vocab import SARIF_VERB, attack_ids_for, verb
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/PDGamerSG/foothold"
@@ -184,6 +184,11 @@ def to_sarif(
                 "footholdRoute/v1": hashlib.sha256(f.signature.encode()).hexdigest()[:32]
             },
             "properties": {
+                "tags": [
+                    "security",
+                    "attack-path",
+                    *sorted({f"mitre-attack/{t}" for h in f.hops for t in attack_ids_for(h)}),
+                ],
                 "finding": f.id,
                 "foothold": f.foothold["key"],
                 "crownJewel": f.jewel["key"],

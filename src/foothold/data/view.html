@@ -406,6 +406,7 @@ function route(f) {
         el("div", { class: "verb" }, what, h.verdict !== "reachable" ? [" ", verdict(h.verdict)] : null),
         h.technique_name ? el("div", { class: "detail" }, h.technique_name) : null,
         h.detail && h.type !== "ALLOWED" ? el("div", { class: "detail" }, h.detail) : null,
+        (h.attack || []).length ? el("div", { class: "detail" }, "ATT&CK ", h.attack.map(a => el("span", { class: "cite", title: a.name }, a.id + " " + a.name))) : null,
         evidenceList(h.evidence))));
     ol.append(node(h.dst));
   }

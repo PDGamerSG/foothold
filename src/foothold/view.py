@@ -16,7 +16,7 @@ from foothold import queries
 from foothold.flows import load_flows
 from foothold.paths import evidence_for, load_findings
 from foothold.store import query
-from foothold.vocab import LAYER_OF, LAYER_ORDER, VIEW_VERB, verb
+from foothold.vocab import ATTACK_NAMES, LAYER_OF, LAYER_ORDER, VIEW_VERB, attack_ids_for, verb
 
 
 def _node(node: dict) -> dict:
@@ -275,6 +275,7 @@ def collect(db: relate.Database, history_db: relate.Database | None = None) -> d
                 "technique_name": h.technique_name,
                 "detail": h.detail,
                 "evidence": h.evidence,
+                "attack": [{"id": t, "name": ATTACK_NAMES[t]} for t in attack_ids_for(h)],
             }
             for h in f.hops
         ]

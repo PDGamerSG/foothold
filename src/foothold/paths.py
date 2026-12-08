@@ -23,7 +23,8 @@ _PATH_QUERY = (
     "name: coalesce(n.name, n.key)}] AS nodes, "
     "[r IN relationships(p) | {id: r.id, type: type(r), verdict: r.verdict, "
     "evidence: r.evidence, technique: r.technique, technique_name: r.technique_name, "
-    "detail: coalesce(r.detail, r.via, r.action, '')}] AS rels"
+    "detail: coalesce(r.detail, r.via, r.action, ''), "
+    "discriminator: coalesce(r.discriminator, '')}] AS rels"
 )
 
 
@@ -38,6 +39,7 @@ class Hop:
     technique: str | None = None
     technique_name: str | None = None
     detail: str = ""
+    discriminator: str = ""  # which rule wrote the edge, for example unpinned:<uses>
 
 
 @dataclass
@@ -110,6 +112,7 @@ def find_paths(db: relate.Database, max_hops: int = MAX_HOPS) -> list[Finding]:
                 technique=r.get("technique"),
                 technique_name=r.get("technique_name"),
                 detail=r.get("detail") or "",
+                discriminator=r.get("discriminator") or "",
             )
             for i, r in enumerate(rels)
         ]
