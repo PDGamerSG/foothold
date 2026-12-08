@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Route, Switch } from "wouter";
+import { lazy, Suspense, useEffect } from "react";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,15 +18,25 @@ const ConsolePage = lazy(() => import("@/pages/ConsolePage"));
 const ReportPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
 const FleetPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
 
+/** A new page starts at its top, as a full page load would (a #hash still scrolls to its target). */
+function ScrollReset() {
+  const [loc] = useLocation();
+  useEffect(() => {
+    if (!window.location.hash) window.scrollTo(0, 0);
+  }, [loc]);
+  return null;
+}
+
 export default function App() {
   return (
     <TooltipProvider delay={300}>
     <DataProvider loadMassif={loadMassif}>
       <AppErrorBoundary>
       <Suspense fallback={null}>
+        <ScrollReset />
         <Switch>
-          <Route path="/" component={Dashboard} />
-          <Route path="/story" component={Landing} />
+          <Route path="/" component={Landing} />
+          <Route path="/story"><Redirect to="/" replace /></Route>
           <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/console" component={ConsolePage} />

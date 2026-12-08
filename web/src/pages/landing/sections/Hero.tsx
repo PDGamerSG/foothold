@@ -26,7 +26,7 @@ export function Hero({ data }: { data: SiteData }) {
       {/* Judges arrive here first: the three pages that show it running, without installing anything. */}
       <p className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1 text-body-s text-ink-3">
         <span className="mr-1">No install:</span>
-        <Link href="/" className={buttonVariants({ variant: "link", size: "sm" })}>live dashboard on Relate</Link>
+        <Link href="/dashboard" className={buttonVariants({ variant: "link", size: "sm" })}>live dashboard on Relate</Link>
         <span aria-hidden>·</span>
         <Link href="/try" className={buttonVariants({ variant: "link", size: "sm" })}>try a pull request</Link>
         <span aria-hidden>·</span>
