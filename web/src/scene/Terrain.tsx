@@ -8,7 +8,7 @@ export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uSpacing = { value: spacing };
     shader.uniforms.uLine = { value: new THREE.Color("#e3e1d6") };
-    shader.uniforms.uFade = { value: new THREE.Vector2(11.5, 16.5) };
+    shader.uniforms.uFade = { value: new THREE.Vector2(10.5, 13.5) };
     shader.uniforms.uCanvas = { value: new THREE.Color(C.canvas) };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWorld;")
@@ -22,7 +22,8 @@ export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial
         float dist = abs(fract(level - 0.5) - 0.5);
         float w = max(fwidth(level), 1e-4);
         float line = 1.0 - smoothstep(0.35 * w, 1.15 * w, dist);
-        line *= 1.0 - smoothstep(0.35, 0.7, w); // near-flat ground at a grazing angle: no filled patches
+        line *= 1.0 - smoothstep(0.1, 0.22, w); // near-flat ground at a grazing angle: no filled patches
+        line *= 1.0 - smoothstep(9.8, 11.0, length(vWorld.xz)); // no contours on the plain beyond the base ledge
         float isIndex = 1.0 - step(0.5, mod(floor(level + 0.5), 5.0));
         float fade = 1.0 - smoothstep(uFade.x, uFade.y, length(vWorld.xz));
         totalEmissiveRadiance += uLine * line * mix(0.32, 0.85, isIndex) * fade;
