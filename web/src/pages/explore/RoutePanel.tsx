@@ -5,21 +5,17 @@ import { VerdictChip } from "@/components/VerdictChip";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSite } from "@/lib/DataProvider";
-import { closesCount, cutOf } from "@/lib/data";
+import { chalkHops, closesCount, cutOf, isChalk } from "@/lib/data";
 import { useExplore } from "@/lib/explore-store";
-import { useReducedMotion } from "@/lib/motion";
+import { saveText } from "@/lib/download";
 import type { Finding, Fix } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { plural } from "@/lib/words";
 import { GLASS } from "./RoutesPanel";
 
 export function downloadPatch(finding: Finding, fix: Fix) {
   if (!fix.diff) return;
-  const url = URL.createObjectURL(new Blob([fix.diff], { type: "text/x-diff" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${finding.id}-best.patch`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveText(fix.diff, `${finding.id}-best.patch`, "text/x-diff");
   toast("Patch saved");
 }
 
@@ -33,10 +29,13 @@ export function RouteHead({ finding: f, className }: { finding: Finding; classNa
   return (
     <div className={className}>
       <div className="flex items-center gap-2">
-        <VerdictChip verdict={f.verdict === "unknown" ? "unknown" : "reachable"}>{f.verdict}</VerdictChip>
+        <VerdictChip verdict={isChalk(f) ? "unknown" : "reachable"}>{f.verdict}</VerdictChip>
         <span className="font-mono text-code text-ink-3">{f.id}</span>
       </div>
-      <h2 className="mt-2.5 text-heading-m text-snow">{f.foothold.name} → {f.jewel.name}</h2>
+      {/* At most three lines, so a long name cannot push the pitches out of the panel; the title attribute has it all. */}
+      <h2 className="mt-2.5 line-clamp-3 text-heading-m wrap-anywhere text-snow" title={`${f.foothold.name} → ${f.jewel.name}`}>
+        {f.foothold.name} → {f.jewel.name}
+      </h2>
     </div>
   );
 }
@@ -76,7 +75,7 @@ function FixFooter({ finding: f }: { finding: Finding }) {
     return (
       <div className="m-3 rounded-md border border-chalk/40 bg-chalk-tint p-3.5">
         <p className="label text-chalk">Accepted risk until {f.exception.expires}</p>
-        <p className="mt-1.5 text-body-s text-ink-2">{f.exception.reason}</p>
+        <p className="mt-1.5 text-body-s wrap-anywhere text-ink-2">{f.exception.reason}</p>
         <p className="mt-1.5 text-body-s text-ink-3">Approved by {f.exception.approved_by}</p>
       </div>
     );
@@ -90,9 +89,10 @@ function FixFooter({ finding: f }: { finding: Finding }) {
     <div className="space-y-3 p-4">
       <div>
         <p className="label text-lichen">Best tested fix · cuts pitch {index + 1}</p>
-        <p className="mt-1.5 text-heading-s text-snow">{fix.title}</p>
+        <p className="mt-1.5 text-heading-s wrap-anywhere text-snow">{fix.title}</p>
         <p className="mt-1 text-body-s text-ink-3">
-          Closes {closesCount(fix)} routes · keeps {kept} of {flows} intended flows · {fix.lines_changed} lines
+          Closes {closesCount(fix)} {plural(closesCount(fix), "route")} · keeps {kept} of {flows} intended flows
+          {fix.lines_changed !== null && ` · ${fix.lines_changed} ${plural(fix.lines_changed, "line")}`}
         </p>
       </div>
       {cut && (fix.also_closed?.length ?? 0) > 0 && (
@@ -121,23 +121,24 @@ function RouteBody({ finding: f }: { finding: Finding }) {
   const { data } = useSite();
   const pitch = useExplore((s) => s.pitch);
   const set = useExplore((s) => s.set);
-  const reduced = useReducedMotion();
+  const chalk = chalkHops(f);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
+  // An instant jump: ← → can repeat, and only the camera animates on a repeated key.
   useEffect(() => {
-    refs.current[pitch]?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
-  }, [pitch, f.id, reduced]);
+    refs.current[pitch]?.scrollIntoView({ block: "nearest" });
+  }, [pitch, f.id]);
 
   return (
     <>
       <div className="border-b border-line p-5 pb-4">
         <RouteHead finding={f} />
-        <p className="label mt-2 text-ink-3">{f.hops.length} pitches · {f.layers.join(" → ")}</p>
+        <p className="label mt-2 wrap-anywhere text-ink-3">{f.hops.length} {plural(f.hops.length, "pitch", "pitches")} · {f.layers.join(" → ")}</p>
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <ol className="space-y-5 p-4" aria-label="Pitches">
           {f.hops.map((h, i) => (
             <li key={h.id} ref={(el) => { refs.current[i] = el; }}>
-              <Pitch index={i} hop={h} evidence={data.evidence} active={i === pitch} onFocus={() => set({ pitch: i })} />
+              <Pitch index={i} hop={h} evidence={data.evidence} active={i === pitch} chalk={chalk.has(h.id)} onFocus={() => set({ pitch: i })} />
             </li>
           ))}
         </ol>

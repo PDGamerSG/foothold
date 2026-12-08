@@ -50,7 +50,7 @@ export function TheCut({ data, finding, cutOn, reduced }: { data: SiteData; find
 
       <article className="mt-8 max-w-[540px] rounded-lg border border-line-strong bg-raised/90 p-5 backdrop-blur-md">
         <p className="label text-ink-3">Best tested fix · 1 of {finding.fixes.length} candidates</p>
-        <h3 className="mt-2 text-heading-m text-snow">{fix.title}</h3>
+        <h3 className="mt-2 text-heading-m wrap-anywhere text-snow">{fix.title}</h3>
         <div className="mt-3 flex flex-wrap gap-1.5">
           <VerdictChip verdict="fixed">Closes {closes} {plural(closes, "route")}</VerdictChip>
           <VerdictChip verdict="fixed">{kept} of {flows} flows kept</VerdictChip>

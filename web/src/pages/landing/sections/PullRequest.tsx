@@ -63,7 +63,7 @@ function PrComment({ data, pr }: { data: SiteData; pr: PrExample }) {
                 <tr key={r.id} className="border-t border-line align-top">
                   <td className="py-2 pr-3"><VerdictChip verdict={KIND[r.kind]}>{r.kind}</VerdictChip></td>
                   <td className="py-2 pr-3 font-mono text-code whitespace-nowrap text-snow">{r.id}</td>
-                  <td className="py-2 pr-3 text-ink-2">{r.route.join(" → ")}</td>
+                  <td className="py-2 pr-3 wrap-anywhere text-ink-2">{r.route.join(" → ")}</td>
                   <td className="py-2 whitespace-nowrap text-ink-2">{r.reasons.length ? r.reasons.join(", ") : r.verdict}</td>
                 </tr>
               ))}
