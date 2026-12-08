@@ -1,0 +1,4 @@
+# Only the hosted query image is built from this folder (deploy/query/Dockerfile).
+*
+!deploy/query/
+!stores/acme.rl

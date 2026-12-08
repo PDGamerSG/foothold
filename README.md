@@ -83,6 +83,8 @@ Select **Download patch** on an accepted fix to save it as a `.patch` file, incl
 
 **Live demo:** [foothold-demo.onrender.com](https://foothold-demo.onrender.com/) is that page for the committed Acme scan (`stores/acme.rl`). `render.yaml` builds it on Render as a static site with `scripts/build_site.sh`, which you can run locally to get the same page.
 
+**Live queries:** [foothold-demo.onrender.com/explore.html](https://foothold-demo.onrender.com/explore.html) runs the named queries, or any Cypher you type, against a hosted read-only copy of the same store and shows the rows. The endpoint behind it is `relate serve` with `--read-only` and no credential ([`deploy/query`](deploy/query)): every write fails, and a statement gets at most 10 seconds and 12 hops. It is also an MCP server; see [Agents](#agents).
+
 ![Foothold viewer showing a path from a third-party action maintainer to the production database password](docs/img/viewer.png)
 
 The Overview tab shows which foothold reaches which crown jewel, and the path list filters by name, ID, technique, verdict and crown jewel.
@@ -181,7 +183,8 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
-| `foothold view <store> [-o page.html] [--history h.rl]` | Write the scan as one self-contained HTML page |
+| `foothold view <store> [-o page.html] [--history h.rl] [--live explore.html]` | Write the scan as one self-contained HTML page |
+| `foothold explore <store> --endpoint URL [--viewer URL] [-o explore.html]` | Write a page that runs the named queries, or any Cypher, against a hosted read-only `relate serve` endpoint |
 | `foothold history add <store> --into h.rl --revision REV [--at TIME]` | Record one scan as a revision in an append-only history store |
 | `foothold history show <h.rl> [--finding ID] [--json]` | Open paths per revision, or when one finding was first seen, closed and reopened |
 | `foothold mcp <store> [--input dir] [--print-config]` | Serve Foothold's read-only tools (paths, evidence, choke points, fixes, edit check) over MCP |
@@ -347,6 +350,25 @@ Foothold reports what an agent is configured to reach. Whether a model follows i
 uv run foothold serve stores/acme.rl --print-config   # MCP client config (stdio)
 uv run foothold serve stores/acme.rl                  # serve over stdio
 uv run foothold serve stores/acme.rl --mcp-port 7700  # or over HTTP
+```
+
+**Or use the hosted one, with nothing to install.** The same read-only server runs on the committed Acme store at `https://foothold-query.onrender.com/mcp` (streamable HTTP, no credential). In Claude Code:
+
+```bash
+claude mcp add --transport http foothold-acme https://foothold-query.onrender.com/mcp
+```
+
+Or in a client that reads an `mcpServers` block:
+
+```json
+{ "mcpServers": { "foothold-acme": { "type": "http", "url": "https://foothold-query.onrender.com/mcp" } } }
+```
+
+The HTTP Query API is on the same host, so `curl` works too:
+
+```bash
+curl -s https://foothold-query.onrender.com/db/neo4j/query/v2 -H 'Content-Type: application/json' \
+  -d '{"statement": "MATCH (f:Finding) RETURN f.verdict AS verdict, count(*) AS n"}'
 ```
 
 **Foothold's own tools over MCP.** `foothold mcp` serves eight read-only tools on one scan store over stdio (needs `uv sync --extra mcp`), so any MCP client can ask security questions without writing Cypher:

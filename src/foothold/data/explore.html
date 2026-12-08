@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src __CONNECT__; base-uri 'none'; form-action 'none'">
+<title>Foothold: live queries on the Acme store</title>
+<style>
+:root {
+  --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1c1a; --muted: #6b6862; --line: #e3e0da; --soft: #efede8;
+  --bad: #b8322a; --good: #23784a; --cloud: #1f63c6;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a29f98; --line: #34332f; --soft: #2a2927; --bad: #f07a6f; --good: #5cc28a; --cloud: #6ea4f2; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+code, pre, textarea { font-family: var(--mono); font-size: 13px; }
+header { border-bottom: 1px solid var(--line); background: var(--panel); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+.top { display: flex; align-items: baseline; gap: 16px; padding: 18px 0 14px; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 18px; letter-spacing: -0.01em; }
+.top a.tab { color: var(--muted); font-size: 14px; text-decoration: none; border-bottom: 2px solid transparent; padding-bottom: 2px; }
+.top a.tab:hover { color: var(--ink); }
+.top a.tab[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink); }
+.meta { color: var(--muted); font-size: 13px; }
+main.wrap { padding-top: 24px; padding-bottom: 64px; }
+section.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; margin-bottom: 20px; }
+h1 { font-size: 22px; line-height: 1.3; margin: 0 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+h3 { font-size: 16px; margin: 18px 0 8px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.named { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
+.named button { font: inherit; font-family: var(--mono); font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); cursor: pointer; transition: border-color 120ms ease, color 120ms ease; }
+.named button:hover { border-color: var(--muted); color: var(--ink); }
+.named button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--soft); }
+label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 4px; }
+textarea { width: 100%; color: inherit; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; line-height: 1.45; resize: vertical; }
+textarea:focus { border-color: var(--muted); outline: none; }
+.actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.actions button { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 18px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--panel); cursor: pointer; }
+.actions button:active { transform: scale(0.97); }
+.actions button:disabled { opacity: 0.6; cursor: progress; }
+.hint { color: var(--muted); font-size: 12px; }
+#status { font-size: 13px; color: var(--muted); }
+#status.err { color: var(--bad); }
+.tbl { overflow-x: auto; margin-top: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--line); padding: 6px 8px; }
+td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; overflow-wrap: anywhere; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+pre { background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 6px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--cloud); outline-offset: 2px; }
+@media (max-width: 600px) { section.card { padding: 16px; } .wrap { padding: 0 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="brand">Foothold</span><a class="tab" id="viewer" hidden>Viewer</a><a class="tab" aria-current="page" href="#">Live queries</a><span class="meta" id="meta"></span></div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h1>Ask the Acme graph</h1>
+    <p class="muted">Statements run on a read-only copy of the fictional Acme scan (<code>stores/acme.rl</code>), served by Relate's HTTP Query API. Every write fails, and a statement gets at most 10 seconds and 12 hops.</p>
+    <div class="named" id="named" role="group" aria-label="Named queries"></div>
+    <h3 id="question"></h3>
+    <label for="cypher">Cypher</label>
+    <textarea id="cypher" rows="8" spellcheck="false" autocomplete="off"></textarea>
+    <label for="params">Parameters (JSON object)</label>
+    <textarea id="params" rows="2" spellcheck="false" autocomplete="off"></textarea>
+    <div class="actions"><button type="button" id="run">Run</button><span class="hint">or Ctrl+Enter</span><span id="status" role="status" aria-live="polite"></span></div>
+    <div class="tbl" id="result"></div>
+  </section>
+  <section class="card">
+    <h2>Connect an MCP client</h2>
+    <p>The same store is an MCP server with Relate's read-only tools <code>read_cypher</code> and <code>get_schema</code>. No account or token is needed. In Claude Code:</p>
+    <pre id="mcp-cli"></pre>
+    <p>Or in a client that reads an <code>mcpServers</code> block:</p>
+    <pre id="mcp-json"></pre>
+  </section>
+</main>
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const MAX_ROWS = 200;
+const $ = id => document.getElementById(id);
+let current = null;
+
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) n.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  return n;
+}
+
+function show(v) {
+  if (v == null) return "";
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  if (Array.isArray(v) && v.every(x => x == null || typeof x !== "object")) return v.join(", ");
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+function select(name) {
+  current = DATA.queries.find(q => q.name === name) || null;
+  for (const b of $("named").children) b.setAttribute("aria-pressed", String(b.dataset.name === name));
+  if (!current) return;
+  $("question").textContent = current.question;
+  $("cypher").value = current.cypher;
+  $("params").value = JSON.stringify(current.params);
+  history.replaceState(null, "", "#q=" + current.name);
+}
+
+function status(text, err) {
+  $("status").textContent = text;
+  $("status").classList.toggle("err", Boolean(err));
+}
+
+async function run() {
+  let params;
+  try {
+    params = $("params").value.trim() ? JSON.parse($("params").value) : {};
+    if (params === null || typeof params !== "object" || Array.isArray(params)) throw new Error();
+  } catch {
+    status("Parameters must be a JSON object, such as {\"key\": \"value\"}.", true);
+    return;
+  }
+  $("run").disabled = true;
+  status("Running…");
+  $("result").replaceChildren();
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 20000);
+  try {
+    const res = await fetch(DATA.query_url, {
+      method: "POST", signal: stop.signal,
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ statement: $("cypher").value, parameters: params }),
+    });
+    const body = await res.json().catch(() => null);
+    if (!body) { status("The endpoint answered " + res.status + " with no JSON body.", true); return; }
+    if (body.errors && body.errors.length) {
+      const e = body.errors[0];
+      status((e.code ? e.code + ": " : "") + e.message, true);
+      return;
+    }
+    const fields = body.data.fields, values = body.data.values;
+    const ms = body.timings && body.timings.elapsed_ms != null ? ", " + body.timings.elapsed_ms.toFixed(1) + " ms on the server" : "";
+    status(values.length + (values.length === 1 ? " row" : " rows") + (values.length > MAX_ROWS ? " (first " + MAX_ROWS + " shown)" : "") + ms);
+    if (!values.length) { $("result").replaceChildren(el("p", { class: "muted" }, "No rows.")); return; }
+    $("result").replaceChildren(el("table", {},
+      el("thead", {}, el("tr", {}, fields.map(f => el("th", {}, f)))),
+      el("tbody", {}, values.slice(0, MAX_ROWS).map(r => el("tr", {}, r.map(v => el("td", { class: typeof v === "number" ? "num" : null }, show(v))))))));
+  } catch (err) {
+    status(err.name === "AbortError" ? "No answer in 20 seconds." : "Could not reach " + DATA.endpoint + ". The service may be restarting; try again in a minute.", true);
+  } finally {
+    clearTimeout(timer);
+    $("run").disabled = false;
+  }
+}
+
+$("meta").textContent = "Endpoint " + DATA.endpoint;
+if (DATA.viewer) { $("viewer").href = DATA.viewer; $("viewer").hidden = false; }
+for (const q of DATA.queries) {
+  $("named").append(el("button", { type: "button", "data-name": q.name, "aria-pressed": "false", title: q.question, onclick: () => { select(q.name); run(); } }, q.name));
+}
+for (const id of ["cypher", "params"]) {
+  $(id).addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); } });
+}
+$("cypher").addEventListener("input", () => {
+  if (!current) return;
+  current = null;
+  for (const b of $("named").children) b.setAttribute("aria-pressed", "false");
+  $("question").textContent = "Your query";
+  history.replaceState(null, "", "#");
+});
+$("run").addEventListener("click", run);
+$("mcp-cli").textContent = "claude mcp add --transport http foothold-acme " + DATA.mcp_url;
+$("mcp-json").textContent = JSON.stringify({ mcpServers: { "foothold-acme": { type: "http", url: DATA.mcp_url } } }, null, 2);
+
+function wanted() {
+  const name = new URLSearchParams(location.hash.slice(1)).get("q");
+  return DATA.queries.some(q => q.name === name) ? name : null;
+}
+window.addEventListener("hashchange", () => {
+  const name = wanted();
+  if (name && (!current || current.name !== name)) { select(name); run(); }
+});
+select(wanted() || DATA.default);
+run();
+</script>
+</body>
+</html>
