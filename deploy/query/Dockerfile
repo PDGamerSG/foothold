@@ -68,6 +68,7 @@ ENV DO_NOT_TRACK=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PORT=10000 \
     FOOTHOLD_ORIGINS=https://foothold-demo.onrender.com \
-    FOOTHOLD_HOSTS=foothold-query.onrender.com
+    FOOTHOLD_HOSTS=foothold-query.onrender.com \
+    FOOTHOLD_FEATURED_REPOS="PDGamerSG/foothold PDGamerSG/rocketride-server PDGamerSG/hindsight PDGamerSG/Reporter-to-Release PDGamerSG/interface-wars PDGamerSG/bookbrainz-site PDGamerSG/flagsmith PDGamerSG/releasegate"
 EXPOSE 10000
 CMD ["/usr/local/bin/foothold-query"]
