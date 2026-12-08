@@ -17,3 +17,5 @@ build/
 /site/
 /best.patch
 /acme.html
+/web/node_modules/
+/web/dist/

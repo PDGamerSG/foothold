@@ -15,3 +15,6 @@ trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$(dirname "$store")"
 mv "$tmp/acme.rl" "$store"
 echo "wrote $store"
+if [[ "$store" == "stores/acme.rl" ]]; then
+  "${PYTHON:-python3}" scripts/export_site_data.py
+fi

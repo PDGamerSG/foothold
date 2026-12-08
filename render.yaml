@@ -1,6 +1,6 @@
-# Render Blueprint for the public demo: a static site with the viewer page for the
-# committed Acme scan (stores/acme.rl), and a read-only query endpoint for the same
-# store. Both hold only the fictional Acme fixture.
+# Render Blueprint for the public demo: a static site that is the web app (web/) plus
+# the offline viewer for the committed Acme scan (stores/acme.rl) at /report.html, and
+# a read-only query endpoint for the same store. Both hold only the fictional Acme fixture.
 # With the NEO4J_* variables set (read-only credentials are enough), the build also
 # writes fleet.html from the summaries .github/workflows/fleet.yml publishes.
 services:
@@ -10,6 +10,8 @@ services:
     buildCommand: python3 -m pip install '.[fleet]' && scripts/build_site.sh site
     staticPublishPath: site
     envVars:
+      - key: NODE_VERSION
+        value: "24"
       - key: NEO4J_URI
         sync: false
       - key: NEO4J_USERNAME
@@ -21,21 +23,40 @@ services:
         - src/**
         - stores/**
         - scripts/build_site.sh
+        - scripts/export_site_data.py
+        - web/**
         - pyproject.toml
         - render.yaml
+    routes:
+      # The web app handles /explore, /plan and /queries. Render serves existing files
+      # (report.html, query.html, fleet.html, assets) before applying rewrites.
+      - type: rewrite
+        source: /*
+        destination: /index.html
     headers:
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://foothold-query.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
       - path: /*
         name: Referrer-Policy
         value: no-referrer
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      # The offline viewer, the live-query page and the fleet page are single files with
+      # inline script. The web app sets its own policy in a meta tag (web/vite.config.ts).
+      - path: /report.html
+        name: Content-Security-Policy
+        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://foothold-query.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /query.html
+        name: Content-Security-Policy
+        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://foothold-query.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - path: /fleet.html
+        name: Content-Security-Policy
+        value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
   # relate serve on stores/acme.rl, read-only and without a credential, behind Caddy:
-  # the HTTP Query API that explore.html calls, and MCP at /mcp (deploy/query).
+  # the HTTP Query API that query.html calls, and MCP at /mcp (deploy/query).
   # Paid: the 0.5c-512mb plan (formerly Starter), about 7 US dollars a month.
   - type: web
     name: foothold-query

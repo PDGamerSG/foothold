@@ -77,13 +77,17 @@ uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html 
 
 ## See it
 
+**Web demo:** [foothold-demo.onrender.com](https://foothold-demo.onrender.com/) is a web app built from the same scan: a landing page that climbs one route pitch by pitch and shows the tested fix cutting it, and a 3D explorer where every node is a hold on its layer's ledge and every relationship a rope. It reads `web/public/data/acme.json`, which `scripts/export_site_data.py` writes from `stores/acme.rl` (rebuilt by `scripts/refresh_store.sh`, checked by `tests/test_export_site_data.py`). The terrain comes from `web/blender/massif.py`. Run it locally with `cd web && npm ci && npm run dev`.
+
+![Foothold web explorer: the massif with five ledges, the route from any GitHub user to customer data in orange, the route list and the pitches with file and line evidence](docs/img/web-explorer.png)
+
 `foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, the intended flows a fix must keep, a drawing of the attack graph and the named Cypher queries with their results.
 
 Select **Download patch** on an accepted fix to save it as a `.patch` file, including from a viewer opened offline. From the folder you scanned, run `git apply --check` with the downloaded file to check that it still applies.
 
-**Live demo:** [foothold-demo.onrender.com](https://foothold-demo.onrender.com/) is that page for the committed Acme scan (`stores/acme.rl`). `render.yaml` builds it on Render as a static site with `scripts/build_site.sh`, which you can run locally to get the same page.
+**Offline viewer:** [foothold-demo.onrender.com/report.html](https://foothold-demo.onrender.com/report.html) is that page for the committed Acme scan (`stores/acme.rl`). `render.yaml` builds it on Render as a static site with `scripts/build_site.sh`, which you can run locally to get the same page.
 
-**Live queries:** [foothold-demo.onrender.com/explore.html](https://foothold-demo.onrender.com/explore.html) runs the named queries, or any Cypher you type, against a hosted read-only copy of the same store and shows the rows. The endpoint behind it is `relate serve` with `--read-only` and no credential ([`deploy/query`](deploy/query)): every write fails, and a statement gets at most 10 seconds and 12 hops. It is also an MCP server; see [Agents](#agents).
+**Live queries:** [foothold-demo.onrender.com/query.html](https://foothold-demo.onrender.com/query.html) runs the named queries, or any Cypher you type, against a hosted read-only copy of the same store and shows the rows. The endpoint behind it is `relate serve` with `--read-only` and no credential ([`deploy/query`](deploy/query)): every write fails, and a statement gets at most 10 seconds and 12 hops. It is also an MCP server; see [Agents](#agents).
 
 ![Foothold viewer showing a path from a third-party action maintainer to the production database password](docs/img/viewer.png)
 

@@ -33,6 +33,7 @@ packages = ["src/foothold"]
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["web/blender"]
 target-version = "py311"
 
 [tool.ruff.lint]
