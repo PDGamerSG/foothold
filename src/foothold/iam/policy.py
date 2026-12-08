@@ -322,6 +322,28 @@ def evaluate_with_boundary(
     )
 
 
+def apply_guardrails(
+    decision: Decision,
+    levels: list[list[Statement]],
+    action: str,
+    resource: str,
+    context: dict[str, str] | None = None,
+) -> Decision:
+    """Organization guardrails (SCP levels) on top of a decision: the action must be
+    allowed at every level and denied at none."""
+    if not levels or decision.verdict == "unreachable":
+        return decision
+    verdict, uncertain = decision.verdict, list(decision.uncertain)
+    for level in levels:
+        limit = evaluate(level, action, resource, context)
+        if limit.verdict == "unreachable":
+            return Decision("unreachable", deny=limit.deny)
+        if limit.verdict == "unknown":
+            verdict = "unknown"
+            uncertain += limit.uncertain
+    return Decision(verdict, allow=decision.allow, deny=decision.deny, uncertain=uncertain)
+
+
 def is_full_admin(statements: Iterable[Statement]) -> bool:
     """True if some unconditioned Allow grants every action on every resource and no
     Deny restricts anything."""

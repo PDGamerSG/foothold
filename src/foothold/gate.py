@@ -27,6 +27,7 @@ INPUT_FILES = (
     "aws/authz.json",
     "aws/resources.json",
     "aws/resource-policies.json",
+    "aws/scps.json",
 )
 
 

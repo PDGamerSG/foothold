@@ -418,12 +418,19 @@ an optional module are found and the other 2 are reported as unknown. Details, m
 | `aws/resources.json` | Resources that run as a role (see below), S3 buckets, secrets |
 | `repos/<name>/.mcp.json` and other agent configs | MCP servers that coding agents start (see [AI agents](#ai-agents)) |
 | `aws/resource-policies.json` (optional) | S3 bucket and Secrets Manager resource policies, by resource ARN (see below) |
+| `aws/scps.json` (optional) | Service control policies that apply to the account, outermost first (see below) |
 
 ### Resource policies
 
 Who can read a bucket or a secret also depends on its own policy. `aws/resource-policies.json` maps a resource ARN to its policy document; `foothold import aws` writes it from saved `aws s3api get-bucket-policy` and `aws secretsmanager get-resource-policy` output (`--policies-out`, default next to `-o`). For a bucket policy, which carries no bucket name, the bucket is read from the statements' `Resource`.
 
 Inside one account the evaluation follows [AWS's rules](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic_policy-eval-denyallow.html): access is allowed when the identity policy or the resource policy allows it and no policy denies it. A grant that names a role ARN is still limited by the role's permissions boundary; one that names a user ARN or a role session ARN is not. Each `ALLOWED` edge records `granted_by` (`identity policy`, `resource policy` or both) and cites the statements on either side. A `Deny` in a bucket policy removes the edge; an unsupported condition key makes it `unknown`; principals of other accounts are listed in the scan notes, not modelled. The fix template "Remove `<principal>` from the bucket policy statement" edits the resource policy and is verified like every other fix.
+
+### Service control policies
+
+`aws/scps.json` lists the organization's service control policies that apply to the scanned account, outermost first: the root, each organizational unit on the path, then the account. Each entry is a level, `{"target": "Root r-ab12", "policies": [...]}`, and each policy is a policy document or the saved output of `aws organizations describe-policy --policy-id p-…` as is (its `Policy.Content` string is parsed). Include `FullAWSAccess` where it is attached; a level with no Allow for an action blocks it, as in AWS.
+
+As in [AWS's SCP evaluation](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_manage_policies_scps_evaluation.html), an action must be allowed at every level and denied at none. The filter applies to every principal of the account, on top of identity policies, permissions boundaries and resource-policy grants, and to what the account administrator node can read. An SCP that denies `iam:PassRole` for every role but `lambda-preview-exec` removes the Acme preview path; an allow-list without `lambda:*` removes the Lambda escalation techniques. SCPs do not restrict an organization's management account or service-linked roles; Foothold does not tell those apart and says so in the scan notes. A deleted `scps.json` is lost scan scope, so `diff --fail-on-scope-loss` reports it.
 
 ### Accepted risk
 
