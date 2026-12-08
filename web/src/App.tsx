@@ -10,6 +10,7 @@ const Landing = lazy(() => import("@/pages/landing/LandingPage"));
 const Explore = lazy(() => import("@/pages/explore/ExplorePage"));
 const PlanPage = lazy(() => import("@/pages/PlanPage"));
 const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
+const HowItWorks = lazy(() => import("@/pages/how/HowItWorksPage"));
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
       <Suspense fallback={null}>
         <Switch>
           <Route path="/" component={Landing} />
+          <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/explore" component={Explore} />
           <Route path="/plan" component={PlanPage} />
           <Route path="/queries" component={QueriesPage} />

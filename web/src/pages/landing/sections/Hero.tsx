@@ -20,8 +20,8 @@ export function Hero({ data }: { data: SiteData }) {
         line behind each hop, and tests which fix cuts the route and keeps every intended flow working.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ size: "lg" })}>Explore the {orgName(data)} scan</Link>
-        <a href="#start" className={buttonVariants({ variant: "outline", size: "lg" })}>Run it in 60 seconds</a>
+        <Link href="/how-it-works" className={buttonVariants({ size: "lg" })}>See how it works</Link>
+        <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ variant: "outline", size: "lg" })}>Explore the {orgName(data)} scan</Link>
       </div>
       <div className="mt-10 flex flex-wrap gap-x-12 gap-y-6 border-t border-line pt-6">
         <Stat value={stats.routes} label="Routes to production data" />
