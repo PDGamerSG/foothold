@@ -21,7 +21,10 @@ export interface RepoResult {
   queries: Record<string, RepoQuery>; summary: RepoSummary; cached?: boolean;
 }
 
-export async function loadRepoIndex(): Promise<{ owner: string; repos: RepoIndexRow[] }> {
+export interface OrgQuery { question: string; cypher: string; rows: Record<string, unknown>[] }
+export interface OrgResult { owner: string; repositories: number; routes: number; graph: { nodes: number; relationships: number }; queries: Record<string, OrgQuery> }
+
+export async function loadRepoIndex(): Promise<{ owner: string; repos: RepoIndexRow[]; org?: OrgResult }> {
   const res = await fetch("/data/repos/index.json");
   if (!res.ok) throw new Error(`Could not load the repository list (${res.status})`);
   return res.json();

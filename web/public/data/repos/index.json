@@ -593,7 +593,7 @@
    "repo": "PDGamerSG/foothold",
    "name": "foothold",
    "fork": false,
-   "sha": "5e1f1f11e7a229b51b3e912c690ca7a74515acc6",
+   "sha": "8429024a103eb32d243888ba3d4422962b1824b0",
    "description": "Pre-merge attack-path review across developer identities, GitHub Actions and AWS IAM, on an embedded Relate graph.",
    "workflows": 3,
    "jobs": 4,
@@ -925,5 +925,352 @@
     "low": 2
    }
   }
- ]
+ ],
+ "org": {
+  "owner": "PDGamerSG",
+  "repositories": 44,
+  "routes": 169,
+  "graph": {
+   "nodes": 1500,
+   "relationships": 2603
+  },
+  "queries": {
+   "shared-footholds": {
+    "question": "Which footholds reach what jobs hold in the most repositories?",
+    "cypher": "MATCH (f:Finding)-[:STARTS_AT]->(s:Identity) MATCH (f)-[:REACHES]->(t:Resource) WITH s, collect(DISTINCT t.repo) AS repos, count(f) AS routes, sum(CASE WHEN t.kind = 'secret' THEN 1 ELSE 0 END) AS secrets RETURN s.name AS foothold, size(repos) AS repositories, routes, secrets, repos[0..6] AS some_repositories ORDER BY repositories DESC, routes DESC, foothold LIMIT 15",
+    "rows": [
+     {
+      "foothold": "Maintainer of docker/login-action",
+      "repositories": 5,
+      "routes": 17,
+      "secrets": 12,
+      "some_repositories": [
+       "PDGamerSG/flagsmith",
+       "PDGamerSG/Monorepo-DevOps-Project",
+       "PDGamerSG/todo-app-gitops",
+       "PDGamerSG/bookbrainz-site",
+       "PDGamerSG/hindsight"
+      ]
+     },
+     {
+      "foothold": "Any GitHub user",
+      "repositories": 4,
+      "routes": 13,
+      "secrets": 9,
+      "some_repositories": [
+       "PDGamerSG/rocketride-server",
+       "PDGamerSG/Reporter-to-Release",
+       "PDGamerSG/interface-wars",
+       "PDGamerSG/bookbrainz-site"
+      ]
+     },
+     {
+      "foothold": "Maintainer of docker/build-push-action",
+      "repositories": 4,
+      "routes": 12,
+      "secrets": 11,
+      "some_repositories": [
+       "PDGamerSG/Monorepo-DevOps-Project",
+       "PDGamerSG/todo-app-gitops",
+       "PDGamerSG/hindsight",
+       "PDGamerSG/bookbrainz-site"
+      ]
+     },
+     {
+      "foothold": "Maintainer of docker/setup-buildx-action",
+      "repositories": 3,
+      "routes": 8,
+      "secrets": 7,
+      "some_repositories": [
+       "PDGamerSG/todo-app-gitops",
+       "PDGamerSG/hindsight",
+       "PDGamerSG/bookbrainz-site"
+      ]
+     },
+     {
+      "foothold": "Maintainer of softprops/action-gh-release",
+      "repositories": 3,
+      "routes": 4,
+      "secrets": 0,
+      "some_repositories": [
+       "PDGamerSG/pd-winutil",
+       "PDGamerSG/hindsight",
+       "PDGamerSG/sharex-mac"
+      ]
+     },
+     {
+      "foothold": "Maintainer of astral-sh/setup-uv",
+      "repositories": 2,
+      "routes": 15,
+      "secrets": 13,
+      "some_repositories": [
+       "PDGamerSG/hindsight",
+       "PDGamerSG/pd-winutil"
+      ]
+     },
+     {
+      "foothold": "Maintainer of docker/metadata-action",
+      "repositories": 2,
+      "routes": 9,
+      "secrets": 3,
+      "some_repositories": [
+       "PDGamerSG/flagsmith",
+       "PDGamerSG/hindsight"
+      ]
+     },
+     {
+      "foothold": "Maintainer of peter-evans/create-pull-request",
+      "repositories": 2,
+      "routes": 7,
+      "secrets": 3,
+      "some_repositories": [
+       "PDGamerSG/pd-winutil",
+       "PDGamerSG/flagsmith"
+      ]
+     },
+     {
+      "foothold": "Maintainer of release-drafter/release-drafter",
+      "repositories": 2,
+      "routes": 3,
+      "secrets": 0,
+      "some_repositories": [
+       "PDGamerSG/pd-winutil",
+       "PDGamerSG/bookbrainz-site"
+      ]
+     },
+     {
+      "foothold": "Maintainer of depot/setup-action",
+      "repositories": 1,
+      "routes": 9,
+      "secrets": 5,
+      "some_repositories": [
+       "PDGamerSG/flagsmith"
+      ]
+     },
+     {
+      "foothold": "Maintainer of depot/build-push-action",
+      "repositories": 1,
+      "routes": 7,
+      "secrets": 3,
+      "some_repositories": [
+       "PDGamerSG/flagsmith"
+      ]
+     },
+     {
+      "foothold": "Maintainer of jlumbroso/free-disk-space",
+      "repositories": 1,
+      "routes": 5,
+      "secrets": 4,
+      "some_repositories": [
+       "PDGamerSG/hindsight"
+      ]
+     },
+     {
+      "foothold": "Maintainer of Flagsmith/actions/trivy-scan-image",
+      "repositories": 1,
+      "routes": 4,
+      "secrets": 1,
+      "some_repositories": [
+       "PDGamerSG/flagsmith"
+      ]
+     },
+     {
+      "foothold": "Maintainer of JamesIves/github-sponsors-readme-action",
+      "repositories": 1,
+      "routes": 4,
+      "secrets": 2,
+      "some_repositories": [
+       "PDGamerSG/pd-winutil"
+      ]
+     },
+     {
+      "foothold": "Maintainer of aws-actions/amazon-ecr-login",
+      "repositories": 1,
+      "routes": 4,
+      "secrets": 2,
+      "some_repositories": [
+       "PDGamerSG/flagsmith"
+      ]
+     }
+    ]
+   },
+   "secrets-at-risk": {
+    "question": "Which secrets can the most footholds reach, across every repository?",
+    "cypher": "MATCH (f:Finding)-[:REACHES]->(t:Resource {kind: 'secret'}) MATCH (f)-[:STARTS_AT]->(s:Identity) RETURN t.repo AS repository, t.name AS secret, count(DISTINCT s) AS footholds, max(CASE WHEN s.key = 'github:anyone' THEN 1 ELSE 0 END) = 1 AS from_anyone ORDER BY from_anyone DESC, footholds DESC, repository, secret LIMIT 20",
+    "rows": [
+     {
+      "repository": "PDGamerSG/Reporter-to-Release",
+      "secret": "secret VERCEL_TOKEN",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/interface-wars",
+      "secret": "secret RENDER_DEPLOY_HOOK",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret GPG_SIGNING_KEY",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret GPG_SIGNING_PASSPHRASE",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret OVSX_PAT",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret PYPI_TOKEN",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret RELEASE_BOT_APP_ID",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret RELEASE_BOT_PRIVATE_KEY",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "secret": "secret VSCE_PAT",
+      "footholds": 1,
+      "from_anyone": true
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "secret": "secret GCP_VERTEXAI_CREDENTIALS",
+      "footholds": 7,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "secret": "secret GH_PRIVATE_ACCESS_TOKEN",
+      "footholds": 6,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "secret": "secret GCR_TOKEN",
+      "footholds": 5,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "secret": "secret SLACK_TOKEN",
+      "footholds": 5,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "secret": "secret SSE_PGP_PRIVATE_KEY",
+      "footholds": 5,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "secret": "secret secrets",
+      "footholds": 5,
+      "from_anyone": false
+     }
+    ]
+   },
+   "repo-choke-jobs": {
+    "question": "Which jobs, across every repository, do the most routes pass through?",
+    "cypher": "MATCH p = ACYCLIC (s:Identity {foothold: true})-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,12}(t:Resource {crown_jewel: true}) WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') UNWIND nodes(p)[1..-1] AS n WITH n, p WHERE n:Job WITH n.repo AS repository, n.name AS job, count(DISTINCT p) AS routes RETURN repository, job, routes ORDER BY routes DESC, repository, job LIMIT 15",
+    "rows": [
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "job": ".reusable-docker-build.yml#build",
+      "routes": 320
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "job": ".reusable-docker-e2e-tests.yml#run-e2e",
+      "routes": 45
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "job": ".reusable-deploy-ecs.yml#docker-build-saas-api",
+      "routes": 30
+     },
+     {
+      "repository": "PDGamerSG/todo-app-gitops",
+      "job": "prod.yml#build-and-deploy",
+      "routes": 9
+     },
+     {
+      "repository": "PDGamerSG/bookbrainz-site",
+      "job": "push-prod-docker-image.yml#deploy",
+      "routes": 8
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "job": "test.yml#test-api-oracle",
+      "routes": 8
+     },
+     {
+      "repository": "PDGamerSG/pd-winutil",
+      "job": "sponsors.yaml#deploy",
+      "routes": 8
+     },
+     {
+      "repository": "PDGamerSG/rocketride-server",
+      "job": "_release.yaml#release",
+      "routes": 8
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "job": "release.yml#release-docker-images",
+      "routes": 7
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "job": "test.yml#test-api",
+      "routes": 7
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "job": "test.yml#test-api-llm-acceptance",
+      "routes": 7
+     },
+     {
+      "repository": "PDGamerSG/Monorepo-DevOps-Project",
+      "job": "cd_backend.yml#build",
+      "routes": 6
+     },
+     {
+      "repository": "PDGamerSG/Monorepo-DevOps-Project",
+      "job": "cd_frontend.yml#build",
+      "routes": 6
+     },
+     {
+      "repository": "PDGamerSG/Monorepo-DevOps-Project",
+      "job": "cd_ws.yml#build",
+      "routes": 6
+     },
+     {
+      "repository": "PDGamerSG/flagsmith",
+      "job": "mcp-docker-build-publish-deploy.yml#docker-publish-ecr-mcp",
+      "routes": 6
+     }
+    ]
+   }
+  }
+ }
 }
