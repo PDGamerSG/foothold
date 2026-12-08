@@ -28,7 +28,7 @@ services:
         - render.yaml
     routes:
       # The web app handles /explore, /plan and /queries. Render serves existing files
-      # (report.html, explore.html, fleet.html, assets) before applying rewrites.
+      # (report.html, query.html, fleet.html, assets) before applying rewrites.
       - type: rewrite
         source: /*
         destination: /index.html
@@ -47,7 +47,7 @@ services:
       - path: /report.html
         name: Content-Security-Policy
         value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://foothold-query.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-      - path: /explore.html
+      - path: /query.html
         name: Content-Security-Policy
         value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://foothold-query.onrender.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
       - path: /fleet.html
@@ -55,7 +55,7 @@ services:
         value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
   # relate serve on stores/acme.rl, read-only and without a credential, behind Caddy:
-  # the HTTP Query API that explore.html calls, and MCP at /mcp (deploy/query).
+  # the HTTP Query API that query.html calls, and MCP at /mcp (deploy/query).
   # Paid: the 0.5c-512mb plan (formerly Starter), about 7 US dollars a month.
   - type: web
     name: foothold-query
