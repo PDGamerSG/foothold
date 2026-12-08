@@ -23,6 +23,15 @@ export function Hero({ data }: { data: SiteData }) {
         <Link href="/how-it-works" className={buttonVariants({ size: "lg" })}>See how it works</Link>
         <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ variant: "outline", size: "lg" })}>Explore the {orgName(data)} scan</Link>
       </div>
+      {/* Judges arrive here first: the three pages that show it running, without installing anything. */}
+      <p className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1 text-body-s text-ink-3">
+        <span className="mr-1">No install:</span>
+        <Link href="/dashboard" className={buttonVariants({ variant: "link", size: "sm" })}>live dashboard on Relate</Link>
+        <span aria-hidden>·</span>
+        <Link href="/try" className={buttonVariants({ variant: "link", size: "sm" })}>try a pull request</Link>
+        <span aria-hidden>·</span>
+        <a href="/query.html" className={buttonVariants({ variant: "link", size: "sm" })}>run your own Cypher</a>
+      </p>
       <div className="mt-10 flex flex-wrap gap-x-12 gap-y-6 border-t border-line pt-6">
         <Stat value={stats.routes} label="Routes to production data" />
         <Stat value={stats.closed_by_plan} suffix={` of ${stats.routes}`} label={`Closed by ${stats.plan_patches} tested patches`} />
