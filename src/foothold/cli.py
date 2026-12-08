@@ -715,6 +715,62 @@ def cmd_rehearse(args: argparse.Namespace) -> int:
     return 0 if unchanged else 1
 
 
+def cmd_repo(args: argparse.Namespace) -> int:
+    import json
+    import os
+
+    from foothold.repo_scan import RepoScanError, scan_repo, scan_workflows
+
+    try:
+        if args.path:
+            root = Path(args.path)
+            wf = root / ".github" / "workflows"
+            files = {
+                p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
+                for p in sorted(list(wf.glob("*.yml")) + list(wf.glob("*.yaml")))
+            }
+            result = scan_workflows(args.repo, files)
+        else:
+            result = scan_repo(args.repo, os.environ.get("GITHUB_TOKEN"))
+    except RepoScanError as exc:
+        console.print(f"[red]{exc.code}: {escape(exc.message)}[/red]")
+        return 2
+    high = result["summary"]["high"]
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return 1 if high else 0
+    s = result["summary"]
+    console.print(
+        f"{result['repo']}: {result['workflows']} workflows, {result['jobs']} jobs, "
+        f"{result['graph']['nodes']} nodes and {result['graph']['relationships']} relationships "
+        f"in Relate. {s['routes']} routes to what a job holds ({s['from_anyone']} from any GitHub "
+        f"user); checks: {s['high']} high, {s['medium']} medium, {s['low']} low."
+    )
+    rows = [
+        {
+            "verdict": f["verdict"],
+            "foothold": f["foothold"],
+            "reaches": f["jewel"],
+            "route": " -> ".join(f["route"]),
+        }
+        for f in result["findings"][: args.limit]
+    ]
+    _print_rows(rows, False, "Routes from a foothold to what a job holds")
+    checks = [
+        {
+            "severity": c["severity"],
+            "check": c["title"],
+            "job": c["job"],
+            "at": f"{c['file']}:{c['line']}",
+            "why": c["detail"],
+        }
+        for c in result["checks"]
+        if c["severity"] != "low"
+    ][: args.limit]
+    _print_rows(checks, False, "Checks")
+    return 1 if high else 0
+
+
 def _resolve(db, text: str, labels: tuple[str, ...] = ()) -> dict | None:
     from foothold.queries import resolve_node
 
@@ -1216,6 +1272,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     rehearse.add_argument("-v", "--verbose", action="store_true", help="explain each disagreement")
     rehearse.set_defaults(func=cmd_rehearse)
+
+    repo = sub.add_parser(
+        "repo",
+        help="scan one public GitHub repository's workflows: who reaches its secrets and tokens",
+    )
+    repo.add_argument("repo", help="owner/name")
+    repo.add_argument(
+        "--path", help="scan a local checkout instead of fetching from GitHub (GITHUB_TOKEN used)"
+    )
+    repo.add_argument("--json", action="store_true", help="print JSON")
+    repo.add_argument("--limit", type=int, default=25, help="rows per table (default 25)")
+    repo.set_defaults(func=cmd_repo)
 
     blast = sub.add_parser("blast", help="everything one identity, credential, job or role reaches")
     blast.add_argument("store", help="Relate store written by `foothold scan`")
