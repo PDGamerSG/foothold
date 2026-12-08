@@ -13,6 +13,7 @@ const PlanPage = lazy(() => import("@/pages/PlanPage"));
 const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
 const HowItWorks = lazy(() => import("@/pages/how/HowItWorksPage"));
 const Dashboard = lazy(() => import("@/pages/dashboard/DashboardPage"));
+const TryPage = lazy(() => import("@/pages/try/TryPage"));
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/" component={Landing} />
           <Route path="/how-it-works" component={HowItWorks} />
           <Route path="/dashboard" component={Dashboard} />
+          <Route path="/try" component={TryPage} />
           <Route path="/explore" component={Explore} />
           <Route path="/plan" component={PlanPage} />
           <Route path="/queries" component={QueriesPage} />

@@ -1,5 +1,5 @@
 import {
-  BookOpenIcon, BoxesIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, GaugeIcon,
+  BookOpenIcon, BoxesIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, GaugeIcon, GitPullRequestArrowIcon,
   MountainIcon, NetworkIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -27,6 +27,7 @@ export const NAV: { label: string; items: Item[] }[] = [
     label: "See it run",
     items: [
       { href: "/dashboard", label: "Live dashboard", icon: GaugeIcon },
+      { href: "/try", label: "Try a pull request", icon: GitPullRequestArrowIcon },
       { href: "/explore", label: "Explore routes", icon: NetworkIcon },
       { href: "/queries", label: "Graph queries", icon: TerminalIcon },
     ],

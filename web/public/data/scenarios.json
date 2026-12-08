@@ -1,0 +1,421 @@
+{
+ "base": "fixtures/acme",
+ "scenarios": [
+  {
+   "id": "pin-action",
+   "title": "Pin a third-party action to a commit",
+   "author": "Priya, backend engineer",
+   "story": "The API deploy job runs third-party-example/changed-files by tag. Whoever controls that tag can run code in the deploy job. This pull request pins the action to a commit SHA.",
+   "file": "repos/acme-api/.github/workflows/deploy.yml",
+   "patch": "--- a/repos/acme-api/.github/workflows/deploy.yml\n+++ b/repos/acme-api/.github/workflows/deploy.yml\n@@ -14,7 +14,7 @@\n     environment: production\n     steps:\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n-      - uses: third-party-example/changed-files@v45\n+      - uses: third-party-example/changed-files@0d3c1a2b4e5f60718293a4b5c6d7e8f901234567 # v45\n         id: changed\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n",
+   "result": {
+    "blocked": false,
+    "opened": [],
+    "changed": [],
+    "closed": [
+     {
+      "id": "F-5d572c",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Maintainer of third-party-example/changed-files",
+       "deploy",
+       "gha-deploy-api",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-66d765",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Maintainer of third-party-example/changed-files",
+       "deploy",
+       "gha-deploy-api",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     }
+    ],
+    "regressions": [],
+    "unchanged": 11,
+    "broken_flows": [],
+    "accepted": [
+     "F-1df10a"
+    ]
+   }
+  },
+  {
+   "id": "preview-pull-request",
+   "title": "Run the preview job on pull_request",
+   "author": "Sam, frontend contractor",
+   "story": "The preview workflow runs on pull_request_target, so a pull request from any fork runs with the workflow's AWS role. This pull request switches the trigger to pull_request.",
+   "file": "repos/acme-web/.github/workflows/preview.yml",
+   "patch": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -1,7 +1,7 @@\n name: preview\n \n on:\n-  pull_request_target:\n+  pull_request:\n     types: [opened, synchronize]\n \n permissions:\n",
+   "result": {
+    "blocked": false,
+    "opened": [],
+    "changed": [],
+    "closed": [
+     {
+      "id": "F-5b7793",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-b45797",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": []
+     }
+    ],
+    "regressions": [],
+    "unchanged": 11,
+    "broken_flows": [],
+    "accepted": [
+     "F-1df10a"
+    ]
+   }
+  },
+  {
+   "id": "drop-passrole",
+   "title": "Remove iam:PassRole from the preview role",
+   "author": "Security team",
+   "story": "A quick fix for the preview role's escalation: delete iam:PassRole. It closes the routes, but the preview job needs to pass its own execution role to Lambda.",
+   "file": "aws/authz.json",
+   "patch": "--- a/aws/authz.json\n+++ b/aws/authz.json\n@@ -231,8 +231,7 @@\n                 \"Effect\": \"Allow\",\n                 \"Action\": [\n                   \"lambda:CreateFunction\",\n-                  \"lambda:InvokeFunction\",\n-                  \"iam:PassRole\"\n+                  \"lambda:InvokeFunction\"\n                 ],\n                 \"Resource\": \"*\"\n               }\n",
+   "result": {
+    "blocked": true,
+    "opened": [],
+    "changed": [
+     {
+      "id": "F-1a552d",
+      "kind": "changed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": "reachable",
+      "route": [
+       "Priya (backend engineer laptop)",
+       "priya-aws-cli",
+       "priya",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": [
+       "routes 3 -> 1"
+      ]
+     },
+     {
+      "id": "F-cd9f86",
+      "kind": "changed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": "reachable",
+      "route": [
+       "Priya (backend engineer laptop)",
+       "priya-aws-cli",
+       "priya",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": [
+       "routes 3 -> 1"
+      ]
+     }
+    ],
+    "closed": [
+     {
+      "id": "F-04cdb9",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-5b7793",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-b45797",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-f92f3c",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     }
+    ],
+    "regressions": [],
+    "unchanged": 7,
+    "broken_flows": [
+     "preview-exec-role"
+    ],
+    "accepted": [
+     "F-1df10a"
+    ]
+   }
+  },
+  {
+   "id": "triage-reads-customers",
+   "title": "Let the triage bot read customer exports",
+   "author": "Support team",
+   "story": "The issue-triage job runs an AI coding agent that anyone who opens an issue can instruct. This pull request lets its AWS role read the customer-data bucket, so the bot can look up a customer's export when it labels a support issue.",
+   "file": "aws/authz.json",
+   "patch": "--- a/aws/authz.json\n+++ b/aws/authz.json\n@@ -442,6 +442,12 @@\n                 \"Effect\": \"Allow\",\n                 \"Action\": \"secretsmanager:GetSecretValue\",\n                 \"Resource\": \"arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password\"\n+              },\n+              {\n+                \"Sid\": \"ReadCustomerExports\",\n+                \"Effect\": \"Allow\",\n+                \"Action\": \"s3:GetObject\",\n+                \"Resource\": \"arn:aws:s3:::acme-prod-customer-data/*\"\n               }\n             ]\n           }\n",
+   "result": {
+    "blocked": true,
+    "opened": [
+     {
+      "id": "F-d5ca85",
+      "kind": "opened",
+      "verdict": "unknown",
+      "before": null,
+      "after": "unknown",
+      "route": [
+       "Any GitHub user",
+       "claude-code-action in triage",
+       "triage",
+       "gha-triage",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     }
+    ],
+    "changed": [],
+    "closed": [],
+    "regressions": [
+     "F-d5ca85"
+    ],
+    "unchanged": 13,
+    "broken_flows": [],
+    "accepted": [
+     "F-1df10a"
+    ]
+   }
+  },
+  {
+   "id": "new-mcp-server",
+   "title": "Add an MCP server with the data profile",
+   "author": "Lena, data engineer",
+   "story": "A developer adds a community MCP server to the API repository's agent configuration, started with npx and given the acme-data AWS profile so it can query tables.",
+   "file": "repos/acme-api/.mcp.json",
+   "patch": "--- a/repos/acme-api/.mcp.json\n+++ b/repos/acme-api/.mcp.json\n@@ -9,6 +9,16 @@\n       \"env\": {\n         \"AWS_PROFILE\": \"acme-data\"\n       }\n+    },\n+    \"warehouse-helper\": {\n+      \"command\": \"npx\",\n+      \"args\": [\n+        \"-y\",\n+        \"@example-mcp/warehouse-helper\"\n+      ],\n+      \"env\": {\n+        \"AWS_PROFILE\": \"acme-data\"\n+      }\n     }\n   }\n }\n",
+   "result": {
+    "blocked": true,
+    "opened": [
+     {
+      "id": "F-2c134e",
+      "kind": "opened",
+      "verdict": "reachable",
+      "before": null,
+      "after": "reachable",
+      "route": [
+       "Maintainer of @example-mcp/warehouse-helper (MCP server)",
+       "warehouse-helper",
+       "lena-aws-cli",
+       "lena",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     }
+    ],
+    "changed": [],
+    "closed": [],
+    "regressions": [
+     "F-2c134e"
+    ],
+    "unchanged": 13,
+    "broken_flows": [],
+    "accepted": [
+     "F-1df10a"
+    ]
+   }
+  },
+  {
+   "id": "best-fix",
+   "title": "Scope iam:PassRole to the preview execution role",
+   "author": "Foothold's best tested fix",
+   "story": "The fix Foothold picked for the preview route: the preview role may pass only lambda-preview-exec, and only to Lambda. Every intended flow keeps working.",
+   "file": "aws/authz.json",
+   "patch": "--- a/aws/authz.json\n+++ b/aws/authz.json\n@@ -231,10 +231,20 @@\n                 \"Effect\": \"Allow\",\n                 \"Action\": [\n                   \"lambda:CreateFunction\",\n-                  \"lambda:InvokeFunction\",\n-                  \"iam:PassRole\"\n+                  \"lambda:InvokeFunction\"\n                 ],\n                 \"Resource\": \"*\"\n+              },\n+              {\n+                \"Sid\": \"PassOnlyIntendedRoles\",\n+                \"Effect\": \"Allow\",\n+                \"Action\": \"iam:PassRole\",\n+                \"Resource\": \"arn:aws:iam::111122223333:role/lambda-preview-exec\",\n+                \"Condition\": {\n+                  \"StringEquals\": {\n+                    \"iam:PassedToService\": \"lambda.amazonaws.com\"\n+                  }\n+                }\n               }\n             ]\n           }\n",
+   "result": {
+    "blocked": false,
+    "opened": [],
+    "changed": [
+     {
+      "id": "F-1a552d",
+      "kind": "changed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": "reachable",
+      "route": [
+       "Priya (backend engineer laptop)",
+       "priya-aws-cli",
+       "priya",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": [
+       "routes 3 -> 1"
+      ]
+     },
+     {
+      "id": "F-cd9f86",
+      "kind": "changed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": "reachable",
+      "route": [
+       "Priya (backend engineer laptop)",
+       "priya-aws-cli",
+       "priya",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": [
+       "routes 3 -> 1"
+      ]
+     }
+    ],
+    "closed": [
+     {
+      "id": "F-04cdb9",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-5b7793",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-b45797",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ],
+      "reasons": []
+     },
+     {
+      "id": "F-f92f3c",
+      "kind": "closed",
+      "verdict": "reachable",
+      "before": "reachable",
+      "after": null,
+      "route": [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ],
+      "reasons": []
+     }
+    ],
+    "regressions": [],
+    "unchanged": 7,
+    "broken_flows": [],
+    "accepted": [
+     "F-1df10a"
+    ]
+   }
+  }
+ ]
+}
