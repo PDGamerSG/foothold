@@ -960,8 +960,27 @@ def cmd_api(args: argparse.Namespace) -> int:
         port=args.port,
         origins=args.origin or (),
         allowed_hosts=args.allow_host or (),
+        repos=_repo_service(args),
     )
     return 0
+
+
+def _repo_service(args: argparse.Namespace):
+    """Repository scans for `foothold api --repo-scan`; the token only from GITHUB_TOKEN."""
+    import os
+
+    if not args.repo_scan:
+        return None
+    import importlib.util
+
+    if importlib.util.find_spec("foothold.repo_scan") is None:
+        Console(stderr=True).print("[yellow]repository scans need foothold.repo_scan[/yellow]")
+        return None
+    from foothold.repo_api import RepoService
+
+    featured = list(args.featured_repo or [])
+    featured += os.environ.get("FOOTHOLD_FEATURED_REPOS", "").split()
+    return RepoService(token=os.environ.get("GITHUB_TOKEN") or None, featured=tuple(featured))
 
 
 def cmd_history(args: argparse.Namespace) -> int:
@@ -1494,6 +1513,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="append",
         help="Host header the server answers besides 127.0.0.1 and localhost (repeatable; "
         "'*' answers any)",
+    )
+    api.add_argument(
+        "--repo-scan",
+        action="store_true",
+        help="also scan public GitHub repositories at /api/v1/scan-repo (calls api.github.com; "
+        "token from GITHUB_TOKEN)",
+    )
+    api.add_argument(
+        "--featured-repo",
+        action="append",
+        help="owner/name listed at /api/v1/repos (repeatable; also FOOTHOLD_FEATURED_REPOS)",
     )
     api.set_defaults(func=cmd_api)
 

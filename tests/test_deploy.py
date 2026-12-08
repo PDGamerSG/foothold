@@ -58,6 +58,7 @@ def test_start_script_serves_both_apis_read_only_on_the_ports_caddy_uses():
     http, mcp = re.search(r"--http (\d+) --mcp (\d+)", START).groups()
     api = re.search(r"foothold api .*?--port (\d+)", START, re.S).group(1)
     assert 'foothold api "$store"' in START and '--input "$input"' in START
+    assert "--repo-scan" in START
     assert '"${origins[@]}"' in START and '"${hosts[@]}"' in START
     assert "--host 127.0.0.1" in START
     handles = dict(re.findall(r"handle (\S+) \{.*?reverse_proxy 127\.0\.0\.1:(\d+)", CADDY, re.S))
@@ -92,3 +93,5 @@ def test_render_rebuilds_the_query_service_when_its_inputs_change():
     assert "foothold-query.onrender.com" in hosts
     origins = env["FOOTHOLD_ORIGINS"].split()
     assert "https://foothold-demo.onrender.com" in origins
+    token = next(e for e in service["envVars"] if e["key"] == "GITHUB_TOKEN")
+    assert token.get("sync") is False and "value" not in token  # never committed

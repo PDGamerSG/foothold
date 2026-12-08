@@ -264,7 +264,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
-| `foothold api <store> [--input dir] [--history h.rl] [--port N] [--origin URL] [--allow-host H]` | Serve a scan read-only as a JSON HTTP API (paths, evidence, fixes, choke points, reach, plan, named queries, access review, history; with `--input`, edit and patch checks) and Foothold's MCP tools at `/foothold/mcp` |
+| `foothold api <store> [--input dir] [--history h.rl] [--port N] [--origin URL] [--allow-host H] [--repo-scan]` | Serve a scan read-only as a JSON HTTP API (paths, evidence, fixes, choke points, reach, plan, named queries, access review, history; with `--input`, edit and patch checks) and Foothold's MCP tools at `/foothold/mcp` |
 | `foothold gate <dir> [--print-config]` | Check a coding agent's edit before it is made, as a Claude Code `PreToolUse` hook |
 
 ## Pull request check (GitHub Action)
@@ -556,6 +556,7 @@ curl -s localhost:8000/api/v1/openapi.json             # OpenAPI 3.1 description
 | `GET /api/v1/inputs`, `GET /api/v1/inputs/{path}` | The input files the scan reads, and one file's text (with `--input`) |
 | `POST /api/v1/check-edit` | `{"file_path", "new_content"}` or `{"file_path", "old_string", "new_string"}`: would this edit open a path or break an intended flow? (with `--input`) |
 | `POST /api/v1/check-patch` | `{"patch"}`: a unified diff with `a/` and `b/` prefixes, paths relative to the input folder. Which paths it opens, strengthens and closes, and which flows it breaks (with `--input`) |
+| `GET /api/v1/repos`, `POST /api/v1/scan-repo` | `{"repo": "owner/name"}`: scan the workflows of one public GitHub repository (with `--repo-scan`; see below) |
 
 **Checking a change over HTTP.** Started with `--input`, the API checks a proposed edit or patch the way `foothold gate` checks a coding agent's edit: it applies the change to a copy of the inputs, scans both and compares them. The inputs are never changed, and checks run one at a time (a busy server answers 503). The decision is `deny` (opens or strengthens a path, or breaks an intended flow), `ask` (changes accepted-risk exceptions, or leaves inputs the scan cannot read) or `none`, with every path the change opens, strengthens or closes:
 
@@ -571,6 +572,8 @@ jq -Rs '{patch: .}' plan.patch | curl -s localhost:8000/api/v1/check-patch \
 ```bash
 claude mcp add --transport http foothold-local http://127.0.0.1:8000/foothold/mcp
 ```
+
+**Scanning a public repository.** With `--repo-scan`, `POST /api/v1/scan-repo` fetches one public repository's `.github/workflows` from api.github.com and scans them; `GET /api/v1/repos` lists the repositories passed with `--featured-repo` (or `FOOTHOLD_FEATURED_REPOS`). This is the only part of Foothold that uses the network, so it is off by default. It reads only public workflow files and reports configured reachability with file and line evidence; it runs nothing against the repository. Each client may start 5 scans a minute and the server 60 an hour (429 with `Retry-After` past that), results are cached for ten minutes per repository, and scans run one at a time with the edit checks. An optional `GITHUB_TOKEN` in the server's environment raises GitHub's rate limit; it is never returned or logged.
 
 Errors are JSON (`{"error": {"code": "not_found", "message": "..."}}`) with a 4xx status. Browsers on other origins get CORS headers only for the origins passed with `--origin`. The server answers only the Host names `127.0.0.1` and `localhost` unless `--allow-host` adds more, so a web page cannot reach a local server through DNS rebinding.
 
