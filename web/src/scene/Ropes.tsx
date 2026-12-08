@@ -1,0 +1,88 @@
+import { Line } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { Line2 } from "three-stdlib";
+import { useReducedMotion } from "@/lib/motion";
+import type { GraphEdge } from "@/lib/types";
+import type { Layout, Rope, Vec3 } from "./layout";
+import { C } from "./palette";
+
+type Cut = { edge: string; progress: { current: number } } | null;
+
+export interface RopesProps {
+  edges: GraphEdge[];
+  layout: Layout;
+  routeEdges: string[] | null;
+  draw: { current: number };
+  cut: Cut;
+}
+
+/** HDR colour (components above 1) so the route rope passes the bloom threshold. */
+const ropeColor = (hex: string, k: number) => new THREE.Color(hex).multiplyScalar(k);
+
+function split(r: Rope): { lower: Vec3[]; upper: Vec3[] } {
+  const mid = Math.floor(r.points.length / 2);
+  return { lower: r.points.slice(0, mid + 1), upper: r.points.slice(mid) };
+}
+
+/** A route rope: drawn in with a dash (length L, gap L, offset L·(1 − p)), then a slow flowing dash. */
+function RouteRope({ rope, index, count, draw, cutState }: { rope: Rope; index: number; count: number; draw: { current: number }; cutState: "none" | "cut" | "beyond" }) {
+  const ref = useRef<Line2>(null);
+  const reduced = useReducedMotion();
+  const L = rope.length;
+  useFrame((_, delta) => {
+    const m = ref.current?.material;
+    if (!m) return;
+    // Each hop draws during its share of the route's draw-in.
+    const p = Math.min(1, Math.max(0, draw.current * count - index));
+    m.dashSize = L;
+    m.gapSize = L;
+    m.dashOffset = L * (1 - p);
+    if (p >= 1 && !reduced) { m.dashSize = 0.22; m.gapSize = 0.1; m.dashOffset -= delta * 0.35; }
+  });
+  if (cutState === "beyond") {
+    return <Line points={rope.points} color={C.snow} lineWidth={1.6} transparent opacity={0.3} dashed dashSize={0.12} gapSize={0.12} />;
+  }
+  return <Line ref={ref} points={rope.points} color={ropeColor(C.rope, 2.4)} lineWidth={2.6} toneMapped={false} dashed dashSize={L} gapSize={L} dashOffset={0} />;
+}
+
+/** The cut hop: the lower half drains back to its source, the upper half goes grey. */
+function CutRope({ rope, progress }: { rope: Rope; progress: { current: number } }) {
+  const { lower, upper } = useMemo(() => split(rope), [rope]);
+  const lowerRef = useRef<Line2>(null);
+  const lowerLen = rope.length / 2;
+  useFrame(() => {
+    const m = lowerRef.current?.material;
+    if (!m) return;
+    const keep = 1 - Math.min(1, progress.current);
+    m.dashSize = lowerLen; m.gapSize = lowerLen; m.dashOffset = lowerLen * (1 - keep);
+  });
+  return (
+    <group>
+      <Line ref={lowerRef} points={lower} color={ropeColor(C.rope, 2.4)} lineWidth={2.6} toneMapped={false} dashed dashSize={lowerLen} gapSize={lowerLen} />
+      <Line points={upper} color={C.snow} lineWidth={1.6} transparent opacity={0.3} dashed dashSize={0.12} gapSize={0.12} />
+    </group>
+  );
+}
+
+export function Ropes({ edges, layout, routeEdges, draw, cut }: RopesProps) {
+  const onRoute = new Set(routeEdges ?? []);
+  const cutIndex = cut && routeEdges ? routeEdges.indexOf(cut.edge) : -1;
+  return (
+    <group>
+      {edges.map((e) => {
+        if (onRoute.has(e.id)) return null;
+        const rope = layout.ropes.get(e.id);
+        if (!rope) return null;
+        return <Line key={e.id} points={rope.points} color={C.snow} lineWidth={1} transparent opacity={routeEdges ? 0.1 : 0.32} />;
+      })}
+      {routeEdges?.map((id, i) => {
+        const rope = layout.ropes.get(id)!;
+        if (cut && id === cut.edge) return <CutRope key={id} rope={rope} progress={cut.progress} />;
+        const state = cutIndex >= 0 && i > cutIndex ? "beyond" : "none";
+        return <RouteRope key={id} rope={rope} index={i} count={routeEdges.length} draw={draw} cutState={state} />;
+      })}
+    </group>
+  );
+}

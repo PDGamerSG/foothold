@@ -1,0 +1,74 @@
+import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
+import * as THREE from "three";
+import { useSite } from "@/lib/DataProvider";
+import type { SiteData } from "@/lib/types";
+import { Effects } from "./Effects";
+import { Holds } from "./Holds";
+import type { Layout } from "./layout";
+import { C } from "./palette";
+import { Ropes } from "./Ropes";
+import { Terrain } from "./Terrain";
+import { hasWebGL2 } from "./webgl";
+
+export interface SceneProps {
+  layout: Layout;
+  graph: SiteData["graph"];
+  route: string[] | null;
+  routeEdges: string[] | null;
+  cut: { edge: string; progress: { current: number } } | null;
+  draw: { current: number };
+  hovered: string | null;
+  onHover?: (key: string | null) => void;
+  onSelectNode?: (key: string) => void;
+  frameloop?: "always" | "demand";
+  children?: ReactNode;
+  poster: string;
+  label: string;
+}
+
+export function SceneCanvas(p: SceneProps) {
+  const { massif } = useSite();
+  const [ready, setReady] = useState(false);
+  const [fx, setFx] = useState(true);
+  const webgl = useMemo(() => hasWebGL2(), []);
+  const routeSet = useMemo(() => (p.route ? new Set(p.route) : null), [p.route]);
+  const cutAfter = useMemo(() => {
+    if (!p.cut || !p.route || !p.routeEdges) return null;
+    const i = p.routeEdges.indexOf(p.cut.edge);
+    return new Set(p.route.slice(i + 1));
+  }, [p.cut, p.route, p.routeEdges]);
+
+  return (
+    <div className="absolute inset-0" aria-label={p.label} role="img">
+      <img src={p.poster} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover transition-opacity duration-700" style={{ opacity: ready && webgl ? 0 : 1 }} />
+      {webgl && massif && (
+        <Canvas
+          className="!absolute inset-0 transition-opacity duration-700"
+          style={{ opacity: ready ? 1 : 0 }}
+          dpr={[1, 1.5]}
+          frameloop={p.frameloop ?? "always"}
+          gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.AgXToneMapping }}
+          camera={{ fov: 32, near: 0.1, far: 80, position: [0, 9, 20] }}
+          onCreated={() => setReady(true)}
+        >
+          <color attach="background" args={[C.canvas]} />
+          <fog attach="fog" args={[C.canvas, 20, 42]} />
+          <hemisphereLight args={["#cfd8ff", "#0b0d0c", 0.35]} />
+          <directionalLight position={[-9, 9, 6]} intensity={1.6} color="#cfdcff" />
+          <directionalLight position={[8, 4, -9]} intensity={0.35} color="#ff9a6a" />
+          <PerformanceMonitor onDecline={() => setFx(false)} />
+          <AdaptiveDpr pixelated={false} />
+          <Suspense fallback={null}>
+            <Terrain spacing={massif.meta.contour_spacing} />
+            <Ropes edges={p.graph.edges} layout={p.layout} routeEdges={p.routeEdges} draw={p.draw} cut={p.cut} />
+            <Holds nodes={p.graph.nodes} layout={p.layout} route={routeSet} cutAfter={cutAfter} hovered={p.hovered} onHover={p.onHover} onSelect={p.onSelectNode} />
+          </Suspense>
+          {p.children}
+          <Effects enabled={fx} />
+        </Canvas>
+      )}
+    </div>
+  );
+}
