@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -238,6 +239,140 @@ def check_changes(root: str | Path, changes: list[tuple[Path, str | None]]) -> G
             d,
         )
     return GateResult("none", diff=d)
+
+
+class PatchError(ValueError):
+    """A patch that cannot be checked: unsafe paths, renames, binary files, or one that
+    does not apply to the inputs."""
+
+
+def _git(args: list[str], cwd: Path, home: Path) -> subprocess.CompletedProcess:
+    git = shutil.which("git")
+    if git is None:
+        raise PatchError("checking a patch needs git on the PATH")
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(home),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        # Never treat a parent folder as the repository the patch applies to.
+        "GIT_CEILING_DIRECTORIES": str(cwd.parent),
+        "LC_ALL": "C",
+    }
+    return subprocess.run(
+        [git, *args], cwd=cwd, env=env, capture_output=True, timeout=30, check=False
+    )
+
+
+def _patch_paths(patch: Path, home: Path) -> list[str]:
+    """Paths a unified diff touches (a/ and b/ prefixes stripped), refusing renames,
+    binary changes and paths outside the input folder."""
+    out = _git(["apply", "--numstat", "-z", "-p1", str(patch)], home, home)
+    if out.returncode != 0:
+        raise PatchError(out.stderr.decode("utf-8", "replace").strip() or "not a patch")
+    fields = out.stdout.decode("utf-8", "replace").split("\0")
+    paths: list[str] = []
+    i = 0
+    while i < len(fields) and fields[i]:
+        added, deleted, path = fields[i].split("\t", 2)
+        if added == "-" or deleted == "-":
+            raise PatchError(f"binary change to {path or fields[i + 1]} cannot be checked")
+        if not path:  # a rename or copy: "added\tdeleted\t" then the two names
+            raise PatchError(f"renaming {fields[i + 1]} to {fields[i + 2]} is not supported")
+        paths.append(path)
+        i += 1
+    if not paths:
+        raise PatchError("the patch changes no file")
+    summary = _git(["apply", "--summary", "-p1", str(patch)], home, home)
+    for line in summary.stdout.decode("utf-8", "replace").splitlines():
+        if line.strip().startswith(("rename ", "copy ")):
+            raise PatchError(f"{line.strip()}: renaming or copying files is not supported")
+    for path in paths:
+        parts = Path(path).parts
+        if Path(path).is_absolute() or ".." in parts or not parts:
+            raise PatchError(f"{path}: paths must be relative to the input folder")
+    return paths
+
+
+def patch_changes(root: str | Path, patch: str) -> list[tuple[Path, str | None]]:
+    """Apply a unified diff to a copy of the files it touches and return each file's new
+    text (None for a deleted file). Paths are relative to the input folder, with the a/
+    and b/ prefixes that `git diff` and `foothold fix --patch` write. The inputs are
+    never changed. Raises PatchError."""
+    root = Path(root).resolve()
+    with tempfile.TemporaryDirectory(prefix="foothold-patch-") as tmp:
+        home = Path(tmp) / "home"
+        work = Path(tmp) / "work"
+        home.mkdir()
+        work.mkdir()
+        patch_file = home / "change.patch"
+        patch_file.write_bytes(patch.encode("utf-8"))
+        rels = _patch_paths(patch_file, home)
+        for rel in rels:
+            src = root / rel
+            if src.is_symlink() or not src.resolve().is_relative_to(root):
+                raise PatchError(f"{rel}: not a file inside the input folder")
+            if src.is_file():
+                target = work / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, target)
+        done = _git(["apply", "-p1", "--whitespace=nowarn", str(patch_file)], work, home)
+        if done.returncode != 0:
+            msg = done.stderr.decode("utf-8", "replace").strip()
+            raise PatchError(f"the patch does not apply to the inputs: {msg}")
+        return [(root / rel, _read(work / rel)) for rel in dict.fromkeys(rels)]
+
+
+def check_patch(root: str | Path, patch: str) -> GateResult:
+    """Decide on a unified diff the way the gate decides on an edit. Raises PatchError."""
+    return check_changes(root, patch_changes(root, patch))
+
+
+def is_input(root: str | Path, path: str | Path) -> bool:
+    """Whether a scan of root reads this file."""
+    return _inputs(Path(root).resolve()).holds(Path(path).resolve())
+
+
+def input_files(root: str | Path) -> list[Path]:
+    """Every file a scan of root reads, as it exists now."""
+    inputs = _inputs(Path(root).resolve())
+    found = [f for f in inputs.files if f.is_file()]
+    for d in inputs.workflow_dirs:
+        if d.is_dir():
+            found += [f for f in sorted(d.iterdir()) if f.is_file() and inputs.holds(f)]
+    return sorted(dict.fromkeys(found))
+
+
+def describe(result: GateResult) -> dict:
+    """A gate decision as plain JSON-ready data, with every changed path and flow."""
+
+    def change(c) -> dict:
+        f = c.finding
+        return {
+            "id": c.id,
+            "kind": c.kind,
+            "verdict": f.verdict,
+            "before": c.base.verdict if c.base else None,
+            "after": c.head.verdict if c.head else None,
+            "route": _route(f),
+            "reasons": list(c.reasons),
+        }
+
+    d = result.diff
+    regressions = {c.id for c in d.regressions} if d else set()
+    return {
+        "decision": result.decision,
+        "reason": result.reason,
+        "opened": [change(c) for c in d.opened] if d else [],
+        "changed": [change(c) for c in d.changed] if d else [],
+        "closed": [change(c) for c in d.closed] if d else [],
+        "regressions": sorted(regressions),
+        "unchanged": d.unchanged if d else 0,
+        "broken_flows": (
+            [{"id": f.id, "before": f.base, "after": f.head} for f in d.broken_flows] if d else []
+        ),
+        "accepted": sorted(d.accepted) if d else [],
+    }
 
 
 def hook_output(result: GateResult) -> dict | None:

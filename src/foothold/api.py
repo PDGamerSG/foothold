@@ -14,7 +14,10 @@ Needs the optional `api` extra (`uv sync --extra api`).
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import json
+import re
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
@@ -24,13 +27,14 @@ from typing import Any
 
 import relate
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from foothold import __version__, mcp_tools, queries
+from foothold import __version__, gate, mcp_tools, queries
 from foothold.paths import load_findings
 from foothold.store import query
 from foothold.worker import StoreWorker
@@ -38,6 +42,9 @@ from foothold.worker import StoreWorker
 PREFIX = "/api/v1"
 VERDICTS = ("reachable", "unknown", "unreachable")
 _CACHE_SIZE = 512
+MAX_BODY = 256 * 1024  # bytes in a check request
+MAX_CHECKS = 1  # checks that scan at once; each scans two copies of the inputs
+CHECK_WAIT = 20.0  # seconds a check waits for its turn before the server says it is busy
 
 
 class ApiError(Exception):
@@ -205,7 +212,9 @@ class Endpoint:
 class Context:
     worker: StoreWorker
     endpoints: list[Endpoint]
+    root: Path | None = None
     cache: OrderedDict[str, tuple[bytes, str, str]] = field(default_factory=OrderedDict)
+    checks: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(MAX_CHECKS))
 
 
 def _int(request: Request, name: str, default: int, lo: int, hi: int) -> int:
@@ -240,7 +249,7 @@ async def h_index(request: Request, ctx: Context) -> dict:
         ),
         "openapi": f"{PREFIX}/openapi.json",
         "endpoints": [
-            {"method": e.method, "path": PREFIX + e.path, "summary": e.summary}
+            {"method": e.method, "path": PREFIX + _doc_path(e.path), "summary": e.summary}
             for e in ctx.endpoints
         ],
     }
@@ -448,13 +457,198 @@ ENDPOINTS: list[Endpoint] = [
 ]
 
 
+# --- Checks: an edit or a patch, scanned on a copy of the inputs -------------------------
+
+
+def _need_inputs(ctx: Context) -> Path:
+    if ctx.root is None:
+        raise ApiError(404, "no_inputs", "this server was started without --input")
+    return ctx.root
+
+
+def _rel(root: Path, path: Path) -> str:
+    return path.resolve().relative_to(root).as_posix()
+
+
+def _input_path(root: Path, raw: Any) -> Path:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ApiError(400, "bad_body", "file_path must be a path relative to the input folder")
+    rel = Path(raw.strip())
+    if rel.is_absolute() or ".." in rel.parts:
+        raise ApiError(400, "bad_body", "file_path must be a path relative to the input folder")
+    return (root / rel).resolve()
+
+
+async def _body(request: Request) -> dict:
+    size = 0
+    chunks = []
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_BODY:
+            raise ApiError(413, "too_large", f"the request body is over {MAX_BODY} bytes")
+        chunks.append(chunk)
+    try:
+        body = json.loads(b"".join(chunks) or b"null")
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise ApiError(400, "bad_body", "the request body must be a JSON object") from None
+    if not isinstance(body, dict):
+        raise ApiError(400, "bad_body", "the request body must be a JSON object")
+    return body
+
+
+async def _checked(ctx: Context, fn, *args) -> Any:
+    """Run one check in a worker thread, at most MAX_CHECKS at a time."""
+    try:
+        await asyncio.wait_for(ctx.checks.acquire(), CHECK_WAIT)
+    except TimeoutError:
+        raise ApiError(503, "busy", "another check is running; try again shortly") from None
+    try:
+        return await run_in_threadpool(fn, *args)
+    finally:
+        ctx.checks.release()
+
+
+def _decision(root: Path, result: gate.GateResult, files: list[Path]) -> dict:
+    checked = [p for p in files if gate.is_input(root, p)]
+    return {
+        **gate.describe(result),
+        "files": {
+            "checked": [_rel(root, p) for p in checked],
+            "ignored": [_rel(root, p) for p in files if p not in checked],
+        },
+    }
+
+
+async def h_inputs(request: Request, ctx: Context) -> dict:
+    root = _need_inputs(ctx)
+    files = await run_in_threadpool(gate.input_files, root)
+    return {
+        "files": [
+            {"path": _rel(root, f), "bytes": f.stat().st_size}
+            for f in files
+            if f.resolve().is_relative_to(root)
+        ]
+    }
+
+
+async def h_input(request: Request, ctx: Context) -> Response:
+    root = _need_inputs(ctx)
+    path = _input_path(root, request.path_params["path"])
+    if not path.is_file() or not gate.is_input(root, path) or not path.is_relative_to(root):
+        raise ApiError(404, "not_found", "no input file at that path; see " + PREFIX + "/inputs")
+    return Response(path.read_bytes(), media_type="text/plain; charset=utf-8")
+
+
+def _edit_text(path: Path, body: dict) -> str:
+    """The file's text after the edit in body: new_content, or old_string/new_string."""
+    if "new_content" in body:
+        if not isinstance(body["new_content"], str):
+            raise ApiError(400, "bad_body", "new_content must be a string")
+        return body["new_content"]
+    old, new = body.get("old_string"), body.get("new_string")
+    if not isinstance(old, str) or not isinstance(new, str) or not old:
+        raise ApiError(400, "bad_body", "give new_content, or old_string and new_string")
+    if not path.is_file():
+        raise ApiError(404, "not_found", "old_string edits need an existing input file")
+    try:
+        text = path.read_text(encoding="utf-8")
+        return gate.replace_once(text, old, new, every=bool(body.get("replace_all")))
+    except gate._CannotApply:
+        raise ApiError(
+            422, "cannot_apply", "old_string is missing, or not unique without replace_all"
+        ) from None
+
+
+async def h_check_edit(request: Request, ctx: Context) -> dict:
+    root = _need_inputs(ctx)
+    body = await _body(request)
+    path = _input_path(root, body.get("file_path"))
+    text = _edit_text(path, body)
+    result = await _checked(ctx, gate.check_changes, root, [(path, text)])
+    return _decision(root, result, [path])
+
+
+async def h_check_patch(request: Request, ctx: Context) -> dict:
+    root = _need_inputs(ctx)
+    body = await _body(request)
+    patch = body.get("patch")
+    if not isinstance(patch, str) or not patch.strip():
+        raise ApiError(400, "bad_body", "patch must be a unified diff")
+
+    def run() -> tuple[gate.GateResult, list[Path]]:
+        changes = gate.patch_changes(root, patch)
+        return gate.check_changes(root, changes), [p for p, _ in changes]
+
+    try:
+        result, files = await _checked(ctx, run)
+    except gate.PatchError as exc:
+        raise ApiError(422, "cannot_apply", str(exc)) from None
+    return _decision(root, result, files)
+
+
+EDIT_BODY = {
+    "type": "object",
+    "required": ["file_path"],
+    "properties": {
+        "file_path": {"type": "string", "description": "path relative to the input folder"},
+        "new_content": {"type": "string", "description": "the whole new file"},
+        "old_string": {"type": "string", "description": "text to replace (an Edit)"},
+        "new_string": {"type": "string"},
+        "replace_all": {"type": "boolean"},
+    },
+}
+PATCH_BODY = {
+    "type": "object",
+    "required": ["patch"],
+    "properties": {
+        "patch": {
+            "type": "string",
+            "description": "unified diff with a/ and b/ prefixes, paths relative to the inputs",
+        }
+    },
+}
+
+CHECK_ENDPOINTS: list[Endpoint] = [
+    Endpoint("GET", "/inputs", "The input files the scan reads (with --input)", h_inputs),
+    Endpoint(
+        "GET",
+        "/inputs/{path:path}",
+        "One input file as it is now (with --input)",
+        h_input,
+        (Param("path", "path", "path relative to the input folder", required=True),),
+        produces=("text/plain",),
+    ),
+    Endpoint(
+        "POST",
+        "/check-edit",
+        "Would this edit to one input file open a path or break an intended flow?",
+        h_check_edit,
+        body=EDIT_BODY,
+        cache=False,
+    ),
+    Endpoint(
+        "POST",
+        "/check-patch",
+        "Which paths would this patch open or close, and which flows would it break?",
+        h_check_patch,
+        body=PATCH_BODY,
+        cache=False,
+    ),
+]
+
+
+def _doc_path(path: str) -> str:
+    """A Starlette path as OpenAPI writes it: {path:path} becomes {path}."""
+    return re.sub(r"\{(\w+):\w+\}", r"{\1}", path)
+
+
 def openapi(endpoints: Sequence[Endpoint]) -> dict:
     error = {"$ref": "#/components/schemas/Error"}
     paths: dict[str, dict] = {}
     for e in endpoints:
         op: dict[str, Any] = {
             "summary": e.summary,
-            "operationId": (e.method.lower() + (e.path or "/index"))
+            "operationId": (e.method.lower() + (_doc_path(e.path) or "/index"))
             .replace("/", "_")
             .replace("{", "")
             .replace("}", "")
@@ -484,7 +678,7 @@ def openapi(endpoints: Sequence[Endpoint]) -> dict:
                 "required": True,
                 "content": {"application/json": {"schema": e.body}},
             }
-        paths.setdefault(PREFIX + e.path, {})[e.method.lower()] = op
+        paths.setdefault(PREFIX + _doc_path(e.path), {})[e.method.lower()] = op
     return {
         "openapi": "3.1.0",
         "info": {
@@ -572,12 +766,19 @@ async def _server_error(request: Request, exc: Exception) -> JSONResponse:
 def create_app(
     store: str | Path,
     *,
+    input_dir: str | Path | None = None,
     history: str | Path | None = None,
     origins: Sequence[str] = (),
 ) -> Starlette:
-    """The API app. Opens the stores read-only now; they close when the app shuts down."""
+    """The API app. Opens the stores read-only now; they close when the app shuts down.
+    With input_dir (the folder the store was scanned from), it also checks edits and
+    patches by scanning copies of those inputs; the inputs themselves are never changed."""
+    root = Path(input_dir).resolve() if input_dir is not None else None
+    if root is not None and not root.is_dir():
+        raise FileNotFoundError(f"no input folder at {root}")
     worker = StoreWorker(store, history=history)
-    ctx = Context(worker, list(ENDPOINTS))
+    endpoints = list(ENDPOINTS) + (CHECK_ENDPOINTS if root is not None else [])
+    ctx = Context(worker, endpoints, root)
     routes = [
         Route(PREFIX + e.path, _wrap(e, ctx), methods=[e.method], name=e.path or "index")
         for e in ctx.endpoints
@@ -609,12 +810,14 @@ def create_app(
         exception_handlers={404: _not_found, 405: _method_not_allowed, 500: _server_error},
     )
     app.state.worker = worker
+    app.state.context = ctx
     return app
 
 
 def serve(
     store: str | Path,
     *,
+    input_dir: str | Path | None = None,
     history: str | Path | None = None,
     host: str = "127.0.0.1",
     port: int = 8000,
@@ -622,5 +825,5 @@ def serve(
 ) -> None:
     import uvicorn
 
-    app = create_app(store, history=history, origins=origins)
+    app = create_app(store, input_dir=input_dir, history=history, origins=origins)
     uvicorn.run(app, host=host, port=port, log_level="info", proxy_headers=True)

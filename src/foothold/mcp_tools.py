@@ -169,3 +169,22 @@ def check_edit(root: str | Path, file_path: str, new_content: str) -> dict[str, 
         "opened": sorted(c.id for c in d.regressions) if d else [],
         "broken_flows": sorted(c.id for c in d.broken_flows) if d else [],
     }
+
+
+def check_patch(root: str | Path, patch: str) -> dict[str, Any]:
+    """Would applying this unified diff (paths relative to the input folder) open a path
+    or break an intended flow? Also lists the paths it closes."""
+    from foothold.gate import PatchError, check_patch
+
+    try:
+        result = check_patch(root, patch)
+    except PatchError as exc:
+        return {"decision": "error", "reason": str(exc), "opened": [], "closed": []}
+    d = result.diff
+    return {
+        "decision": result.decision,
+        "reason": result.reason,
+        "opened": sorted(c.id for c in d.regressions) if d else [],
+        "closed": sorted(c.id for c in d.closed) if d else [],
+        "broken_flows": sorted(c.id for c in d.broken_flows) if d else [],
+    }

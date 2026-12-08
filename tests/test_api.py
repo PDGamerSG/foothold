@@ -214,3 +214,145 @@ def test_worker_answers_calls_from_any_thread():
 def test_api_command_refuses_a_missing_store(tmp_path, capsys):
     assert main(["api", str(tmp_path / "missing.rl")]) == 2
     assert "no store" in capsys.readouterr().err
+
+
+PASS_ROLE = '"lambda:InvokeFunction",\n                  "iam:PassRole"\n'
+NO_PASS_ROLE = '"lambda:InvokeFunction"\n'
+
+
+@pytest.fixture
+def checker(acme, tmp_path):
+    """An API over a copy of the inputs in which gha-preview cannot pass any role."""
+    import shutil
+
+    from starlette.testclient import TestClient
+
+    from foothold.api import create_app
+
+    root = tmp_path / "acme"
+    shutil.copytree(acme, root)
+    authz = root / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    with TestClient(create_app(STORE, input_dir=root)) as c:
+        yield c, root
+
+
+def _unified(rel, before, after):
+    import difflib
+
+    return "".join(
+        difflib.unified_diff(
+            before.splitlines(keepends=True),
+            after.splitlines(keepends=True),
+            f"a/{rel}",
+            f"b/{rel}",
+        )
+    )
+
+
+def test_check_endpoints_exist_only_with_an_input_folder(client):
+    paths = {e["path"] for e in client.get(API).json()["endpoints"]}
+    assert f"{API}/check-edit" not in paths
+    r = client.post(f"{API}/check-edit", json={"file_path": "x", "new_content": ""})
+    assert r.status_code == 404
+
+
+def test_inputs_lists_and_serves_only_files_the_scan_reads(checker):
+    c, root = checker
+    files = {f["path"] for f in c.get(f"{API}/inputs").json()["files"]}
+    assert {
+        "aws/authz.json",
+        "identities.yml",
+        "repos/acme-web/.github/workflows/preview.yml",
+    } <= files
+    assert "repos/acme-api/.mcp.json" in files
+    body = c.get(f"{API}/inputs/aws/authz.json")
+    assert body.status_code == 200 and body.text == (root / "aws" / "authz.json").read_text()
+    (root / "NOTES.md").write_text("not an input\n")
+    assert c.get(f"{API}/inputs/NOTES.md").status_code == 404
+    assert c.get(f"{API}/inputs/..%2F..%2Fpyproject.toml").status_code in (400, 404)
+
+
+def test_check_edit_denies_an_edit_that_opens_paths(checker):
+    c, root = checker
+    authz = root / "aws" / "authz.json"
+    before = authz.read_text()
+    r = c.post(
+        f"{API}/check-edit",
+        json={"file_path": "aws/authz.json", "old_string": NO_PASS_ROLE, "new_string": PASS_ROLE},
+    )
+    assert r.status_code == 200
+    out = r.json()
+    assert out["decision"] == "deny"
+    assert {o["id"] for o in out["opened"]} == {"F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"}
+    assert out["regressions"] == ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]
+    assert all(" → " in o["route"] for o in out["opened"])
+    assert out["files"] == {"checked": ["aws/authz.json"], "ignored": []}
+    assert authz.read_text() == before
+
+    whole = c.post(
+        f"{API}/check-edit",
+        json={
+            "file_path": "aws/authz.json",
+            "new_content": before.replace(NO_PASS_ROLE, PASS_ROLE),
+        },
+    ).json()
+    assert whole["regressions"] == out["regressions"]
+
+
+def test_check_edit_ignores_other_files_and_refuses_bad_bodies(checker):
+    c, _ = checker
+    out = c.post(f"{API}/check-edit", json={"file_path": "NOTES.md", "new_content": "hi"}).json()
+    assert out["decision"] == "none" and out["files"] == {"checked": [], "ignored": ["NOTES.md"]}
+    for body, code in [
+        ({"file_path": "/etc/passwd", "new_content": "x"}, 400),
+        ({"file_path": "../x", "new_content": "x"}, 400),
+        ({"file_path": "aws/authz.json"}, 400),
+        ({"file_path": "aws/authz.json", "old_string": "nope", "new_string": "x"}, 422),
+        ([1, 2], 400),
+    ]:
+        r = c.post(f"{API}/check-edit", json=body)
+        assert r.status_code == code, (body, r.text)
+        assert "error" in r.json()
+    r = c.post(f"{API}/check-edit", content=b"{", headers={"Content-Type": "application/json"})
+    assert r.status_code == 400
+    big = {"file_path": "foothold.yml", "new_content": "x" * (300 * 1024)}
+    assert c.post(f"{API}/check-edit", json=big).status_code == 413
+
+
+def test_check_patch_reports_opened_and_closed_paths(checker):
+    c, root = checker
+    authz = root / "aws" / "authz.json"
+    text = authz.read_text()
+    widen = _unified("aws/authz.json", text, text.replace(NO_PASS_ROLE, PASS_ROLE))
+    out = c.post(f"{API}/check-patch", json={"patch": widen}).json()
+    assert out["decision"] == "deny" and len(out["opened"]) == 4
+    assert authz.read_text() == text
+
+    bad = c.post(f"{API}/check-patch", json={"patch": "not a diff"})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "cannot_apply"
+    assert c.post(f"{API}/check-patch", json={}).status_code == 400
+
+
+def test_the_stored_plan_patch_closes_every_planned_path(acme):
+    from starlette.testclient import TestClient
+
+    from foothold.api import create_app
+
+    with TestClient(create_app(STORE, input_dir=acme)) as c:
+        plan = c.get(f"{API}/plan").json()
+        out = c.post(f"{API}/check-patch", json={"patch": plan["patch"]}).json()
+    assert out["decision"] == "none" and not out["opened"] and not out["broken_flows"]
+    assert sorted(o["id"] for o in out["closed"]) == sorted(plan["closed"])
+
+
+def test_checks_wait_their_turn_and_say_when_busy(checker, monkeypatch):
+    import asyncio
+
+    from foothold import api
+
+    c, _ = checker
+    monkeypatch.setattr(api, "CHECK_WAIT", 0.05)
+    c.app.state.context.checks = asyncio.Semaphore(0)  # every slot is taken
+    r = c.post(f"{API}/check-edit", json={"file_path": "foothold.yml", "new_content": "x"})
+    assert r.status_code == 503 and r.json()["error"]["code"] == "busy"

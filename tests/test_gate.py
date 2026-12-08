@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from foothold.cli import main
-from foothold.gate import check, hook_output
+from foothold.gate import PatchError, check, check_patch, hook_output, patch_changes
 
 PASS_ROLE = '"lambda:InvokeFunction",\n                  "iam:PassRole"\n'
 NO_PASS_ROLE = '"lambda:InvokeFunction"\n'
@@ -210,3 +210,68 @@ def test_an_edit_cannot_grant_itself_an_exception(inputs):
     result = check(inputs, event)
     assert result.decision == "ask"
     assert "exception" in result.reason and "F-5b7793" in result.reason
+
+
+def _patch(rel: str, before: str | None, after: str | None) -> str:
+    import difflib
+
+    a = before.splitlines(keepends=True) if before is not None else []
+    b = after.splitlines(keepends=True) if after is not None else []
+    old = f"a/{rel}" if before is not None else "/dev/null"
+    new = f"b/{rel}" if after is not None else "/dev/null"
+    return "".join(difflib.unified_diff(a, b, old, new))
+
+
+def test_patch_changes_returns_new_text_and_leaves_the_inputs_alone(inputs):
+    authz = inputs / "aws" / "authz.json"
+    text = authz.read_text(encoding="utf-8")
+    changes = patch_changes(
+        inputs, _patch("aws/authz.json", text, text.replace(PASS_ROLE, NO_PASS_ROLE))
+    )
+    assert changes == [(authz.resolve(), text.replace(PASS_ROLE, NO_PASS_ROLE))]
+    assert authz.read_text(encoding="utf-8") == text
+
+
+def test_patch_changes_handles_new_and_deleted_files(inputs):
+    wf = "repos/acme-web/.github/workflows/new.yml"
+    new = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n"
+    ci = inputs / "repos/acme-web/.github/workflows/ci.yml"
+    patch = _patch(wf, None, new) + _patch(
+        "repos/acme-web/.github/workflows/ci.yml", ci.read_text(encoding="utf-8"), None
+    )
+    changes = dict(patch_changes(inputs, patch))
+    assert changes[(inputs / wf).resolve()] == new
+    assert changes[ci.resolve()] is None
+    assert ci.exists() and not (inputs / wf).exists()
+
+
+@pytest.mark.parametrize(
+    "patch, message",
+    [
+        ("--- a/../secret\n+++ b/../secret\n@@ -1 +1 @@\n-a\n+b\n", "relative to the input"),
+        ("hello\n", "No valid patches"),
+        (
+            "--- a/aws/authz.json\n+++ b/aws/authz.json\n@@ -1 +1 @@\n-not there\n+x\n",
+            "does not apply",
+        ),
+        (
+            "diff --git a/foothold.yml b/other.yml\nsimilarity index 100%\n"
+            "rename from foothold.yml\nrename to other.yml\n",
+            "renaming",
+        ),
+    ],
+)
+def test_patch_changes_refuses_patches_it_cannot_check(inputs, patch, message):
+    with pytest.raises(PatchError, match=message):
+        patch_changes(inputs, patch)
+
+
+def test_check_patch_denies_a_patch_that_opens_a_path(inputs):
+    _without_pass_role(inputs)
+    authz = inputs / "aws" / "authz.json"
+    text = authz.read_text(encoding="utf-8")
+    result = check_patch(
+        inputs, _patch("aws/authz.json", text, text.replace(NO_PASS_ROLE, PASS_ROLE))
+    )
+    assert result.decision == "deny" and "F-5b7793" in result.reason
+    assert authz.read_text(encoding="utf-8") == text
