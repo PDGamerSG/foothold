@@ -1,0 +1,27 @@
+import { lazy, Suspense } from "react";
+import { Route, Switch } from "wouter";
+import { Toaster } from "@/components/ui/sonner";
+import { DataProvider } from "@/lib/DataProvider";
+import NotFound from "@/pages/NotFound";
+
+const Landing = lazy(() => import("@/pages/landing/LandingPage"));
+const Explore = lazy(() => import("@/pages/explore/ExplorePage"));
+const PlanPage = lazy(() => import("@/pages/PlanPage"));
+const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
+
+export default function App() {
+  return (
+    <DataProvider>
+      <Suspense fallback={null}>
+        <Switch>
+          <Route path="/" component={Landing} />
+          <Route path="/explore" component={Explore} />
+          <Route path="/plan" component={PlanPage} />
+          <Route path="/queries" component={QueriesPage} />
+          <Route component={NotFound} />
+        </Switch>
+      </Suspense>
+      <Toaster theme="dark" position="bottom-center" />
+    </DataProvider>
+  );
+}
