@@ -64,7 +64,7 @@ function ViewToggle({ view, can3d }: { view: View; can3d: boolean }) {
       value={[view]}
       onValueChange={(v) => { if (v[0]) set({ view: v[0] as View }); }}
       spacing={0}
-      className="rounded-md border border-line-strong bg-raised/60 p-0.5"
+      className="rounded-md border border-line bg-canvas/60 p-0.5"
     >
       {([["3d", "3D"], ["flat", "Flat"], ["table", "Table"]] as const).map(([v, label]) => (
         <ToggleGroupItem
@@ -72,7 +72,7 @@ function ViewToggle({ view, can3d }: { view: View; can3d: boolean }) {
           value={v}
           size="sm"
           disabled={v === "3d" && !can3d}
-          className="h-7 rounded-sm! border-0 px-3 text-body-s text-ink-3 hover:bg-transparent hover:text-snow data-[pressed]:bg-line-strong data-[pressed]:text-snow"
+          className="px-3"
         >
           {label}
         </ToggleGroupItem>
@@ -278,7 +278,7 @@ export default function Page() {
       {shown === "flat" && (
         <div className="absolute inset-x-0 top-14 bottom-[350px] overflow-auto lg:top-[72px] lg:right-[384px] lg:bottom-28 lg:left-[368px] lg:overflow-hidden">
           {!can3d && (
-            <p role="status" className="label px-4 pt-2 text-center text-ink-3">
+            <p role="status" className="px-4 pt-2 text-center text-body-s text-ink-3">
               {webgl ? "The 3D scene did not load; showing the flat view." : "3D needs WebGL 2; showing the flat view."}
             </p>
           )}
@@ -293,18 +293,19 @@ export default function Page() {
       )}
 
       {shown === "table" && (
-        <div className="absolute inset-x-0 top-14 bottom-[350px] lg:inset-x-4 lg:top-[72px] lg:bottom-4 lg:overflow-hidden lg:rounded-lg lg:border lg:border-line-strong/80 lg:bg-panel/80 lg:backdrop-blur-xl">
+        <div className="absolute inset-x-0 top-14 bottom-[350px] lg:inset-x-4 lg:top-[72px] lg:bottom-4 lg:overflow-hidden lg:rounded-lg lg:surface-float">
           <TableView openIn={can3d ? "3d" : "flat"} />
         </div>
       )}
 
-      <header className="absolute inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-line/70 bg-canvas/70 px-4 backdrop-blur-md">
+      <header className="absolute inset-x-0 top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-canvas px-4">
         <Logo />
         {desktop ? (
           <>
-            <span className="text-body-s text-ink-3">/ {data.scan.input}</span>
-            <span className="label hidden truncate text-ink-4 xl:inline">
-              scanned {scanned} · {data.stats.routes} routes · {data.stats.nodes} nodes
+            <span aria-hidden className="h-5 w-px bg-line-strong" />
+            <span className="text-body-s font-medium text-snow">{data.scan.input}</span>
+            <span className="hidden truncate text-body-s text-ink-3 xl:inline">
+              Scanned {scanned}, {data.stats.routes} routes, {data.stats.nodes} nodes
             </span>
             <div className="absolute left-1/2 -translate-x-1/2">
               <ViewToggle view={shown} can3d={can3d} />
@@ -314,11 +315,11 @@ export default function Page() {
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-keyshortcuts="Meta+K Control+K"
-                className="hidden h-8 w-72 items-center gap-2 rounded-md border border-line-strong bg-raised/60 px-2.5 text-body-s text-ink-3 transition-colors hover:text-snow xl:flex"
+                className="hidden h-8 w-72 items-center gap-2 rounded-md border border-line bg-canvas/60 px-2.5 text-body-s text-ink-3 transition-[border-color,color] duration-150 hover:border-line-strong hover:text-ink-2 xl:flex"
               >
                 <SearchIcon className="size-3.5" />
                 Search holds, routes, techniques
-                <kbd className="ml-auto font-mono text-code text-ink-4">⌘K</kbd>
+                <kbd className="ml-auto rounded-xs border border-line-strong bg-raised px-1 font-mono text-[11px] leading-4 text-ink-3">⌘K</kbd>
               </button>
               <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "xl:hidden")}>
                 <SearchIcon />
@@ -329,13 +330,13 @@ export default function Page() {
           </>
         ) : (
           <>
-            <span className="label ml-auto text-ink-3">{data.stats.routes} routes</span>
+            <span className="ml-auto text-body-s text-ink-3">{data.stats.routes} routes</span>
             <button
               type="button"
               onClick={() => setList((o) => !o)}
               aria-label="Routes"
               aria-expanded={list}
-              className={buttonVariants({ variant: "ghost", size: "icon" })}
+              className={buttonVariants({ variant: "ghost", size: "icon-lg" })}
             >
               <MenuIcon />
             </button>

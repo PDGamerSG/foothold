@@ -77,9 +77,9 @@ export function CutMarker({ layout, cut, progress, hidden = false }: {
     <Html position={position} center zIndexRange={[25, 0]} style={{ pointerEvents: "none" }}>
       {cut && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: shown ? 1 : 0 }} transition={{ duration: 0.25, ease: EASE_OUT }} className="relative">
-          <span aria-hidden className="grid size-[22px] place-items-center rounded-full border border-rope bg-canvas/85 text-[15px] leading-none text-rope">×</span>
-          <div className="absolute bottom-[18px] left-[22px] w-max max-w-60 rounded-md border border-line-strong bg-panel/90 px-3 py-2 backdrop-blur-md">
-            <p className="label text-lichen">Pitch {cut.pitch} cut · {cut.technique}</p>
+          <span aria-hidden className="grid size-[22px] place-items-center rounded-full border border-rope bg-canvas text-[15px] leading-none text-rope">×</span>
+          <div className="surface-float absolute bottom-[18px] left-[22px] w-max max-w-60 rounded-md px-3 py-2">
+            <p className="label flex gap-2 text-lichen">Pitch {cut.pitch} cut <span className="font-mono text-ink-3">{cut.technique}</span></p>
             <p className="mt-0.5 text-body-s wrap-anywhere text-snow">{cut.title}</p>
           </div>
         </motion.div>

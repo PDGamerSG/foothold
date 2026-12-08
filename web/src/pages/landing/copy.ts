@@ -1,13 +1,11 @@
 // Landing copy derived from the scan data, so no number or name on the page is typed by hand.
 import { routeKeys } from "@/lib/data";
 import type { Finding, Fix, Layer, SiteData } from "@/lib/types";
-import { capitalize, plural } from "@/lib/words";
+import { layerName, plural } from "@/lib/words";
 import { rowOf } from "@/scene/layout";
 
 /** The route the landing climbs: a pull request from any GitHub user to the customer-data bucket. */
 export const HERO_ROUTE = "F-5b7793";
-
-const LEDGE_NAMES: Record<Layer, string> = { identity: "Identity", agent: "Agents", ci: "CI", cloud: "Cloud", data: "Data" };
 
 export interface LedgeRow { level: string; name: string; count: number; detail: string }
 
@@ -47,7 +45,7 @@ export function ledgeLegend(data: SiteData): LedgeRow[] {
   };
   return data.graph.layers
     .map((layer, k) => ({
-      level: `L${k}`, name: LEDGE_NAMES[layer] ?? capitalize(layer),
+      level: `L${k}`, name: layerName(layer),
       count: nodes.filter((x) => x.layer === layer).length, detail: detail(layer),
     }))
     .reverse();

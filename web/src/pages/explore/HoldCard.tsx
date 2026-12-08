@@ -4,6 +4,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import type { GraphNode } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { layerName } from "@/lib/words";
 import type { Layout } from "@/scene/layout";
 
 /** What a hold is, in a few words, from its label and key. */
@@ -47,19 +48,19 @@ export function HoldCard({ layout, info, chalk = false, inset = [0, 0] }: {
         <div
           aria-hidden={!info}
           className={cn(
-            "w-max max-w-80 rounded-md border bg-panel/90 px-3 py-2.5 shadow-lg backdrop-blur-md transition-opacity duration-150",
+            "surface-float w-max max-w-80 rounded-md px-3 py-2.5 transition-opacity duration-150",
             side === "right" && "translate-x-4 -translate-y-1/2",
             side === "left" && "-translate-x-[calc(100%+1rem)] -translate-y-1/2",
             side === "above" && "-translate-x-1/2 -translate-y-[calc(100%+1rem)]",
-            !shown.onRoute ? "border-line-strong" : chalk ? "border-chalk" : "border-rope",
+            !shown.onRoute ? "" : chalk ? "border-chalk!" : "border-rope!",
             info ? "opacity-100" : "opacity-0",
           )}
         >
-          <p className="label text-ink-3">{kindOf(shown.node)} · L{shown.ledge} {shown.node.layer}</p>
+          <p className="label flex gap-2 text-ink-3"><span className="text-ink-2">{kindOf(shown.node)}</span>L{shown.ledge} {layerName(shown.node.layer)}</p>
           <p className="mt-0.5 text-heading-s wrap-anywhere text-snow">{shown.node.name}</p>
           <p className="mt-1 text-body-s text-ink-2">
             {shown.count} of {shown.total} {shown.total === 1 ? "route passes" : "routes pass"} here
-            {shown.count > 0 && shown.choke ? ` · choke point #${shown.choke}` : ""}
+            {shown.count > 0 && shown.choke ? `, choke point #${shown.choke}` : ""}
           </p>
         </div>
       )}

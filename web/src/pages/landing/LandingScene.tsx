@@ -7,6 +7,7 @@ import { LayerTag } from "@/components/LayerTag";
 import { useSite } from "@/lib/DataProvider";
 import { cutOf, findingById, orgName, routeKeys } from "@/lib/data";
 import { useMediaQuery } from "@/lib/useMediaQuery";
+import { capitalize, layerName } from "@/lib/words";
 import { computeLayout, MAX_SPAN, type Layout, type Vec3 } from "@/scene/layout";
 import type { Massif } from "@/scene/massif";
 import { SceneCanvas } from "@/scene/SceneCanvas";
@@ -112,8 +113,11 @@ function HoldCallouts({ layout, keys, beat }: { layout: Layout; keys: HoldCallou
     return (
       <BeatHtml key={h.key} position={p.position} beat={beat} show={(b) => b < TAGS_FROM}>
         <div className={`hidden -translate-y-1/2 md:block ${sides[i] === "left" ? "-translate-x-[calc(100%+1rem)]" : "translate-x-4"}`}>
-          <div className="w-max max-w-60 rounded-md border border-line-strong bg-canvas/80 px-2.5 py-1.5 backdrop-blur-md">
-            <p className="label text-ink-3">L{p.ledge} {h.layer} · {h.role}</p>
+          <div className="surface-float w-max max-w-60 rounded-md px-2.5 py-1.5">
+            <p className="label flex gap-2 text-ink-3">
+              <span className={h.role.includes(".") ? "font-mono text-ink-2" : "text-ink-2"}>{h.role.includes(".") ? h.role : capitalize(h.role)}</span>
+              <span>L{p.ledge} {layerName(h.layer)}</span>
+            </p>
             <p className="text-heading-s wrap-anywhere text-snow">{h.name}</p>
           </div>
         </div>

@@ -5,7 +5,7 @@ import { useExplore } from "@/lib/explore-store";
 import type { View } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
-const TH = "label px-3 py-2.5 text-left font-medium text-ink-3";
+const TH = "label px-3 py-2.5 text-left text-ink-3";
 const TD = "px-3 py-3 align-top";
 
 /** Every route as a plain table. Picking one opens it in the 3D view (or flat when 3D is unavailable). */
@@ -18,8 +18,8 @@ export function TableView({ openIn }: { openIn: View }) {
     <div className="size-full overflow-auto">
       <table className="w-full min-w-[880px] border-collapse text-body-s">
         <caption className="sr-only">All {data.stats.routes} routes from a foothold to a crown jewel</caption>
-        <thead className="sticky top-0 bg-panel">
-          <tr className="border-b border-line-strong">
+        <thead className="sticky top-0 bg-panel shadow-[0_1px_0_var(--color-line-strong)]">
+          <tr>
             <th scope="col" className={TH}>ID</th>
             <th scope="col" className={TH}>Foothold</th>
             <th scope="col" className={TH}>Crown jewel</th>
@@ -36,10 +36,10 @@ export function TableView({ openIn }: { openIn: View }) {
               <tr
                 key={f.id}
                 onClick={() => open(f.id)}
-                className={cn("cursor-pointer border-b border-line transition-colors hover:bg-raised", f.id === route && "bg-raised")}
+                className={cn("cursor-pointer border-b border-line transition-colors duration-150 hover:bg-snow/[0.04]", f.id === route && "bg-lift")}
               >
                 <td className={TD}>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); open(f.id); }} className="rounded-sm font-mono text-code whitespace-nowrap text-snow underline-offset-4 hover:underline">
+                  <button type="button" onClick={(e) => { e.stopPropagation(); open(f.id); }} className="rounded-xs font-mono text-code whitespace-nowrap text-snow underline decoration-line-hover underline-offset-4 transition-colors hover:decoration-snow">
                     {f.id}
                   </button>
                 </td>
@@ -48,11 +48,11 @@ export function TableView({ openIn }: { openIn: View }) {
                 <td className={TD}>
                   <VerdictChip verdict={f.verdict === "unknown" ? "unknown" : "reachable"}>{f.verdict}</VerdictChip>
                 </td>
-                <td className={cn(TD, "text-right font-mono text-code text-ink-2")}>{f.hops.length}</td>
+                <td className={cn(TD, "text-right text-ink-2 tabular-nums")}>{f.hops.length}</td>
                 <td className={cn(TD, "text-ink-2")}>
-                  {fix ? fix.title : f.exception ? <span className="text-chalk">Accepted risk until {f.exception.expires}</span> : <span className="text-ink-4">None tested</span>}
+                  {fix ? fix.title : f.exception ? <span className="text-chalk">Accepted risk until {f.exception.expires}</span> : <span className="text-ink-3">None tested</span>}
                 </td>
-                <td className={cn(TD, "text-right whitespace-nowrap text-ink-2")}>{fix ? `closes ${closesCount(fix)}` : "–"}</td>
+                <td className={cn(TD, "text-right whitespace-nowrap text-ink-2 tabular-nums")}>{fix ? `Closes ${closesCount(fix)}` : "–"}</td>
               </tr>
             );
           })}

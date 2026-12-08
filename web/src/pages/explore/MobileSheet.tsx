@@ -37,7 +37,7 @@ function RouteSheet({ finding: f, peek }: { finding: Finding; peek: boolean }) {
             onClick={() => set({ pitch: i })}
             aria-label={`Pitch ${i + 1}: ${h.src.name} → ${h.dst.name}`}
             aria-current={i === pitch ? "step" : undefined}
-            className="group flex h-4 flex-1 items-center"
+            className="group flex h-6 flex-1 items-center"
           >
             <span className={cn("h-1 w-full rounded-full", i > pitch ? "bg-line-strong group-hover:bg-ink-4" : isChalk(f) ? "bg-chalk" : "bg-rope")} />
           </button>
@@ -49,12 +49,12 @@ function RouteSheet({ finding: f, peek }: { finding: Finding; peek: boolean }) {
       {f.exception && <p className="label shrink-0 text-chalk">Accepted risk until {f.exception.expires}</p>}
       <div className="flex shrink-0 gap-2">
         {c && (
-          <Button className="flex-1" aria-pressed={cut} onClick={() => toggleCut(c.index)}>
+          <Button size="lg" className="flex-1" aria-pressed={cut} onClick={() => toggleCut(c.index)}>
             {cut ? "Hide the cut" : "Show the cut"}
           </Button>
         )}
         {/* Focusable when disabled, so reaching the last pitch with it does not drop the keyboard focus. */}
-        <Button variant="outline" className="flex-1 aria-disabled:opacity-50" focusableWhenDisabled disabled={pitch >= total - 1} onClick={() => step(1, total)}>
+        <Button variant="outline" size="lg" className="flex-1 aria-disabled:opacity-45" focusableWhenDisabled disabled={pitch >= total - 1} onClick={() => step(1, total)}>
           Next pitch <ArrowRightIcon data-icon="inline-end" />
         </Button>
       </div>
@@ -89,7 +89,7 @@ export function MobileSheet({ finding, list, onList, viewToggle }: {
           <Drawer.Popup
             data-explore-sheet
             initialFocus={false}
-            className="pointer-events-auto relative flex h-[calc(100dvh-64px)] w-full flex-col rounded-t-2xl border-t border-line-strong bg-panel/95 px-4 pt-2.5 backdrop-blur-xl [transform:translateY(calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))] transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] outline-none data-swiping:duration-0 motion-reduce:duration-0"
+            className="pointer-events-auto relative flex h-[calc(100dvh-64px)] w-full flex-col rounded-t-[16px] border-t border-line-strong bg-panel px-4 pt-2.5 shadow-[inset_0_1px_0_rgb(255_245_230/0.05),0_-16px_40px_-20px_rgb(0_0_0/0.8)] [transform:translateY(calc(var(--drawer-snap-point-offset)+var(--drawer-swipe-movement-y)))] transition-transform duration-[450ms] ease-[cubic-bezier(0.32,0.72,0,1)] outline-none data-swiping:duration-0 motion-reduce:duration-0"
           >
             <div aria-hidden className="mx-auto mb-3 h-1 w-9 shrink-0 rounded-full bg-line-strong" />
             <Drawer.Title className="sr-only">{showList ? "Routes" : `Route ${finding!.id}`}</Drawer.Title>
@@ -97,8 +97,8 @@ export function MobileSheet({ finding, list, onList, viewToggle }: {
               {showList ? (
                 <>
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <h2 className="flex items-baseline gap-2 text-heading-s text-snow">
-                      Routes <span className="font-mono text-code text-ink-3">{data.stats.routes}</span>
+                    <h2 className="flex items-baseline gap-2 text-heading-m text-snow">
+                      Routes <span className="text-body-s font-normal text-ink-3 tabular-nums">{data.stats.routes}</span>
                     </h2>
                     {viewToggle}
                   </div>

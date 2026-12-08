@@ -79,7 +79,7 @@ uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html 
 
 **Web demo:** [foothold-demo.onrender.com](https://foothold-demo.onrender.com/) is a web app built from the same scan: a landing page that climbs one route pitch by pitch and shows the tested fix cutting it, and a 3D explorer where every node is a hold on its layer's ledge and every relationship a rope. It reads `web/public/data/acme.json`, which `scripts/export_site_data.py` writes from `stores/acme.rl` (rebuilt by `scripts/refresh_store.sh`, checked by `tests/test_export_site_data.py`). The terrain comes from `web/blender/massif.py`. Run it locally with `cd web && npm ci && npm run dev`.
 
-![Foothold web explorer: the massif with five ledges, the route from any GitHub user to customer data in orange, the route list and the pitches with file and line evidence](docs/img/web-explorer.png)
+![Foothold web explorer: the massif with five ledges, the route from any GitHub user to customer data as a red rope, the route list and the pitches with file and line evidence](docs/img/web-explorer.png)
 
 `foothold view` writes a scan as one HTML file that needs no server: every path with the evidence for each hop, the best tested fix as a patch, every candidate that was tried, the intended flows a fix must keep, a drawing of the attack graph and the named Cypher queries with their results.
 
