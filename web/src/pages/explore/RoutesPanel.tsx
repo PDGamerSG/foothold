@@ -81,10 +81,11 @@ export function RouteList({ onPicked, className }: { onPicked?: () => void; clas
                     key={f.id}
                     finding={f}
                     selected={f.id === route}
-                    onSelect={() => {
-                      // On desktop a second press clears the route; in the mobile sheet it just goes back to it.
+                    onSelect={(keyboard) => {
+                      // On desktop a second click clears the route (a second Enter keeps it: Escape clears);
+                      // in the mobile sheet a press just goes back to the route.
                       if (f.id !== route) select(f.id);
-                      else if (!onPicked) select(null);
+                      else if (!onPicked && !keyboard) select(null);
                       onPicked?.();
                     }}
                   />

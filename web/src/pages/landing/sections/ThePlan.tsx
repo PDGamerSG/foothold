@@ -3,17 +3,13 @@ import { Link } from "wouter";
 import { Kicker } from "@/components/Kicker";
 import { Stat } from "@/components/Stat";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { saveText } from "@/lib/download";
 import type { Plan, SiteData } from "@/lib/types";
 import { capitalize, numberWord, plural } from "@/lib/words";
 import { Heading, Section } from "./Section";
 
 function downloadPlan(plan: Plan) {
-  const url = URL.createObjectURL(new Blob([plan.patch], { type: "text/x-diff" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "plan.patch";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveText(plan.patch, "plan.patch", "text/x-diff");
   toast("plan.patch saved");
 }
 
@@ -27,6 +23,7 @@ export function ThePlan({ data }: { data: SiteData }) {
   const accepted = risks.filter((f) => !plan.closed.includes(f.id)).length;
   const rest = left === 0 ? ""
     : accepted === left ? `The ${left === 1 ? "route left is an accepted risk" : `${left} routes left are accepted risks`}, with an owner and an expiry date.`
+    : accepted === 0 ? `${capitalize(numberWord(left))} ${plural(left, "route stays", "routes stay")} open.`
     : `${capitalize(numberWord(left))} ${plural(left, "route stays", "routes stay")} open, ${accepted} of them accepted ${plural(accepted, "risk")}.`;
   return (
     <Section beat="plan" labelledBy="plan-title">
@@ -71,10 +68,10 @@ export function ThePlan({ data }: { data: SiteData }) {
       {risks.map((f) => (
         <article key={f.id} className="mt-4 rounded-lg border border-chalk/60 bg-raised/90 p-5 backdrop-blur-md md:w-[660px]">
           <p className="label text-chalk">Accepted risk · until {f.exception!.expires}</p>
-          <h3 className="mt-2 text-heading-s text-snow">
+          <h3 className="mt-2 text-heading-s wrap-anywhere text-snow">
             {f.foothold.name} → {f.jewel.name} <span className="font-mono text-code text-ink-3">{f.id}</span>
           </h3>
-          <p className="mt-2 text-body-s text-ink-2">{f.exception!.reason}</p>
+          <p className="mt-2 text-body-s wrap-anywhere text-ink-2">{f.exception!.reason}</p>
           <p className="label mt-3 text-ink-3">Approved by {f.exception!.approved_by}</p>
         </article>
       ))}

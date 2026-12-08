@@ -17,7 +17,9 @@ export default function QueriesPage() {
   const q = queries.find((x) => x.name === name) ?? queries[0];
   const params = q ? Object.entries(q.params) : [];
   const cmd = q ? ["uv run foothold query stores/acme.rl --name", q.name, ...params.map(([k, v]) => `--param ${k}=${v}`)].join(" ") : "";
-  const copy = () => navigator.clipboard.writeText(cmd).then(() => toast.success("Command copied"), () => toast.error("Copy failed"));
+  // navigator.clipboard is missing outside secure contexts: fail with the same toast as a refused write.
+  const copy = () => (navigator.clipboard?.writeText(cmd) ?? Promise.reject(new Error("No clipboard")))
+    .then(() => toast.success("Command copied"), () => toast.error("Copy failed: select the command and copy it"));
   return (
     <main className="min-h-full bg-canvas">
       <NavBar />
@@ -36,7 +38,7 @@ export default function QueriesPage() {
                     <button
                       type="button"
                       aria-current={x.name === q.name}
-                      onClick={() => navigate(`/queries?q=${x.name}`)}
+                      onClick={() => navigate(`/queries?q=${encodeURIComponent(x.name)}`, { replace: true })}
                       className={cn("block w-full border-l-2 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-rope", x.name === q.name ? "border-rope bg-raised" : "border-line hover:bg-raised")}
                     >
                       <span className="block font-mono text-code text-snow">{x.name}</span>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { PlanSteps } from "@/pages/plan/PlanSteps";
 import { useSite } from "@/lib/DataProvider";
+import { saveText } from "@/lib/download";
 
 const CMD = "uv run foothold fix fixtures/acme --plan --patch-dir scans/plan";
 
@@ -19,10 +20,7 @@ export default function PlanPage() {
     return <main className="min-h-full bg-canvas"><NavBar /><p className="p-20 text-ink-3">This scan has no remediation plan.</p></main>;
   }
   const download = () => {
-    const url = URL.createObjectURL(new Blob([plan.patch], { type: "text/x-diff" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: "plan.patch" });
-    a.click();
-    URL.revokeObjectURL(url);
+    saveText(plan.patch, "plan.patch", "text/x-diff");
     toast.success("plan.patch downloaded");
   };
   const accepted = data.findings.filter((f) => f.exception);

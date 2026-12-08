@@ -30,6 +30,10 @@
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
 
+  /* Every UI transition eases out on the same curve as motion's EASE_OUT (src/lib/motion.ts), 150 ms unless set. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+
   --radius-sm: 2px;
   --radius-md: 6px;
   --radius-lg: 10px;
