@@ -833,6 +833,9 @@ def cmd_api(args: argparse.Namespace) -> int:
         if not Path(path).exists():
             err.print(f"[red]no store at {escape(path)}[/red] (run `foothold scan` first)")
             return 2
+    if args.input and not Path(args.input).is_dir():
+        err.print(f"[red]no input folder at {escape(args.input)}[/red]")
+        return 2
     try:
         from foothold.api import serve
     except ImportError:
@@ -845,6 +848,7 @@ def cmd_api(args: argparse.Namespace) -> int:
     )
     serve(
         args.store,
+        input_dir=args.input,
         history=args.history,
         host=args.host,
         port=args.port,
@@ -1343,6 +1347,10 @@ def build_parser() -> argparse.ArgumentParser:
     api = sub.add_parser("api", help="serve a scan read-only as a JSON HTTP API")
     api.add_argument("store", help="Relate store written by `foothold scan`")
     api.add_argument("--history", help="history store from `foothold history add`")
+    api.add_argument(
+        "--input",
+        help="input folder the store was scanned from; adds the edit and patch checks",
+    )
     api.add_argument("--host", default="127.0.0.1", help="address to listen on")
     api.add_argument("--port", type=int, default=8000, help="port to listen on")
     api.add_argument(

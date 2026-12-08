@@ -88,6 +88,35 @@ def test_check_edit_leaves_a_safe_edit_alone(acme, tmp_path):
     assert mcp_tools.check_edit(root, "foothold.yml", notes)["decision"] == "none"
 
 
+def test_check_patch_reports_what_a_patch_closes_and_opens(acme, tmp_path):
+    root = tmp_path / "acme"
+    shutil.copytree(acme, root)
+    authz = root / "aws" / "authz.json"
+    text = authz.read_text()
+    fixed = text.replace(PASS_ROLE, NO_PASS_ROLE)
+    removal = _diff("aws/authz.json", text, fixed)
+    out = mcp_tools.check_patch(root, removal)
+    assert out["closed"] == ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]
+    assert out["decision"] == "deny" and out["broken_flows"]  # preview deploys need PassRole
+    authz.write_text(fixed)
+    back = mcp_tools.check_patch(root, _diff("aws/authz.json", fixed, text))
+    assert back["decision"] == "deny" and back["opened"] == out["closed"]
+    assert authz.read_text() == fixed  # the real file is untouched
+    assert mcp_tools.check_patch(root, "not a patch")["decision"] == "error"
+
+
+def _diff(rel, before, after):
+    import difflib
+
+    lines = difflib.unified_diff(
+        before.splitlines(keepends=True),
+        after.splitlines(keepends=True),
+        f"a/{rel}",
+        f"b/{rel}",
+    )
+    return "".join(lines)
+
+
 def test_print_config_starts_this_python_with_the_store(capsys):
     assert main(["mcp", str(STORE), "--input", "fixtures/acme", "--print-config"]) == 0
     server = json.loads(capsys.readouterr().out)["mcpServers"]["foothold"]
@@ -121,6 +150,7 @@ def test_server_lists_its_tools_over_stdio():
         "tested_fixes",
         "run_cypher",
         "check_edit",
+        "check_patch",
     }
     assert all(t.annotations and t.annotations.read_only_hint for t in tools.tools)
     assert not result.is_error

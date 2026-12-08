@@ -237,7 +237,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
 | `foothold fleet page [--project ALIAS] [--from list.json] [-o fleet.html]` | Write published summaries as one static HTML page |
 | `foothold serve <store>` | Serve a scan read-only over MCP (tools `read_cypher` and `get_schema` only) |
-| `foothold api <store> [--history h.rl] [--port N] [--origin URL]` | Serve a scan read-only as a JSON HTTP API: paths, evidence, fixes, choke points, reach, plan, named queries, access review, history |
+| `foothold api <store> [--input dir] [--history h.rl] [--port N] [--origin URL]` | Serve a scan read-only as a JSON HTTP API: paths, evidence, fixes, choke points, reach, plan, named queries, access review, history; with `--input`, check an edit or patch |
 | `foothold gate <dir> [--print-config]` | Check a coding agent's edit before it is made, as a Claude Code `PreToolUse` hook |
 
 ## Pull request check (GitHub Action)
@@ -417,7 +417,7 @@ curl -s https://foothold-query.onrender.com/db/neo4j/query/v2 -H 'Content-Type: 
   -d '{"statement": "MATCH (f:Finding) RETURN f.verdict AS verdict, count(*) AS n"}'
 ```
 
-**Foothold's own tools over MCP.** `foothold mcp` serves eight read-only tools on one scan store over stdio (needs `uv sync --extra mcp`), so any MCP client can ask security questions without writing Cypher:
+**Foothold's own tools over MCP.** `foothold mcp` serves read-only tools on one scan store over stdio (needs `uv sync --extra mcp`), so any MCP client can ask security questions without writing Cypher:
 
 | Tool | Answers |
 |---|---|
@@ -429,6 +429,7 @@ curl -s https://foothold-query.onrender.com/db/neo4j/query/v2 -H 'Content-Type: 
 | `tested_fixes(finding_id)` | Fixes tested on a copy of the inputs: status, findings closed, flows broken, patch |
 | `run_cypher(cypher)` | Rows of any read-only Cypher query; the store is opened read-only, so writes fail |
 | `check_edit(file_path, new_content)` | With `--input`: would this edit open a path or break an intended flow (`deny`, `ask` or `none`, with the reason) |
+| `check_patch(patch)` | With `--input`: the paths a unified diff opens or closes and the intended flows it breaks |
 
 ```bash
 uv run foothold mcp stores/acme.rl --input fixtures/acme --print-config
@@ -518,6 +519,18 @@ curl -s localhost:8000/api/v1/openapi.json             # OpenAPI 3.1 description
 | `GET /api/v1/queries`, `GET /api/v1/queries/{name}?param=` | The named Cypher queries, each with a ready-to-run example URL, and their results |
 | `GET /api/v1/access-review?format=json\|csv\|markdown` | The access review from `foothold reach --all` |
 | `GET /api/v1/history`, `GET /api/v1/history/{id}` | Open paths per revision; when one path was first seen, closed and reopened (with `--history`) |
+| `GET /api/v1/inputs`, `GET /api/v1/inputs/{path}` | The input files the scan reads, and one file's text (with `--input`) |
+| `POST /api/v1/check-edit` | `{"file_path", "new_content"}` or `{"file_path", "old_string", "new_string"}`: would this edit open a path or break an intended flow? (with `--input`) |
+| `POST /api/v1/check-patch` | `{"patch"}`: a unified diff with `a/` and `b/` prefixes, paths relative to the input folder. Which paths it opens, strengthens and closes, and which flows it breaks (with `--input`) |
+
+**Checking a change over HTTP.** Started with `--input`, the API checks a proposed edit or patch the way `foothold gate` checks a coding agent's edit: it applies the change to a copy of the inputs, scans both and compares them. The inputs are never changed, and checks run one at a time (a busy server answers 503). The decision is `deny` (opens or strengthens a path, or breaks an intended flow), `ask` (changes accepted-risk exceptions, or leaves inputs the scan cannot read) or `none`, with every path the change opens, strengthens or closes:
+
+```bash
+uv run foothold api stores/acme.rl --input fixtures/acme --port 8000
+curl -s localhost:8000/api/v1/plan | jq -r .patch > plan.patch
+jq -Rs '{patch: .}' plan.patch | curl -s localhost:8000/api/v1/check-patch \
+  -H 'Content-Type: application/json' -d @- | jq '{decision, closed: [.closed[].id]}'
+```
 
 Errors are JSON (`{"error": {"code": "not_found", "message": "..."}}`) with a 4xx status. Browsers on other origins get CORS headers only for the origins passed with `--origin`.
 

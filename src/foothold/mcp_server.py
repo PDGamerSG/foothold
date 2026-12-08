@@ -90,6 +90,13 @@ def build(store: str | Path, input_dir: str | Path | None = None):
             an intended flow: decision deny, ask or none, with the reason."""
             return mcp_tools.check_edit(root, file_path, new_content)
 
+        @server.tool(annotations=ro)
+        def check_patch(patch: str) -> dict:  # own stores; any thread
+            """Read-only. Before applying a unified diff to the inputs (paths relative to
+            the input folder, a/ and b/ prefixes as git diff writes them), say which attack
+            paths it opens or closes and which intended flows it breaks."""
+            return mcp_tools.check_patch(root, patch)
+
     def close() -> None:
         ctx.__exit__(None, None, None)
 
