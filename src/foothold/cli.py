@@ -844,7 +844,7 @@ def cmd_api(args: argparse.Namespace) -> int:
     os.environ["DO_NOT_TRACK"] = "1"
     err.print(
         f"[dim]Serving the Foothold API for {escape(args.store)} read-only on "
-        f"http://{args.host}:{args.port}/api/v1[/dim]"
+        f"http://{args.host}:{args.port}/api/v1 (MCP: /foothold/mcp)[/dim]"
     )
     serve(
         args.store,
@@ -853,6 +853,7 @@ def cmd_api(args: argparse.Namespace) -> int:
         host=args.host,
         port=args.port,
         origins=args.origin or (),
+        allowed_hosts=args.allow_host or (),
     )
     return 0
 
@@ -1357,6 +1358,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--origin",
         action="append",
         help="browser origin allowed to call the API (repeatable; default: none)",
+    )
+    api.add_argument(
+        "--allow-host",
+        action="append",
+        help="Host header the server answers besides 127.0.0.1 and localhost (repeatable; "
+        "'*' answers any)",
     )
     api.set_defaults(func=cmd_api)
 

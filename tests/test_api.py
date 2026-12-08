@@ -356,3 +356,76 @@ def test_checks_wait_their_turn_and_say_when_busy(checker, monkeypatch):
     c.app.state.context.checks = asyncio.Semaphore(0)  # every slot is taken
     r = c.post(f"{API}/check-edit", json={"file_path": "foothold.yml", "new_content": "x"})
     assert r.status_code == 503 and r.json()["error"]["code"] == "busy"
+
+
+MCP_HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+
+
+def _rpc(c, method, params=None, id_=1):
+    body = {"jsonrpc": "2.0", "id": id_, "method": method}
+    if params is not None:
+        body["params"] = params
+    r = c.post("/foothold/mcp", headers=MCP_HEADERS, json=body)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+@pytest.mark.skipif(importlib.util.find_spec("mcp") is None, reason="mcp not installed")
+def test_foothold_mcp_answers_over_http_without_raw_cypher(acme):
+    import json
+
+    from starlette.testclient import TestClient
+
+    from foothold.api import create_app
+
+    with TestClient(create_app(STORE, input_dir=acme)) as c:
+        assert c.get(API).json()["mcp"] == "/foothold/mcp"
+        tools = {t["name"]: t for t in _rpc(c, "tools/list")["result"]["tools"]}
+        assert set(tools) == {
+            "list_paths",
+            "explain_path",
+            "choke_points",
+            "blast_radius",
+            "who_can_reach",
+            "tested_fixes",
+            "check_edit",
+            "check_patch",
+        }
+        assert all(t["annotations"]["readOnlyHint"] for t in tools.values())
+
+        out = _rpc(
+            c, "tools/call", {"name": "explain_path", "arguments": {"finding_id": "F-5b7793"}}
+        )
+        body = json.loads(out["result"]["content"][0]["text"])
+        assert body["id"] == "F-5b7793" and len(body["hops"]) == 4
+
+        bad = _rpc(c, "tools/call", {"name": "explain_path", "arguments": {"finding_id": "F-0"}})
+        assert bad["result"]["isError"] and "no finding F-0" in bad["result"]["content"][0]["text"]
+
+        outside = _rpc(
+            c,
+            "tools/call",
+            {"name": "check_edit", "arguments": {"file_path": "/etc/hosts", "new_content": "x"}},
+        )
+        assert outside["result"]["isError"]
+        assert "relative to the input folder" in outside["result"]["content"][0]["text"]
+
+
+def test_without_mcp_nothing_answers_at_the_mcp_path():
+    from starlette.testclient import TestClient
+
+    from foothold.api import create_app
+
+    with TestClient(create_app(STORE, mcp=False)) as c:
+        assert c.get(API).json()["mcp"] is None
+        assert c.post("/foothold/mcp", headers=MCP_HEADERS, json={}).status_code == 404
+
+
+def test_a_host_allowlist_refuses_other_host_headers():
+    from starlette.testclient import TestClient
+
+    from foothold.api import create_app
+
+    with TestClient(create_app(STORE, allowed_hosts=["testserver"], mcp=False)) as c:
+        assert c.get(f"{API}/scan").status_code == 200
+        assert c.get(f"{API}/scan", headers={"Host": "rebound.example"}).status_code == 400

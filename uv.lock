@@ -279,6 +279,7 @@ agent = [
     { name = "anthropic", extra = ["mcp"] },
 ]
 api = [
+    { name = "mcp" },
     { name = "starlette" },
     { name = "uvicorn" },
 ]
@@ -299,6 +300,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", extras = ["mcp"], marker = "extra == 'agent'", specifier = ">=2.15" },
+    { name = "mcp", marker = "extra == 'api'", specifier = ">=2.3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3" },
     { name = "neo4j", marker = "extra == 'fleet'", specifier = ">=5.28" },
     { name = "pyyaml", specifier = ">=6.0" },
