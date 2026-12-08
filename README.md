@@ -371,6 +371,21 @@ prints a client configuration such as:
 uv run foothold gate infra/foothold --print-config   # hook settings for .claude/settings.json
 ```
 
+The same check works for other coding agents whose hook contract and edit-tool arguments are documented:
+
+| Agent | Hook | Edits checked | Answer |
+|---|---|---|---|
+| Claude Code (`--agent claude`, default) | `PreToolUse` | `Edit`, `MultiEdit`, `Write` | `permissionDecision` `deny` or `ask` |
+| OpenAI Codex (`--agent codex`) | `PreToolUse` in `.codex/hooks.json` | `apply_patch` (every file in the patch) | `permissionDecision` `deny`; Codex has no "ask", so an edit that needs a person is denied with that reason |
+| Gemini CLI (`--agent gemini`) | `BeforeTool` in `.gemini/settings.json` | `write_file`, `replace` | `{"decision": "deny", "reason": ...}` |
+
+```bash
+uv run foothold gate infra/foothold --agent codex --print-config    # hook settings for Codex
+uv run foothold gate infra/foothold --agent gemini --print-config   # hook settings for Gemini CLI
+```
+
+Cursor and GitHub Copilot have pre-tool hooks too, but their documentation does not give the arguments of their file-edit tools, so `--agent cursor` and `--agent copilot` refuse to run rather than guess. An event the gate does not understand gets no decision and a message on stderr. Codex and Cursor run hooks fail-open by default: a crashed hook lets the edit through.
+
 ```
 Foothold: this edit to aws/authz.json opens or strengthens 4 attack paths.
 - opened F-04cdb9 reachable: Sam (frontend contractor laptop) → sam-github → build → gha-preview → prod-api-exec → db-password

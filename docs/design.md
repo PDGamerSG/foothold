@@ -261,7 +261,7 @@ foothold blast  <scan.rl> <node>                     what one identity, credenti
 foothold reach  <scan.rl> <crown-jewel>              who and what can reach one crown jewel
 foothold serve  <scan.rl> [--print-config]           read-only MCP for agents
 foothold mcp    <scan.rl> [--input dir]              Foothold's own read-only MCP tools
-foothold gate   <input-dir> [--print-config]         PreToolUse hook: deny agent edits that open a path
+foothold gate   <input-dir> [--agent A] [--print-config]   pre-tool hook (claude, codex, gemini): deny agent edits that open a path
 foothold view   <scan.rl> [-o page.html]             one self-contained HTML page
 foothold history add <scan.rl> --into h.rl --revision REV   record a revision
 foothold history show <h.rl> [--finding ID]          paths across revisions
@@ -271,6 +271,8 @@ foothold fleet  init | publish <scan.rl> | list | page   aggregate counts to Neo
 ```
 
 **Edit gate.** `gate` puts the diff in a coding agent's loop. A Claude Code `PreToolUse` hook passes each proposed `Edit`, `MultiEdit` or `Write`; when it touches an input, the gate copies only the files a scan reads (keeping their layout, so repo paths outside the input folder still resolve), applies the edit to the copy, and diffs the two scans. Regressions and broken intended flows deny the edit with the routes as the reason; inputs the edited copy cannot scan make it ask the user. Anything else gets no decision, so the agent's own permission rules stay in charge.
+
+**Other coding agents.** `gate --agent codex|gemini` turns each product's pre-tool event into the file changes it is about to make and runs the same check: Codex `PreToolUse` for `apply_patch` (the patch in `tool_input.command`, parsed by the grammar in the Codex repository, `codex-rs/core/assets/tools/apply_patch.lark`; every file in the patch is applied to the copy), and Gemini CLI `BeforeTool` for `write_file` and `replace`. Codex has no "ask", so an edit that needs a person is denied with that reason. Cursor and Copilot are refused until their edit-tool arguments are documented.
 
 **Scan scope.** Each scan records what it loaded: the identity file, the IAM export, each inventory kind, the repos with workflows, and every declared crown-jewel action. A finding that disappears because its input disappeared is not a fix, so `diff` lists lost scope, and `--fail-on-scope-loss` makes lost or uncomparable scope fail the check.
 
