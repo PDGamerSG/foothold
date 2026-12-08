@@ -81,7 +81,13 @@ def write_graph(graph: Graph, path: str | Path, scan_props: dict[str, Any]) -> d
         by_type: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
         for edge in graph.edges.values():
             props = dict(edge.props)
-            props.update({"verdict": edge.verdict, "evidence": list(edge.evidence)})
+            props.update(
+                {
+                    "verdict": edge.verdict,
+                    "evidence": list(edge.evidence),
+                    "discriminator": edge.discriminator,
+                }
+            )
             by_type[(edge.type, edge.src[0], edge.dst[0])].append(
                 {"id": edge.key, "src": edge.src[1], "dst": edge.dst[1], "props": props}
             )

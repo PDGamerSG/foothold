@@ -148,6 +148,19 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
   "MATCH (f:Finding {key: 'F-5b7793'})-[s:STEP]->(n) RETURN s.order, labels(n)[0], coalesce(n.name, n.key) ORDER BY s.order"
 ```
 
+## Access review
+
+`foothold reach <store> --all` lists, for every crown jewel, each identity, credential, agent, job and principal with a route to it: its shortest route (reachable before unknown), hop count, verdict, and the file and line behind the first hop. The header names the store by SHA-256, its scan time and the scan scope, so a saved review traces back to one scan.
+
+```bash
+uv run foothold reach stores/acme.rl --all --format markdown -o scans/access-review.md
+uv run foothold reach stores/acme.rl --all --format csv -o scans/access-review.csv
+```
+
+Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1 asks for in requirements 7.2.4 and 7.2.5 (check the requirement text in the standard). Unlike a list of IAM grants, it includes access through laptops, CI jobs, agents and escalation, each with its route.
+
+**ATT&CK tags.** Each hop carries the [MITRE ATT&CK](https://attack.mitre.org/) technique it corresponds to, shown by `why`, in the viewer and as `mitre-attack/T…` tags on SARIF results: T1677 Poisoned Pipeline Execution (running code in a job through a trigger or a push), T1195.001 Compromise Software Dependencies and Development Tools (an unpinned action or MCP package), T1552.001 Credentials In Files, T1078.004 Cloud Accounts, T1548.005 Temporary Elevated Cloud Access (role assumption and escalation into another role), T1098.003 Additional Cloud Roles (escalation by changing one's own permissions), T1530 Data from Cloud Storage and T1555.006 Cloud Secrets Management Stores. Hops that depend on a model following injected text get no tag.
+
 ## Commands
 
 | Command | What it does |
@@ -160,6 +173,7 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
 | `foothold choke <store> [--edges]` | Nodes (or single facts) that the most routes pass through |
 | `foothold blast <store> <name-or-key>` | Everything one identity, credential, job or role reaches, with tested fixes per crown jewel |
 | `foothold reach <store> <jewel> [--format table\|markdown\|csv]` | Who and what can reach one crown jewel |
+| `foothold reach <store> --all [--format markdown\|csv] [-o file]` | Access review: every crown jewel, everyone with a route, with route and first-hop evidence |
 | `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |

@@ -132,6 +132,10 @@ Credentials: an MCP server's `env` entry `AWS_PROFILE` matches the declared cred
 
 A scan store is rebuilt on every scan, so history goes in a second store with its own closed vocabulary (`src/foothold/history.py`): `(:Scan {key: REV, at, input_sha256, open})`, `(:Finding {key, foothold, jewel})`, `(:Scan)-[:OBSERVED {verdict, signature, hop_count}]->(:Finding)`, and, rebuilt after every `history add`, `(:Scan)-[:NEXT]->(:Scan)` in `at` order, `(:Finding)-[:FIRST_SEEN_IN]->(:Scan)`, `(:Finding)-[:CLOSED_IN]->(:Scan)` for each first later scan that no longer observes it, and `(:Finding)-[:REOPENED_IN]->(:Scan)`. Adding a revision again replaces its observations, so the store is the same however often a revision is added.
 
+### ATT&CK tags
+
+`vocab.attack_ids` maps a hop to MITRE ATT&CK Enterprise techniques (IDs and names checked on attack.mitre.org): `CAN_RUN_CODE_IN` through an untrusted trigger, an artifact, a push or a fork pull request on a self-hosted runner is T1677; through an unpinned action or MCP package, T1195.001; `HOLDS`, T1552.001; `AUTHENTICATES_AS`, T1078.004; `ASSUMES_VIA_OIDC`, `CAN_ASSUME` and escalations into another principal, T1548.005; escalations by changing one's own permissions (self-escalation and policy-version techniques), T1098.003; `ALLOWED` on S3, T1530, and on Secrets Manager, T1555.006. Each relationship stores the `discriminator` of the rule that wrote it, so the tag follows the rule, not the wording.
+
 ## 5. IAM evaluation (the hard part)
 
 Supported, following the AWS evaluation order:

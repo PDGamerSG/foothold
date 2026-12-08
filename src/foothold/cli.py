@@ -729,6 +729,11 @@ def cmd_reach(args: argparse.Namespace) -> int:
 
     from foothold import queries
 
+    if args.all:
+        return _access_review(args)
+    if not args.jewel:
+        console.print("[red]give a crown jewel, or --all for every one[/red]")
+        return 2
     ctx = _open_existing(args.store)
     if ctx is None:
         return 2
@@ -762,6 +767,33 @@ def cmd_reach(args: argparse.Namespace) -> int:
     )
     for kind in sorted({r["kind"] for r in rows}):
         _print_rows([{c: r[c] for c in cols[1:]} for r in rows if r["kind"] == kind], False, kind)
+    return 0
+
+
+def _access_review(args: argparse.Namespace) -> int:
+    from foothold import review
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        data = review.access_review(db, args.store)
+    if args.format == "csv":
+        text = review.to_csv(data)
+    elif args.format == "markdown":
+        text = review.to_markdown(data)
+    else:
+        for j in data["jewels"]:
+            rows = [
+                {k: r[k] for k in ("kind", "node", "hops", "verdict", "route")} for r in j["rows"]
+            ]
+            _print_rows(rows, False, j["name"])
+        return 0
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        console.print(f"Wrote {escape(args.out)}")
+    else:
+        print(text, end="")
     return 0
 
 
@@ -1079,10 +1111,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     reach = sub.add_parser("reach", help="who and what can reach one crown jewel")
     reach.add_argument("store", help="Relate store written by `foothold scan`")
-    reach.add_argument("jewel", help="crown jewel name or ARN")
+    reach.add_argument("jewel", nargs="?", help="crown jewel name or ARN")
+    reach.add_argument(
+        "--all", action="store_true", help="every crown jewel: an access review with routes"
+    )
     reach.add_argument(
         "--format", choices=["table", "markdown", "csv"], default="table", help="output format"
     )
+    reach.add_argument("-o", "--out", help="with --all: write the review to this file")
     reach.set_defaults(func=cmd_reach)
 
     diff = sub.add_parser("diff", help="paths a change opens or closes, and flows it breaks")

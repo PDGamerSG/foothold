@@ -7,7 +7,7 @@ from rich.table import Table
 from rich.text import Text
 
 from foothold.paths import Finding, Hop
-from foothold.vocab import CLI_VERB, verb
+from foothold.vocab import ATTACK_NAMES, CLI_VERB, attack_ids_for, verb
 
 VERDICT_STYLE = {"reachable": "bold red", "unknown": "yellow", "unreachable": "green"}
 LAYER_STYLE = {
@@ -95,6 +95,10 @@ def print_why(
         console.print(Text(f"\n{i}. ").append(hop_line(hop)))
         if hop.detail:
             console.print(f"   {hop.detail}", style="italic", markup=False, emoji=False)
+        tags = attack_ids_for(hop)
+        if tags:
+            names = "; ".join(f"{t} {ATTACK_NAMES[t]}" for t in tags)
+            console.print(f"   ATT&CK {names}", style="dim", markup=False, emoji=False)
         for key in hop.evidence:
             ev = evidence.get(key)
             if ev is None:
