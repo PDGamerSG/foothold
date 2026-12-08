@@ -1,20 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo } from "react";
 import { NavBar } from "@/components/NavBar";
 import { useSite } from "@/lib/DataProvider";
-import { findingById } from "@/lib/data";
 import { SilentBoundary } from "@/components/SilentBoundary";
 import { useReducedMotion } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { hasWebGL2 } from "@/scene/webgl";
-import { HERO_ROUTE } from "./copy";
 import { HERO_POSTER, posterFocus } from "./poster";
-import { Face } from "./sections/Face";
 import { Footer } from "./sections/Footer";
 import { Hero } from "./sections/Hero";
-import { OneRoute } from "./sections/OneRoute";
+import { LiveSection } from "./sections/LiveSection";
 import { PullRequest } from "./sections/PullRequest";
-import { TheCut } from "./sections/TheCut";
-import { ThePlan } from "./sections/ThePlan";
 import { useBeatSnap, useScrollBeat } from "./useScrollBeat";
 
 // three.js and the scene load as their own chunk, after the poster (the first paint) is on screen.
@@ -22,7 +17,6 @@ const LandingScene = lazy(() => import("./LandingScene"));
 
 export default function Page() {
   const { data } = useSite();
-  const finding = findingById(data, HERO_ROUTE);
   const beat = useScrollBeat();
   const snap = useBeatSnap(beat);
   const reduced = useReducedMotion();
@@ -55,11 +49,9 @@ export default function Page() {
         <NavBar />
       </div>
       <main className="relative z-10">
+        {/* Three sections: what it is, the live graph, how to run it. The longer story is on How it works. */}
         <Hero data={data} />
-        <Face data={data} />
-        {finding && <OneRoute data={data} finding={finding} beat={snap.index} />}
-        {finding && <TheCut data={data} finding={finding} cutOn={snap.cut} reduced={reduced} />}
-        <ThePlan data={data} />
+        <LiveSection data={data} />
         <PullRequest data={data} />
       </main>
       <div className="relative z-10">
