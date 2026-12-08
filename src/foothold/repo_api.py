@@ -23,6 +23,7 @@ REPO_RE = re.compile(r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
 
 # RepoScanError codes from foothold.repo_scan, and the HTTP answer for each.
 ERROR_STATUS = {
+    "bad_repo": (400, "bad_repo"),
     "not_found": (404, "not_found"),
     "private_or_missing": (404, "private_or_missing"),
     "too_large": (422, "too_large"),
@@ -47,6 +48,8 @@ def default_scanner(repo: str, token: str | None) -> dict:
     """Fetch the repository's workflows and scan them with foothold.repo_scan."""
     repo_scan = importlib.import_module("foothold.repo_scan")
     fetched = repo_scan.fetch_workflows(repo, token=token)
+    if fetched.get("private"):  # a token may see private repositories; never scan them here
+        raise repo_scan.RepoScanError("private_or_missing", "only public repositories are scanned")
     result = repo_scan.scan_workflows(repo, fetched["files"], sha=fetched.get("sha"))
     return {
         **result,

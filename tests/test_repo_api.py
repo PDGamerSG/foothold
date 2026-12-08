@@ -127,6 +127,7 @@ def test_rate_limits_per_client_and_for_the_whole_server(setup):
         ("too_large", 422, "too_large"),
         ("rate_limited", 503, "github_rate_limited"),
         ("upstream", 502, "upstream"),
+        ("bad_repo", 400, "bad_repo"),
     ],
 )
 def test_scanner_errors_become_json_errors(setup, code, status, public):
@@ -226,3 +227,33 @@ def test_cli_builds_the_service_from_the_environment(monkeypatch):
     assert cli._repo_service(argparse.Namespace(repo_scan=False, featured_repo=None)) is None
     monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None)
     assert cli._repo_service(args) is None  # without foothold.repo_scan the endpoint stays off
+
+
+def test_default_scanner_refuses_a_private_repository(monkeypatch):
+    import sys
+    import types
+
+    from foothold import repo_api
+
+    fake = types.ModuleType("foothold.repo_scan")
+    fake.RepoScanError = RepoScanError
+    fake.fetch_workflows = lambda repo, token=None: {"files": {}, "sha": "x", "private": True}
+    fake.scan_workflows = lambda *a, **k: pytest.fail("a private repository must not be scanned")
+    monkeypatch.setitem(sys.modules, "foothold.repo_scan", fake)
+    with pytest.raises(RepoScanError) as err:
+        repo_api.default_scanner("octo/secret", "tok")
+    assert err.value.code == "private_or_missing"
+
+
+def test_the_real_repo_scan_module_matches_the_interface():
+    import inspect
+
+    repo_scan = pytest.importorskip("foothold.repo_scan")
+    assert list(inspect.signature(repo_scan.fetch_workflows).parameters)[:2] == ["repo", "token"]
+    assert list(inspect.signature(repo_scan.scan_workflows).parameters)[:3] == [
+        "repo",
+        "files",
+        "sha",
+    ]
+    err = repo_scan.RepoScanError("not_found", "gone")
+    assert err.code == "not_found"
