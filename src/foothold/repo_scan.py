@@ -59,6 +59,13 @@ COMPROMISED = {
     "aquasecurity/trivy-action": "tags force-pushed on 2026-03-19 (CVE-2026-33634)",
 }
 CURL_PIPE = re.compile(r"(curl|wget)[^|\n]*\|\s*(sudo\s+)?(ba|z)?sh\b")
+# CI agent inputs that let the model act without its own guard rails (octoscan, sisakulint).
+UNSAFE_AGENT = re.compile(
+    r"--dangerously-skip-permissions|--permission-mode[ =]+bypassPermissions"
+    r"|--allowedTools[ =]+[\"']?[^\n]*\bBash(\(\*\))?(?![(\w])"
+)
+UNSAFE_CODEX = {"sandbox": "danger-full-access", "safety-strategy": "unsafe"}
+STEP_OUTPUT = re.compile(r"\$\{\{\s*steps\.([A-Za-z0-9_-]+)\.outputs\.")
 PRT_NOTE = (
     " Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an "
     "Actions policy allows it; the policy is not in the files."
@@ -315,11 +322,52 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                 )
             )
 
+        agent_ids: dict[str, str] = {}  # step id -> agent action, for outputs used later
+        instructable = bool(job.agents)
         for step_i, step in enumerate(jdata.get("steps") or []):
             step = step or {}
             uses = str(step.get("uses") or "")
             base = uses.split("@", 1)[0].lower()
             sptr = jptr + pointer("steps", step_i)
+            if base in github.AGENT_ACTIONS:
+                if step.get("id"):
+                    agent_ids[str(step["id"])] = base
+                with_ = {str(k): str(v) for k, v in (step.get("with") or {}).items()}
+                unsafe = [
+                    f"{k}: {v}"
+                    for k, v in with_.items()
+                    if (k in ("claude_args", "allowed_tools") and UNSAFE_AGENT.search(v))
+                    or (k == "allowed_tools" and re.search(r"(^|,)\s*Bash\s*(,|$)", v))
+                    or UNSAFE_CODEX.get(k) == v.strip()
+                ]
+                if unsafe:
+                    checks.append(
+                        Check(
+                            "agent-unsandboxed",
+                            "high" if instructable else "medium",
+                            "AI agent runs without its permission checks or sandbox",
+                            name,
+                            doc.path,
+                            doc.line(sptr + "/with"),
+                            f"{base}: {'; '.join(unsafe)}; any shell command the model writes "
+                            "runs with this job's token and secrets",
+                        )
+                    )
+            for m in STEP_OUTPUT.finditer(str(step.get("run") or "")):
+                if m.group(1) in agent_ids:
+                    checks.append(
+                        Check(
+                            "agent-output-to-shell",
+                            "high" if instructable else "medium",
+                            "AI agent's output is pasted into a shell script",
+                            name,
+                            doc.path,
+                            doc.line(sptr + "/run"),
+                            f"steps.{m.group(1)}.outputs comes from {agent_ids[m.group(1)]}; "
+                            "text the model was steered to write becomes shell code here; pass "
+                            "it through env instead",
+                        )
+                    )
             if base in COMPROMISED:
                 checks.append(
                     Check(

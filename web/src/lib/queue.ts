@@ -174,6 +174,8 @@ export const CHECK_LABEL: Record<string, string> = {
   "unpinned-action": "Third-party action used by tag",
   "self-hosted-runner": "Self-hosted runner in a public repository",
   "no-permissions": "No permissions block",
+  "agent-unsandboxed": "AI agent runs without its permission checks or sandbox",
+  "agent-output-to-shell": "AI agent's output pasted into a shell script",
 };
 
 /** Every warning from the saved scans: high first, then by repository, file and line. */

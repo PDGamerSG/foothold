@@ -234,6 +234,8 @@ export const WARNING_WHY: Record<string, string> = {
   "outsider-maybe-runs-code": "Someone outside may be able to run code in this job; the scan could not tell for sure.",
   "unpinned-action": "Whoever controls the tag can point it at new code, and the job runs it. A commit SHA cannot move.",
   "no-permissions": "The job's GITHUB_TOKEN gets the repository default, which may be write access to everything.",
+  "agent-unsandboxed": "The AI agent runs any command it writes, with the job's token and secrets, without asking.",
+  "agent-output-to-shell": "Text the AI agent writes becomes shell code in a later step, so steering the agent runs commands.",
 };
 
 export function warningItems(rows: WarningType[]): BriefItem[] {

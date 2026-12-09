@@ -5894,6 +5894,22 @@
     ]
    ],
    "total": 7
+  },
+  {
+   "columns": [
+    "agent",
+    "key",
+    "reads_untrusted",
+    "sends_out",
+    "holds_credential",
+    "crown_jewels"
+   ],
+   "cypher": "MATCH (a:Agent)-[:CONNECTS_TO]->(r:McpServer {reads_untrusted: true}) MATCH (a)-[:CONNECTS_TO]->(o:McpServer {sends_out: true}) MATCH (a)-[:CONNECTS_TO]->(h:McpServer)-[:HOLDS]->(c:Credential) OPTIONAL MATCH p = ACYCLIC (c)-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,12}(t:Resource {crown_jewel: true}) WHERE none(x IN relationships(p) WHERE x.verdict = 'unreachable') RETURN a.name AS agent, a.key AS key, collect(DISTINCT r.name) AS reads_untrusted, collect(DISTINCT o.name) AS sends_out, collect(DISTINCT h.name) AS holds_credential, collect(DISTINCT t.name) AS crown_jewels ORDER BY agent",
+   "name": "lethal-trifecta",
+   "params": {},
+   "question": "Which agents read text anyone can write, hold a credential and can send data out?",
+   "rows": [],
+   "total": 0
   }
  ],
  "remediations": [
