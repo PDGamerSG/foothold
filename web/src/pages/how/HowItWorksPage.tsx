@@ -153,8 +153,8 @@ function Dashboard({ data, finding }: { data: SiteData; finding: Finding }) {
 const WORDS: [string, string][] = [
   ["Foothold", "Where an attacker could start: an outside contributor, a laptop, the maintainer of a third-party action or MCP package."],
   ["Crown jewel", "The production data you protect, such as the customer-data bucket or the database password."],
-  ["Route", "A chain of edges from a foothold to a crown jewel. The landing page calls it a climbing route."],
-  ["Hop", "One edge on a route, with the file and line it comes from. The landing page calls it a pitch."],
+  ["Route", "A chain of edges from a foothold to a crown jewel. The 3D explorer draws it as a climbing route."],
+  ["Hop", "One edge on a route, with the file and line it comes from."],
   ["Intended flow", "Access the company needs, written in foothold.yml. A fix that breaks one is rejected."],
   ["Unknown", "A hop the scan cannot decide. Foothold says so instead of guessing."],
 ];

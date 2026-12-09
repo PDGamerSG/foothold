@@ -58,7 +58,7 @@ export function RouteList({ onPicked, className }: { onPicked?: () => void; clas
             <button
               type="button"
               onClick={() => set({ node: null })}
-              aria-label={`Show routes through every hold, not only ${nodeName}`}
+              aria-label={`Show routes through every node, not only ${nodeName}`}
               className={buttonVariants({ variant: "ghost", size: "icon-xs" })}
             >
               <XIcon className="size-3.5" />

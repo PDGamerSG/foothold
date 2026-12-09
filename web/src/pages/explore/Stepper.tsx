@@ -22,23 +22,23 @@ export function Stepper({ finding, canCut, flat }: { finding: Finding | null; ca
     <div className="pointer-events-none absolute inset-x-0 bottom-8 z-20 flex flex-col items-center gap-2.5">
       {finding && hop && (
         <nav
-          aria-label="Pitches"
+          aria-label="Hops"
           className="surface-float pointer-events-auto flex max-w-[max(16rem,calc(100vw-752px))] min-w-0 items-center gap-1 rounded-lg p-1"
         >
-          <button type="button" className={STEP} aria-disabled={pitch <= 0} onClick={() => step(-1, total)} aria-label="Previous pitch">
+          <button type="button" className={STEP} aria-disabled={pitch <= 0} onClick={() => step(-1, total)} aria-label="Previous hop">
             <ArrowLeftIcon className="size-4" />
           </button>
           <span className="shrink-0 px-1.5 text-body-s font-medium whitespace-nowrap text-snow tabular-nums">Pitch {pitch + 1} of {total}</span>
           <span className="min-w-0 truncate px-1.5 text-body-s text-ink-3">{hop.src.name} → {hop.dst.name}</span>
-          <button type="button" className={STEP} aria-disabled={pitch >= total - 1} onClick={() => step(1, total)} aria-label="Next pitch">
+          <button type="button" className={STEP} aria-disabled={pitch >= total - 1} onClick={() => step(1, total)} aria-label="Next hop">
             <ArrowRightIcon className="size-4" />
           </button>
         </nav>
       )}
       <p className="label hidden items-center gap-1.5 text-ink-3 xl:flex">
-        {flat ? "Click a hold to filter routes." : "Drag to orbit, scroll to zoom."}{" "}
+        {flat ? "Click a node to filter routes." : "Drag to orbit, scroll to zoom."}{" "}
         {finding
-          ? <><Key>←</Key><Key>→</Key> step pitches{canCut && <>, <Key>F</Key> shows the cut</>}.</>
+          ? <><Key>←</Key><Key>→</Key> step through hops{canCut && <>, <Key>F</Key> shows the cut</>}.</>
           : "Pick a route on the left."}
       </p>
     </div>
