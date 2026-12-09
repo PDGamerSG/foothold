@@ -2,7 +2,7 @@ import { ChevronDownIcon, RefreshCwIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Button } from "@/components/ui/button";
-import { formatMs, type Cell, type LiveResult } from "@/lib/live";
+import { formatMs, type Cell, type Database, type LiveResult } from "@/lib/live";
 import { useLiveQuery, type LiveState } from "@/lib/useLiveQuery";
 import { cn } from "@/lib/utils";
 
@@ -31,12 +31,12 @@ export function SourceChip({ state }: { state: LiveState }) {
  * One dashboard panel: a question, its answer drawn by `children`, where the answer came from, and the Cypher that
  * produced it. The statement runs live when the panel mounts and whenever `params` change.
  */
-export function LivePanel({ title, question, cypher, params = {}, fallback, controls, className, children }: {
-  title: string; question: string; cypher: string; params?: Record<string, unknown>;
+export function LivePanel({ title, question, cypher, params = {}, fallback, controls, className, children, db = "acme" }: {
+  title: string; question: string; cypher: string; params?: Record<string, unknown>; db?: Database;
   fallback: { columns: string[]; rows: Cell[][] } | null; controls?: ReactNode; className?: string;
   children: (result: LiveResult) => ReactNode;
 }) {
-  const state = useLiveQuery(cypher, params, fallback);
+  const state = useLiveQuery(cypher, params, fallback, db);
   const [open, setOpen] = useState(false);
   const shown = Object.entries(params).map(([k, v]) => `:param ${k} => ${JSON.stringify(v)}`).join("\n");
   return (
