@@ -192,8 +192,8 @@ def _env_name(expr: str) -> str:
 def _input_to_env(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
     doc = _job_doc(b, job)
     out = []
-    for _reason, ptr in job.untrusted_reasons:
-        if not ptr.endswith("/run"):
+    for reason, ptr in job.untrusted_reasons:
+        if not ptr.endswith("/run") or "fetches" in reason:
             continue
         step_ptr = ptr.rsplit("/", 1)[0]
         step = _resolve(doc.data, step_ptr)
