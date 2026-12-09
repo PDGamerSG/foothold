@@ -39,6 +39,7 @@ def test_every_copied_path_gets_through_dockerignore():
         "deploy/query/",
         "stores/acme.rl",
         "stores/acme-history.rl",
+        "stores/repos.rl",
         "fixtures/acme/",
         "src/",
         "pyproject.toml",
@@ -53,10 +54,25 @@ def test_every_copied_path_gets_through_dockerignore():
         assert (ROOT / path.rstrip("/")).exists(), path
 
 
-def test_start_script_serves_both_apis_read_only_on_the_ports_caddy_uses():
-    assert "relate serve" in START and "--read-only" in START
-    assert re.search(r"--http (\d+) --mcp (\d+)", START)
-    http, mcp = re.search(r"--http (\d+) --mcp (\d+)", START).groups()
+def _relate_serves() -> dict[str, tuple[str, str]]:
+    """Each relate serve in start.sh: its store variable and its HTTP and MCP ports."""
+    found = re.findall(
+        r'^keep relate serve --database "\$(\w+)" --read-only \\\n\s+--host 127\.0\.0\.1 '
+        r"--http (\d+) --mcp (\d+)",
+        START,
+        re.M,
+    )
+    return {store: (http, mcp) for store, http, mcp in found}
+
+
+def test_start_script_serves_every_store_read_only_on_the_ports_caddy_uses():
+    serves = _relate_serves()
+    assert set(serves) == {"store", "repos"}
+    assert len(re.findall(r"^keep relate serve ", START, re.M)) == 2
+    http, mcp = serves["store"]
+    repos_http, repos_mcp = serves["repos"]
+    assert len({http, mcp, repos_http, repos_mcp}) == 4
+    assert 'repos="${FOOTHOLD_REPOS_STORE:-/srv/foothold/repos.rl}"' in START
     api = re.search(r"foothold api .*?--port (\d+)", START, re.S).group(1)
     assert 'foothold api "$store"' in START and '--input "$input"' in START
     assert "--repo-scan" in START
@@ -65,8 +81,26 @@ def test_start_script_serves_both_apis_read_only_on_the_ports_caddy_uses():
     handles = dict(re.findall(r"handle (\S+) \{.*?reverse_proxy 127\.0\.0\.1:(\d+)", CADDY, re.S))
     assert handles["/mcp"] == mcp
     assert handles["@foothold"] == api
+    assert handles["@repos_mcp"] == repos_mcp
+    assert handles["@repos"] == repos_http
     assert "@foothold path /api/* /foothold/*" in CADDY
+    assert "@repos_mcp path /repos/mcp" in CADDY
+    assert "@repos path /repos/db/*" in CADDY
+    assert CADDY.count("uri strip_prefix /repos") == 2
+    # /repos/mcp is matched before the rest of /repos (named matchers keep their order).
+    assert CADDY.index("handle @repos_mcp") < CADDY.index("handle @repos {")
     assert re.search(rf"handle \{{.*?reverse_proxy 127\.0\.0\.1:{http}", CADDY, re.S)
+
+
+def test_both_relate_serves_share_the_limits_that_fit_the_instance():
+    limits = re.search(r"limits=\((.*?)\)", START, re.S).group(1).split()
+    flags = dict(zip(limits[::2], limits[1::2], strict=True))
+    assert flags["--query-timeout-max-secs"] == "10"
+    assert flags["--max-traversal-depth"] == "12"
+    assert flags["--expression-memory-limit"] == "64mb"
+    # Two pools of 128 MiB keep the worst case where one pool of 256 MiB was.
+    assert flags["--concurrent-logical-workspace-limit"] == "128mb"
+    assert START.count('"${limits[@]}"') == 2
 
 
 def test_relate_serve_restarts_alone_and_goes_first_when_memory_runs_out():
@@ -101,7 +135,7 @@ def test_keep_runs_a_stopped_command_again(tmp_path):
 
 def test_every_route_limits_request_bodies():
     blocks = re.findall(r"handle[^{]*\{(.*?)\n\t\}", CADDY, re.S)
-    assert len(blocks) == 3
+    assert len(blocks) == 5
     assert all("max_size" in b for b in blocks)
 
 
@@ -112,6 +146,7 @@ def test_render_rebuilds_the_query_service_when_its_inputs_change():
         "deploy/query/**",
         "stores/acme.rl",
         "stores/acme-history.rl",
+        "stores/repos.rl",
         "fixtures/acme/**",
         "src/**",
         "pyproject.toml",

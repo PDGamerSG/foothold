@@ -3,6 +3,7 @@
 !deploy/query/
 !stores/acme.rl
 !stores/acme-history.rl
+!stores/repos.rl
 !fixtures/acme/
 !src/
 !pyproject.toml

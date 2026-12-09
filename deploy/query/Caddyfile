@@ -20,6 +20,27 @@
 		reverse_proxy 127.0.0.1:7475
 	}
 
+	# The account's repositories (stores/repos.rl) under /repos: the HTTP Query API at
+	# /repos/db/neo4j/query/v2 and MCP at /repos/mcp, on a second relate serve. Relate's
+	# discovery document would name the Acme URLs from here, so only these paths pass.
+	@repos_mcp path /repos/mcp
+	handle @repos_mcp {
+		request_body {
+			max_size 64KB
+		}
+		uri strip_prefix /repos
+		reverse_proxy 127.0.0.1:7478
+	}
+
+	@repos path /repos/db/*
+	handle @repos {
+		request_body {
+			max_size 64KB
+		}
+		uri strip_prefix /repos
+		reverse_proxy 127.0.0.1:7477
+	}
+
 	# Foothold's JSON API (/api/v1/...) and its own MCP tools (/foothold/mcp). An edit or
 	# patch check carries a whole input file, so these bodies may be larger.
 	@foothold path /api/* /foothold/*
