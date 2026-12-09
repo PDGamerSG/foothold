@@ -3,7 +3,20 @@
 // reviewed Cypher statement, so the reader can see exactly which query ran.
 import type { GraphNode, SiteData } from "./types";
 
-export interface Routed { query: string; params: Record<string, string>; why: string }
+export interface Routed {
+  query: string; params: Record<string, string>; why: string;
+  /** Set when the question could not be answered as asked: what was missing, and what the answer shows instead. */
+  caveat?: string;
+}
+
+/** Things a reader may ask about that are not in the graph at all; named so the answer can say so plainly. */
+const NOT_MODELLED: [RegExp, string][] = [
+  [/\b(azure|gcp|google cloud|kubernetes|k8s|terraform state)\b/, "Foothold reads GitHub Actions, AWS IAM, declared identities and AI agent settings; that system is not one of its inputs"],
+  [/\b(cve|vulnerab\w*|npm package|dependency|dependencies|malware)\b/, "Foothold follows permissions and settings, not package vulnerabilities, so the graph has no CVE or dependency data"],
+  [/\b(password strength|phishing|mfa|2fa)\b/, "the graph records who holds which credential, not how strong it is"],
+];
+
+const HINT = "Try naming a crown jewel (db-password, acme-prod-customer-data) or a foothold (Sam's laptop, any GitHub user).";
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9@/.:-]+/g, " ").trim();
 
@@ -66,7 +79,13 @@ export function route(question: string, data: SiteData): Routed {
     return { query: "who-can-reach", params: { jewel: jewel.key }, why: `everything that can reach ${jewel.name}` };
   }
   if (start) return { query: "blast-radius", params: { key: start.key }, why: `everything ${start.name} reaches if it is compromised` };
-  return { query: "exposure", params: {}, why: "footholds ranked by the crown jewels and routes they reach" };
+  const fallback = { query: "exposure", params: {}, why: "footholds ranked by the crown jewels and routes they reach" };
+  const outside = NOT_MODELLED.find(([re]) => has(q, re));
+  if (outside) return { ...fallback, caveat: `The graph cannot answer that: ${outside[1]}. Shown instead: ${fallback.why}.` };
+  if (has(q, /\b(who|what|which|reach|reaches|access|read|get|how)\b/)) {
+    return { ...fallback, caveat: `Nothing in the Acme graph matches the names in your question, so there is no route to show. ${HINT} Shown instead: ${fallback.why}.` };
+  }
+  return { ...fallback, caveat: `Your question did not match a query or name anything in the graph. ${HINT} Shown instead: ${fallback.why}.` };
 }
 
 export const EXAMPLES = [
