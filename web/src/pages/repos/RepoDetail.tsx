@@ -1,7 +1,9 @@
 import { ExternalLinkIcon } from "lucide-react";
+import { ExportButton } from "@/components/ExportButton";
 import { Stat } from "@/components/Stat";
 import { buttonVariants } from "@/components/ui/button";
 import { KIND_LABEL, lineUrl, type RepoCheck, type RepoResult } from "@/lib/repos";
+import { rankRoutes, repoRoutesFromScans, routesMarkdown, warningsFrom, warningsMarkdown, warningsSarif } from "@/lib/queue";
 import { cn } from "@/lib/utils";
 import { MiniTable } from "@/pages/dashboard/marks";
 import { RepoGraph } from "./RepoGraph";
@@ -28,6 +30,14 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
   );
 }
 
+/** One repository's routes and warnings as a Markdown brief, with links to the lines on GitHub. */
+function repoBrief(r: RepoResult, source: string): string {
+  const routes = rankRoutes(repoRoutesFromScans([r]));
+  const warnings = warningsFrom([r]);
+  const meta = { origin: window.location.origin, workspace: r.repo, date: new Date().toISOString().slice(0, 10), filters: "none", source };
+  return `${routesMarkdown(routes, { ...meta, total: routes.length })}\n${warningsMarkdown(warnings, { ...meta, total: warnings.length })}`;
+}
+
 /** One repository's scan: what reaches what, the checks with links to the lines, and the graph queries. */
 export function RepoDetail({ r, source }: { r: RepoResult; source: string }) {
   const s = r.summary;
@@ -42,6 +52,13 @@ export function RepoDetail({ r, source }: { r: RepoResult; source: string }) {
           <a href={`https://github.com/${r.repo}`} target="_blank" rel="noopener" className={buttonVariants({ variant: "ghost", size: "sm" })}>
             GitHub<ExternalLinkIcon data-icon="inline-end" />
           </a>
+          <span className="flex flex-wrap gap-2 sm:ml-auto">
+            <ExportButton label="Brief (.md)" filename={`foothold-${r.repo.replace("/", "-")}.md`} build={() => repoBrief(r, source)} />
+            <ExportButton
+              label="SARIF" type="application/sarif+json" filename={`foothold-${r.repo.replace("/", "-")}.sarif`}
+              build={() => warningsSarif(warningsFrom([r]))} disabled={r.checks.length === 0}
+            />
+          </span>
         </div>
         {r.description && <p className="max-w-3xl text-body-m text-ink-2">{r.description}</p>}
         <p className="label text-ink-3">
