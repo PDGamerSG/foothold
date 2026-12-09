@@ -32,12 +32,15 @@ export default function ConsolePage() {
   const search = useSearch();
   const [, navigate] = useLocation();
   const db: Database = new URLSearchParams(search).get("db") === "repos" ? "repos" : "acme";
-  const [text, setText] = useState(START[db]);
+  // The statement being written is kept per store for the rest of the visit, so leaving the page does not lose it.
+  const savedText = (d: Database) => { try { return sessionStorage.getItem(`foothold.console.${d}`) ?? START[d]; } catch { return START[d]; } };
+  const [text, setTextState] = useState(() => savedText(db));
+  const setText = (t: string) => { setTextState(t); try { sessionStorage.setItem(`foothold.console.${db}`, t); } catch { /* storage blocked */ } };
   const [orgStarters, setOrgStarters] = useState<{ name: string; question: string; cypher: string }[]>([]);
   useEffect(() => {
     loadRepoIndex().then((i) => setOrgStarters(Object.entries(i.org?.queries ?? {}).map(([name, q]) => ({ name, question: q.question, cypher: q.cypher }))), () => {});
   }, []);
-  useEffect(() => { setText(START[db]); setParams({}); setState({ status: "idle" }); }, [db]);
+  useEffect(() => { setTextState(savedText(db)); setParams({}); setState({ status: "idle" }); }, [db]);
   const [params, setParams] = useState<Record<string, string>>({});
   const [state, setState] = useState<{ status: "idle" | "running" } | { status: "done"; result: LiveResult } | { status: "error"; message: string }>({ status: "idle" });
 

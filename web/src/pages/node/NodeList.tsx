@@ -1,4 +1,5 @@
 import { SearchIcon } from "lucide-react";
+import { useSessionState } from "@/lib/useSessionState";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { DataNote } from "@/components/DataNote";
@@ -28,8 +29,8 @@ function useDebounced<T>(value: T, ms: number): T {
 /** /node: every keyed node in the store, searchable, filtered by kind, busiest first. */
 export function NodeList({ db }: { db: Database }) {
   const { data } = useSite();
-  const [text, setText] = useState("");
-  const [label, setLabel] = useState("");
+  const [text, setText] = useSessionState(`node.${db}.search`, "");
+  const [label, setLabel] = useSessionState(`node.${db}.label`, "");
   const q = useDebounced(text.trim().toLowerCase(), 250);
   const labelsFb = useMemo(() => (db === "acme" ? labelsFallback(data) : null), [data, db]);
   const labels = useLiveQuery(LABELS_CYPHER, {}, labelsFb, db);

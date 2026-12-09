@@ -1,4 +1,5 @@
 import { ExternalLinkIcon } from "lucide-react";
+import { useSessionState } from "@/lib/useSessionState";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { ExportButton } from "@/components/ExportButton";
@@ -68,7 +69,7 @@ type Live = ReturnType<typeof useLiveQuery>;
 
 function RoutesTab({ live, ranked }: { live: Live; ranked: RankedRoute[] }) {
   const fromStore = live.result !== null;
-  const [filter, setFilter] = useState<QueueFilter>(NO_FILTER);
+  const [filter, setFilter] = useSessionState<QueueFilter>("queue.repos.routes", NO_FILTER);
   const [limit, setLimit] = useState(PAGE);
   const rows = filterRoutes(ranked, filter);
   const count = (v: string) => ranked.filter((r) => r.verdict === v).length;
@@ -137,7 +138,7 @@ function RoutesTab({ live, ranked }: { live: Live; ranked: RankedRoute[] }) {
 
 function WarningsTab({ repos }: { repos: RepoResult[] }) {
   const all = useMemo(() => warningsFrom(repos), [repos]);
-  const [filter, setFilter] = useState<QueueFilter>(NO_FILTER);
+  const [filter, setFilter] = useSessionState<QueueFilter>("queue.repos.warnings", NO_FILTER);
   const [limit, setLimit] = useState(PAGE);
   const rows = filterWarnings(all, filter);
   const count = (s: string) => all.filter((w) => w.severity === s).length;

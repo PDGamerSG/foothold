@@ -2,15 +2,14 @@ import {
   BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
   GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar";
 import { runCypher } from "@/lib/live";
 import { useTheme } from "@/lib/theme";
-import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { REPO } from "./NavBar";
 import { TourReturn } from "./TourReturn";
@@ -118,68 +117,132 @@ function ThemeToggle() {
   );
 }
 
+const OPEN_KEY = "foothold.sidebar";
+function savedOpen(): boolean {
+  try { return localStorage.getItem(OPEN_KEY) !== "closed"; } catch { return true; }
+}
+
+/** Lets a page ask for the sidebar folded while it is open (the 3D explorer), without changing the reader's choice. */
+const FrameContext = createContext<{ fold: (v: boolean | null) => void } | null>(null);
+
+/** The sidebar's navigation. Mounted once, so its scroll position and the reader's place in it survive every click. */
+function Nav() {
+  const [loc] = useLocation();
+  const { isMobile, openMobile, setOpenMobile } = useSidebar();
+  const content = useRef<HTMLDivElement>(null);
+  // A new page closes the phone menu.
+  useEffect(() => { if (isMobile) setOpenMobile(false); }, [loc, isMobile, setOpenMobile]);
+  // The current page's link is brought into view if it is not: a page opened directly or from a link elsewhere, or the
+  // phone menu opened again. A link already in view is left where the reader put it.
+  useEffect(() => {
+    // Next frame: the phone menu's sheet mounts its content after it opens.
+    const id = requestAnimationFrame(() => {
+      const box = content.current;
+      const active = box?.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!box || !active) return;
+      const a = active.getBoundingClientRect(), b = box.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) active.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [loc, openMobile]);
+  return (
+    <Sidebar collapsible="icon" variant="sidebar">
+      <SidebarHeader className="h-14 justify-center px-3">
+        <div className="group-data-[collapsible=icon]:hidden"><Logo /></div>
+      </SidebarHeader>
+      <SidebarContent ref={content}>
+        {NAV.map((g) => (
+          <SidebarGroup key={g.label}>
+            <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {g.items.map((it) => {
+                  const active = !it.external && (loc === it.href || (it.href !== "/" && loc.startsWith(`${it.href}/`)));
+                  const Icon = it.icon;
+                  return (
+                    <SidebarMenuItem key={it.href}>
+                      <SidebarMenuButton
+                        isActive={active} tooltip={it.label}
+                        render={it.external ? <a href={it.href} /> : <Link href={it.href} aria-current={active ? "page" : undefined} />}
+                      >
+                        <Icon />
+                        <span>{it.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
+      </SidebarContent>
+      <SidebarFooter className="gap-3 pb-4">
+        <WorkspaceCard />
+        <ThemeToggle />
+        <StoreStatus />
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+}
+
 /**
- * The app's frame: navigation in a collapsible sidebar on the left (a sheet on phones), the page on the right.
- * ⌘B or Ctrl+B collapses it to icons.
+ * The app's frame, rendered once around every route except the landing page: navigation in a collapsible sidebar
+ * on the left (a sheet on phones), the page on the right. Because it does not remount when the page changes, the
+ * sidebar keeps its scroll position, its folded or open state, and nothing in it flashes. ⌘B or Ctrl+B folds it.
+ */
+export function AppFrame({ children }: { children: ReactNode }) {
+  const [loc] = useLocation();
+  const [open, setOpenState] = useState(savedOpen);
+  const [folded, setFolded] = useState<boolean | null>(null);
+  const onOpenChange = useCallback((v: boolean) => {
+    if (folded !== null) { setFolded(!v); return; } // a choice made on a page that folds it lasts for that page
+    setOpenState(v);
+    try { localStorage.setItem(OPEN_KEY, v ? "open" : "closed"); } catch { /* storage blocked */ }
+  }, [folded]);
+  const ctx = useMemo(() => ({ fold: setFolded }), []);
+  if (loc === "/") return <>{children}</>;
+  return (
+    <FrameContext.Provider value={ctx}>
+      <SidebarProvider className="min-h-full" open={folded === null ? open : !folded} onOpenChange={onOpenChange}>
+        <Nav />
+        <SidebarInset className="min-w-0 bg-canvas">
+          {children}
+          <TourReturn />
+        </SidebarInset>
+      </SidebarProvider>
+    </FrameContext.Provider>
+  );
+}
+
+/**
+ * One page inside the frame: its header with the sidebar button and title, then the page. `bare` pages (the
+ * explorer, framed reports) fill the screen and draw their own header.
  */
 export function AppShell({ title, children, actions, bare = false, defaultOpen = true }: {
   title: string; children: ReactNode; actions?: ReactNode;
   /** Full-height page that draws its own header (the explorer): no app header, no scrolling wrapper. */
-  bare?: boolean; defaultOpen?: boolean;
+  bare?: boolean;
+  /** false: fold the sidebar while this page is open, and give the reader's choice back when they leave. */
+  defaultOpen?: boolean;
 }) {
-  const [loc] = useLocation();
+  const frame = useContext(FrameContext);
+  useEffect(() => {
+    if (defaultOpen || !frame) return;
+    frame.fold(true);
+    return () => frame.fold(null);
+  }, [defaultOpen, frame]);
+  if (bare) return <div className="h-svh min-w-0 overflow-hidden">{children}</div>;
   return (
-    <SidebarProvider className="min-h-full" defaultOpen={defaultOpen}>
-      <Sidebar collapsible="icon" variant="sidebar">
-        <SidebarHeader className="h-14 justify-center px-3">
-          <div className="group-data-[collapsible=icon]:hidden"><Logo /></div>
-        </SidebarHeader>
-        <SidebarContent>
-          {NAV.map((g) => (
-            <SidebarGroup key={g.label}>
-              <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {g.items.map((it) => {
-                    const active = !it.external && (loc === it.href || (it.href !== "/" && loc.startsWith(`${it.href}/`)));
-                    const Icon = it.icon;
-                    return (
-                      <SidebarMenuItem key={it.href}>
-                        <SidebarMenuButton
-                          isActive={active} tooltip={it.label}
-                          render={it.external ? <a href={it.href} /> : <Link href={it.href} aria-current={active ? "page" : undefined} />}
-                        >
-                          <Icon />
-                          <span>{it.label}</span>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          ))}
-        </SidebarContent>
-        <SidebarFooter className="gap-3 pb-4">
-          <WorkspaceCard />
-          <ThemeToggle />
-          <StoreStatus />
-        </SidebarFooter>
-        <SidebarRail />
-      </Sidebar>
-      <SidebarInset className={cn("min-w-0 bg-canvas", bare && "h-svh overflow-hidden")}>
-        {bare ? children : (<>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur md:px-6">
-          <SidebarTrigger className="-ml-1" />
-          <span aria-hidden className="h-4 w-px bg-line-strong" />
-          <p className="min-w-0 flex-1 truncate text-heading-s text-snow">{title}</p>
-          {actions}
-        </header>
-        {/* Block flow, so a page's mx-auto container takes the inset's width instead of its content's. */}
-        <div className="w-full min-w-0">{children}</div>
-        </>)}
-        <TourReturn />
-      </SidebarInset>
-    </SidebarProvider>
+    <>
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur md:px-6">
+        <SidebarTrigger className="-ml-1" />
+        <span aria-hidden className="h-4 w-px bg-line-strong" />
+        <p className="min-w-0 flex-1 truncate text-heading-s text-snow">{title}</p>
+        {actions}
+      </header>
+      {/* Block flow, so a page's mx-auto container takes the inset's width instead of its content's. */}
+      <div className="w-full min-w-0">{children}</div>
+    </>
   );
 }
