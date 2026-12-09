@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Kicker } from "@/components/Kicker";
 import { AppShell } from "@/components/AppShell";
+import { DataNote } from "@/components/DataNote";
 import { Stat } from "@/components/Stat";
 import { buttonVariants } from "@/components/ui/button";
 import { useSite } from "@/lib/DataProvider";
@@ -53,6 +54,29 @@ function NamedPanel({ name, title, params, controls, className, render }: {
   );
 }
 
+/** The words the panels use, each in one sentence, so a reader new to security can follow them. */
+const WORDS: [string, string][] = [
+  ["Foothold", "A way in: any GitHub user, a stolen laptop, a maintainer of a third-party action, an AI agent that reads issues."],
+  ["Crown jewel", "Data that must not leak, like the customer bucket or the production database password."],
+  ["Route", "A chain of settings that leads from a foothold to a crown jewel. Each link is one hop."],
+  ["Reachable or unknown", "Reachable: every hop is proven by a file. Unknown: one hop depends on something the files do not say."],
+  ["Intended flow", "Access the business needs, like the deploy job reaching its database. A fix that breaks one is rejected."],
+  ["Choke point", "A node many routes pass through. Cutting there closes several routes at once."],
+];
+
+/** A numbered heading between groups of panels: what the group answers, in one sentence. */
+function Part({ n, title, text, id }: { n: number; title: string; text: string; id: string }) {
+  return (
+    <div className="flex items-start gap-4 border-t border-line pt-8">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-rope-tint font-mono text-code text-rope">{n}</span>
+      <div className="space-y-1">
+        <h2 id={id} className="text-heading-m text-snow">{title}</h2>
+        <p className="max-w-3xl text-body-m text-ink-2">{text}</p>
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const { data } = useSite();
   const { footholds, jewels } = pickers(data);
@@ -76,9 +100,29 @@ export default function DashboardPage() {
             see the query, or press the refresh button to run it again.
           </p>
           <p className="font-mono text-code text-ink-3 wrap-anywhere">POST {QUERY_URL}</p>
+          <p className="text-body-s text-ink-3">
+            New here? <Link href="/tour" className="text-snow underline underline-offset-4">Take the 3-minute tour</Link> first. Read
+            the panels top to bottom: who can reach what, what one cut changes, where to fix, then the details.
+          </p>
         </header>
 
+        <DataNote what="Acme is a made-up company with two repositories, five GitHub workflows, an AWS account and two AI agents. Your own repositories are on Repositories and in the Briefing." />
+
+        <section aria-labelledby="words" className="space-y-3">
+          <h2 id="words" className="label text-ink-3">Words used on this page</h2>
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {WORDS.map(([term, meaning]) => (
+              <div key={term} className="space-y-0.5 border-l-2 border-rope/50 pl-3">
+                <dt className="text-body-s font-semibold text-snow">{term}</dt>
+                <dd className="text-body-s text-ink-3">{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
         <AskTheGraph />
+
+        <Part n={1} id="part-who" title="Who can reach what" text="How big the graph is, every route from a foothold to a crown jewel, and which footholds are the most dangerous." />
 
         <LivePanel
           title="The store at a glance" question="How big is the graph, and what did the scan find?"
@@ -128,7 +172,11 @@ export default function DashboardPage() {
           )}
         />
 
+        <Part n={2} id="part-cut" title="What one cut changes" text="Remove one permission or setting and see, live, which routes close. This is how Foothold scores fixes." />
+
         <WhatIfCut />
+
+        <Part n={3} id="part-fix" title="Where to fix" text="The nodes and single facts most routes pass through, the fixes that close the most routes, and the fixes rejected because they break something the business needs." />
 
         <div className="grid gap-6 lg:grid-cols-2">
           <NamedPanel
@@ -153,6 +201,11 @@ export default function DashboardPage() {
             name="fixes-that-break" title="Fixes rejected because they break the business"
             render={(_, columns, raw) => <MiniTable columns={columns} rows={raw} labels={{ fix: "Fix", closes: "Would close", breaks: "But breaks" }} limit={6} />}
           />
+        </div>
+
+        <Part n={4} id="part-detail" title="The details" text="Pick a foothold or a crown jewel and follow it, check the intended flows, and see which files and techniques the routes depend on." />
+
+        <div className="grid gap-6 lg:grid-cols-2">
           <NamedPanel
             name="blast-radius" title="Blast radius" params={{ key: foothold }}
             controls={<Select label="If this is compromised:" value={foothold} onChange={setFoothold} options={footholds} />}
