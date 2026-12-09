@@ -236,6 +236,22 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
   "MATCH (f:Finding {key: 'F-5b7793'})-[s:STEP]->(n) RETURN s.order, labels(n)[0], coalesce(n.name, n.key) ORDER BY s.order"
 ```
 
+## Export the graph
+
+`foothold export` writes a scan's attack graph for other graph tools, with each relationship's verdict and its evidence as `file:line` text:
+
+```bash
+uv run foothold export stores/acme.rl -o scans/acme-opengraph.json                  # BloodHound OpenGraph
+uv run foothold export stores/acme.rl --format graphml -o scans/acme.graphml        # Gephi, yEd, NetworkX
+uv run foothold export stores/acme.rl --format cypher -o scans/acme.cypher          # Neo4j, Aura or Relate
+```
+
+- **`opengraph`** follows [BloodHound OpenGraph](https://bloodhound.specterops.io/opengraph/overview)'s ingest format, so Foothold's routes sit next to Active Directory, Azure or GitHub data in BloodHound. Node kinds are `FH_<Label>`, every node also has `FH_Base`, and footholds and crown jewels get `FH_Foothold` or `FH_CrownJewel`; relationship kinds are PascalCase (`FH_CanRunCodeIn`, `FH_AssumesViaOidc`). OpenGraph ids cannot contain colons, so a node's id is a hash of its label and key, and the Foothold key stays in `key`.
+- **`graphml`** carries every property as a typed GraphML attribute.
+- **`cypher`** is a script of `MERGE` statements on `(label, key)` with a uniqueness constraint per label, so running it twice changes nothing; `tests/test_export.py` loads it into a fresh Relate store and checks the counts.
+
+`--all` adds the scan's results (findings, tested fixes, evidence, intended flows) to the attack graph.
+
 ## Access review
 
 `foothold reach <store> --all` lists, for every crown jewel, each identity, credential, agent, job and principal with a route to it: its shortest route (reachable before unknown), hop count, verdict, and the file and line behind the first hop. The header names the store by SHA-256, its scan time and the scan scope, so a saved review traces back to one scan.
@@ -258,6 +274,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold paths <store> --sarif out.sarif [--uri-base dir/]` | Write paths as SARIF 2.1.0 for GitHub code scanning |
 | `foothold why <store> <finding-id>` | Show every hop with its source evidence |
 | `foothold query <store> --list \| --name NAME [--param k=v] \| "<cypher>"` | Run a named or raw read-only Cypher query |
+| `foothold export <store> [--format opengraph\|graphml\|cypher] [--all] [-o file]` | Write the attack graph for BloodHound (OpenGraph JSON), Gephi or yEd (GraphML), or Neo4j (a Cypher script) |
 | `foothold choke <store> [--edges]` | Nodes (or single facts) that the most routes pass through |
 | `foothold blast <store> <name-or-key>` | Everything one identity, credential, job or role reaches, with tested fixes per crown jewel |
 | `foothold reach <store> <jewel> [--format table\|markdown\|csv]` | Who and what can reach one crown jewel |

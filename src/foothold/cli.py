@@ -650,6 +650,22 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export(args: argparse.Namespace) -> int:
+    from foothold import export
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        text = export.export(db, args.format, "all" if args.all else "attack")
+    if args.output and args.output != "-":
+        Path(args.output).write_text(text)
+        console.print(f"wrote {args.output} ({args.format})")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def cmd_choke(args: argparse.Namespace) -> int:
     from foothold import queries
 
@@ -1273,6 +1289,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     q.add_argument("--json", action="store_true", help="print JSON")
     q.set_defaults(func=cmd_query)
+
+    exp = sub.add_parser(
+        "export", help="write the graph for BloodHound (OpenGraph), Gephi (GraphML) or Neo4j"
+    )
+    exp.add_argument("store", help="Relate store written by `foothold scan`")
+    exp.add_argument(
+        "--format",
+        choices=["opengraph", "graphml", "cypher"],
+        default="opengraph",
+        help="opengraph (BloodHound), graphml, or a Cypher script (default: opengraph)",
+    )
+    exp.add_argument("-o", "--output", help="file to write (default: standard output)")
+    exp.add_argument(
+        "--all", action="store_true", help="include findings, fixes and evidence nodes too"
+    )
+    exp.set_defaults(func=cmd_export)
 
     choke = sub.add_parser("choke", help="nodes (or facts) that the most routes pass through")
     choke.add_argument("store", help="Relate store written by `foothold scan`")
