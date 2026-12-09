@@ -42,6 +42,11 @@ export async function runCypher(
   const body = (await res.json().catch(() => null)) as
     | { data?: { fields: string[]; values: Cell[][] }; errors?: { code?: string; message?: string }[]; timings?: { elapsed_ms?: number } }
     | null;
+  if (res.status === 502 || res.status === 503) {
+    // A statement that runs out of memory restarts the store's server, which takes about a second; requests in
+    // flight get 502 from the proxy.
+    throw new LiveError("The query server restarted after a heavy statement. Run it again in a second.", String(res.status));
+  }
   if (!res.ok || !body?.data) {
     const e = body?.errors?.[0];
     throw new LiveError(e?.message ?? `The query endpoint answered ${res.status}.`, e?.code ?? null);
