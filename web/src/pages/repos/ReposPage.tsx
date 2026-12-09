@@ -2,6 +2,7 @@ import { ArrowRightIcon, SearchIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AppShell } from "@/components/AppShell";
+import { WaitStatus } from "@/components/WaitStatus";
 import { Kicker } from "@/components/Kicker";
 import { Stat } from "@/components/Stat";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -252,7 +253,7 @@ export function RepoScanPage() {
         <ScanBox />
         {!repo && <p className="text-body-s text-ink-3">Give a public repository as owner/name.</p>}
         {repo && state.s === "running" && (
-          <p className="label flex items-center gap-2 text-ink-3" role="status"><span className="size-1.5 animate-pulse rounded-full bg-rope" />Fetching {repo}'s workflows from GitHub and building its graph in Relate…</p>
+          <WaitStatus label={`Reading ${repo}'s workflow files from GitHub and building its graph in Relate`} min={2} max={20} />
         )}
         {repo && state.s === "error" && (
           <div className="surface max-w-3xl space-y-2 rounded-lg p-5">
