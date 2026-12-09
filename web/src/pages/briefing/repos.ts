@@ -234,6 +234,9 @@ export const WARNING_WHY: Record<string, string> = {
   "outsider-maybe-runs-code": "Someone outside may be able to run code in this job; the scan could not tell for sure.",
   "unpinned-action": "Whoever controls the tag can point it at new code, and the job runs it. A commit SHA cannot move.",
   "no-permissions": "The job's GITHUB_TOKEN gets the repository default, which may be write access to everything.",
+  "cache-poisoning": "A job an outsider runs code in can write the cache this job restores, so their code can run here too.",
+  "outsider-can-push": "Code an outsider runs in this job can push to the default branch with the job's token.",
+  "pr-runs-on-self-hosted": "A fork's pull request runs its code on a machine you keep, where later jobs run too.",
 };
 
 export function warningItems(rows: WarningType[]): BriefItem[] {

@@ -174,6 +174,9 @@ export const CHECK_LABEL: Record<string, string> = {
   "unpinned-action": "Third-party action used by tag",
   "self-hosted-runner": "Self-hosted runner in a public repository",
   "no-permissions": "No permissions block",
+  "cache-poisoning": "Restores a cache that outsider-run jobs can write",
+  "outsider-can-push": "Outsider-run job can push to the repository",
+  "pr-runs-on-self-hosted": "Fork pull requests run on a self-hosted runner",
 };
 
 /** Every warning from the saved scans: high first, then by repository, file and line. */
