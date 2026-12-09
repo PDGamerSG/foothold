@@ -9,7 +9,10 @@ import { Input } from "@/components/ui/input";
 import {
   loadRepo, loadRepoIndex, parseRepo, RepoScanFailed, riskScore, scanRepoLive, type OrgResult, type RepoIndexRow, type RepoResult,
 } from "@/lib/repos";
+import type { Cell } from "@/lib/live";
+import { useLiveQuery } from "@/lib/useLiveQuery";
 import { cn } from "@/lib/utils";
+import { SourceChip } from "@/pages/dashboard/LivePanel";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { RepoDetail, SeverityChip } from "./RepoDetail";
 
@@ -60,10 +63,21 @@ function RepoRow({ r }: { r: RepoIndexRow }) {
 }
 
 /** Every repository in one Relate store: footholds shared across repositories are one node, so these are single queries. */
+/** One org query, run live on the hosted repositories store, with the saved answer as the fallback. */
+function useOrgRows(org: OrgResult, name: string) {
+  const q = org.queries[name];
+  const cols = q?.rows[0] ? Object.keys(q.rows[0]) : [];
+  const fallback = q ? { columns: cols, rows: q.rows.map((r) => cols.map((c) => r[c] as Cell)) } : null;
+  const state = useLiveQuery(q?.cypher ?? "RETURN 1", {}, fallback, "repos");
+  const rows = state.result ? state.result.rows.map((r) => Object.fromEntries(state.result!.columns.map((c, i) => [c, r[i]]))) : [];
+  return { rows: rows as Record<string, unknown>[], state };
+}
+
 function OrgPanel({ org }: { org: OrgResult }) {
-  const shared = org.queries["shared-footholds"]?.rows ?? [];
-  const secrets = org.queries["secrets-at-risk"]?.rows ?? [];
-  const jobs = org.queries["repo-choke-jobs"]?.rows ?? [];
+  const sharedQ = useOrgRows(org, "shared-footholds");
+  const secretsQ = useOrgRows(org, "secrets-at-risk");
+  const jobsQ = useOrgRows(org, "repo-choke-jobs");
+  const shared = sharedQ.rows, secrets = secretsQ.rows, jobs = jobsQ.rows;
   const max = Math.max(1, ...shared.map((r) => Number(r.repositories)));
   const [show, setShow] = useState<string | null>(null);
   return (
@@ -71,14 +85,14 @@ function OrgPanel({ org }: { org: OrgResult }) {
       <div className="space-y-1">
         <h2 id="org" className="flex items-center gap-2 text-heading-m text-snow"><span aria-hidden className="h-4 w-1 rounded-full bg-rope" />Across all {org.repositories} repositories</h2>
         <p className="max-w-3xl text-body-s text-ink-3">
-          All the repositories in one Relate graph ({org.graph.nodes} nodes, {org.graph.relationships} relationships). A foothold that
-          appears in several repositories, such as the maintainer of an action you use everywhere, is one node, so its reach across
-          the whole account is one query.
+          All the repositories in one Relate graph ({org.graph.nodes} nodes, {org.graph.relationships} relationships), served read-only
+          and queried live as this page loads. A foothold that appears in several repositories, such as the maintainer of an action
+          you use everywhere, is one node, so its reach across the whole account is one query. <Link href="/console?db=repos" className="text-snow underline decoration-line-hover underline-offset-4">Query it yourself</Link>.
         </p>
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="surface space-y-3 rounded-lg p-4">
-          <p className="text-heading-s text-snow">Footholds shared across repositories</p>
+          <div className="flex items-center justify-between gap-3"><p className="text-heading-s text-snow">Footholds shared across repositories</p><SourceChip state={sharedQ.state} /></div>
           <ol className="space-y-2.5">
             {shared.slice(0, 8).map((r) => (
               <li key={String(r.foothold)} title={(r.some_repositories as string[] | undefined)?.join(", ")}>
@@ -92,7 +106,7 @@ function OrgPanel({ org }: { org: OrgResult }) {
           </ol>
         </div>
         <div className="surface space-y-3 rounded-lg p-4">
-          <p className="text-heading-s text-snow">Secrets an outsider can reach first</p>
+          <div className="flex items-center justify-between gap-3"><p className="text-heading-s text-snow">Secrets an outsider can reach first</p><SourceChip state={secretsQ.state} /></div>
           <ul className="divide-y divide-line">
             {secrets.slice(0, 9).map((r, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 py-1.5 text-body-s">
