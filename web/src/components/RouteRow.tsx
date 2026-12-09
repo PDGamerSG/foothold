@@ -18,7 +18,7 @@ export function RouteRow({ finding: f, selected, onSelect }: { finding: Finding;
         <span className="block truncate text-body-s text-ink-3">→ {f.jewel.name}</span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className={cn("text-body-s tabular-nums", selected ? "text-snow" : "text-ink-2")}>{f.hops.length} {plural(f.hops.length, "pitch", "pitches")}</span>
+        <span className={cn("text-body-s tabular-nums", selected ? "text-snow" : "text-ink-2")}>{f.hops.length} {plural(f.hops.length, "hop", "hops")}</span>
         <span className="font-mono text-code text-ink-3">{f.id}</span>
       </span>
     </button>

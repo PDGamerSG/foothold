@@ -35,7 +35,7 @@ function RouteSheet({ finding: f, peek }: { finding: Finding; peek: boolean }) {
             key={h.id}
             type="button"
             onClick={() => set({ pitch: i })}
-            aria-label={`Pitch ${i + 1}: ${h.src.name} → ${h.dst.name}`}
+            aria-label={`Hop ${i + 1}: ${h.src.name} → ${h.dst.name}`}
             aria-current={i === pitch ? "step" : undefined}
             className="group flex h-6 flex-1 items-center"
           >
@@ -55,7 +55,7 @@ function RouteSheet({ finding: f, peek }: { finding: Finding; peek: boolean }) {
         )}
         {/* Focusable when disabled, so reaching the last pitch with it does not drop the keyboard focus. */}
         <Button variant="outline" size="lg" className="flex-1 aria-disabled:opacity-45" focusableWhenDisabled disabled={pitch >= total - 1} onClick={() => step(1, total)}>
-          Next pitch <ArrowRightIcon data-icon="inline-end" />
+          Next hop <ArrowRightIcon data-icon="inline-end" />
         </Button>
       </div>
     </div>

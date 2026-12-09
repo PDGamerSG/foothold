@@ -43,7 +43,7 @@ export function TheCut({ data, finding, cutOn, reduced }: { data: SiteData; find
       </Heading>
       <p className="mt-6 text-body-l text-ink-2">
         Foothold tried {finding.fixes.length} candidate fixes for this route, each on a copy of the configuration, and scanned
-        again. The best one cuts pitch {c.index + 1} and {broken.size === 0 ? "keeps every intended flow working" : `keeps ${kept} of ${flows} intended flows`}.
+        again. The best one cuts hop {c.index + 1} and {broken.size === 0 ? "keeps every intended flow working" : `keeps ${kept} of ${flows} intended flows`}.
       </p>
 
       <article className="surface mt-8 max-w-[540px] rounded-lg p-5">

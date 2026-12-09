@@ -55,7 +55,7 @@ function EmptyState() {
   return (
     <div className="flex h-full flex-col p-5">
       <p className="text-body-s text-ink-3">No route selected</p>
-      <p className="mt-1.5 text-heading-m text-snow">Pick a route to climb it, pitch by pitch.</p>
+      <p className="mt-1.5 text-heading-m text-snow">Pick a route to follow it hop by hop.</p>
       <div className="mt-auto space-y-4">
         <Stat value={s.routes}>routes from a foothold to a crown jewel</Stat>
         <Stat value={<>{s.closed_by_plan}<span className="text-ink-3"> of {s.routes}</span></>}>closed by {s.plan_patches} tested patches</Stat>
@@ -88,7 +88,7 @@ function FixFooter({ finding: f }: { finding: Finding }) {
   return (
     <div className="space-y-3 p-4">
       <div>
-        <p className="label text-lichen">Best tested fix, cuts pitch {index + 1}</p>
+        <p className="label text-lichen">Best tested fix, cuts hop {index + 1}</p>
         <p className="mt-1.5 text-heading-s wrap-anywhere text-snow">{fix.title}</p>
         <p className="mt-1 text-body-s text-ink-3">
           Closes {closesCount(fix)} {plural(closesCount(fix), "route")}, keeps {kept} of {flows} intended flows
@@ -132,10 +132,10 @@ function RouteBody({ finding: f }: { finding: Finding }) {
     <>
       <div className="border-b border-line p-5 pb-4">
         <RouteHead finding={f} />
-        <p className="mt-1.5 text-body-s wrap-anywhere text-ink-3">{f.hops.length} {plural(f.hops.length, "pitch", "pitches")} through {f.layers.map(layerName).join(" → ")}</p>
+        <p className="mt-1.5 text-body-s wrap-anywhere text-ink-3">{f.hops.length} {plural(f.hops.length, "hop", "hops")} through {f.layers.map(layerName).join(" → ")}</p>
       </div>
       <ScrollArea className="min-h-0 flex-1">
-        <ol className="space-y-5 p-4" aria-label="Pitches">
+        <ol className="space-y-5 p-4" aria-label="Hops">
           {f.hops.map((h, i) => (
             <li key={h.id} ref={(el) => { refs.current[i] = el; }}>
               <Pitch index={i} hop={h} evidence={data.evidence} active={i === pitch} chalk={chalk.has(h.id)} onFocus={() => set({ pitch: i })} />

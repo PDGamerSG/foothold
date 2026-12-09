@@ -12,9 +12,9 @@ export function OneRoute({ data, finding, beat }: { data: SiteData; finding: Fin
   const n = finding.hops.length;
   return (
     <Section labelledBy="route-title" className="items-start">
-      <Heading id="route-title">{capitalize(numberWord(n))} {plural(n, "pitch", "pitches")} from a pull request to customer data.</Heading>
+      <Heading id="route-title">{capitalize(numberWord(n))} {plural(n, "hop", "hops")} from a pull request to customer data.</Heading>
       <p className="mt-6 text-body-l wrap-anywhere text-ink-2">
-        Route {finding.id} climbs from {finding.foothold.name} to {finding.jewel.name}. Every pitch is one relationship in the
+        Route {finding.id} climbs from {finding.foothold.name} to {finding.jewel.name}. Every hop is one relationship in the
         graph, with the file and line it comes from and the ATT&CK technique it maps to.
       </p>
       <ol className="mt-4">

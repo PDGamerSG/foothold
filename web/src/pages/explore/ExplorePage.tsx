@@ -101,9 +101,9 @@ function SearchDialog({ open, onOpenChange, can3d }: { open: boolean; onOpenChan
     onOpenChange(false);
   };
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Search holds, routes and techniques" className="sm:max-w-lg">
+    <CommandDialog open={open} onOpenChange={onOpenChange} title="Search" description="Search nodes, routes and techniques" className="sm:max-w-lg">
       <Command>
-        <CommandInput placeholder="Search holds, routes, techniques" />
+        <CommandInput placeholder="Search nodes, routes, techniques" />
         <CommandList className="max-h-96">
           <CommandEmpty>Nothing matches.</CommandEmpty>
           <CommandGroup heading="Routes">
@@ -114,7 +114,7 @@ function SearchDialog({ open, onOpenChange, can3d }: { open: boolean; onOpenChan
               </CommandItem>
             ))}
           </CommandGroup>
-          <CommandGroup heading="Holds">
+          <CommandGroup heading="Nodes">
             {data.graph.nodes.map((n) => {
               const count = findingsThrough(data.findings, n.key).length;
               return (
@@ -168,7 +168,7 @@ function Scene({ layout, finding, route, routeEdges, chalk, pitch, cutShown, des
   const org = orgName(data);
   const label = finding && hop
     ? `The ${org} attack surface as a mountain. Route ${finding.id}, ${finding.foothold.name} to ${finding.jewel.name}; pitch ${pitch + 1} of ${finding.hops.length}: ${hop.src.name} to ${hop.dst.name}.`
-    : `The ${org} attack surface as a mountain: ${data.stats.nodes} holds on ${data.graph.layers.length} ledges, ${data.stats.routes} routes. No route selected.`;
+    : `The ${org} attack surface as a mountain: ${data.stats.nodes} nodes on ${data.graph.layers.length} layers, ${data.stats.routes} routes. No route selected.`;
   const marker = useMemo(() => {
     if (!cut || !c || !finding) return null;
     const h = finding.hops[c.index];
@@ -263,8 +263,8 @@ export default function Page() {
   const scanned = formatScanned(data.scan.scanned_at);
   const org = orgName(data);
   const flatLabel = finding
-    ? `Flat view of the ${org} graph, one column per ledge. Route ${finding.id} selected, ${finding.foothold.name} to ${finding.jewel.name}.`
-    : `Flat view of the ${org} graph, one column per ledge: ${data.stats.nodes} holds, ${data.stats.edges} relationships.`;
+    ? `Flat view of the ${org} graph, one column per layer. Route ${finding.id} selected, ${finding.foothold.name} to ${finding.jewel.name}.`
+    : `Flat view of the ${org} graph, one column per layer: ${data.stats.nodes} nodes, ${data.stats.edges} relationships.`;
 
   return (
     <AppShell title="Explore routes" bare defaultOpen={false}>

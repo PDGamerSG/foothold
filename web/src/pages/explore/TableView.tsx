@@ -24,7 +24,7 @@ export function TableView({ openIn }: { openIn: View }) {
             <th scope="col" className={TH}>Foothold</th>
             <th scope="col" className={TH}>Crown jewel</th>
             <th scope="col" className={TH}>Verdict</th>
-            <th scope="col" className={cn(TH, "text-right")}>Pitches</th>
+            <th scope="col" className={cn(TH, "text-right")}>Hops</th>
             <th scope="col" className={TH}>Best tested fix</th>
             <th scope="col" className={cn(TH, "text-right")}>Closes</th>
           </tr>
