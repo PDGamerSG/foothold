@@ -69,7 +69,6 @@ def test_start_script_serves_both_apis_read_only_on_the_ports_caddy_uses():
     assert re.search(rf"handle \{{.*?reverse_proxy 127\.0\.0\.1:{http}", CADDY, re.S)
 
 
-
 def test_relate_serve_restarts_alone_and_goes_first_when_memory_runs_out():
     """One statement can outgrow the instance; the kernel stops relate serve, not the
     container's other processes, and keep starts it again."""
@@ -87,9 +86,18 @@ def test_relate_serve_restarts_alone_and_goes_first_when_memory_runs_out():
 def test_keep_runs_a_stopped_command_again(tmp_path):
     keep = re.search(r"^keep\(\) \{\n.*?\n\}", START, re.M | re.S).group(0)
     runs = tmp_path / "runs"
-    script = f"set -euo pipefail\n{keep}\nkeep sh -c 'echo run >> \"$0\"' {runs} &\nsleep 2.5\nkill %1\n"
+    script = "\n".join(
+        [
+            "set -euo pipefail",
+            keep,
+            f"keep sh -c 'echo run >> \"$0\"' {runs} &",
+            "sleep 2.5",
+            "kill %1",
+        ]
+    )
     subprocess.run(["bash", "-c", script], check=True, capture_output=True, timeout=10)
     assert runs.read_text().count("run") >= 2
+
 
 def test_every_route_limits_request_bodies():
     blocks = re.findall(r"handle[^{]*\{(.*?)\n\t\}", CADDY, re.S)
