@@ -2,6 +2,7 @@ import { ArrowRightIcon, SearchIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AppShell } from "@/components/AppShell";
+import { ObsidianExport } from "@/components/ObsidianExport";
 import { WaitStatus } from "@/components/WaitStatus";
 import { Kicker } from "@/components/Kicker";
 import { Stat } from "@/components/Stat";
@@ -84,7 +85,10 @@ function OrgPanel({ org }: { org: OrgResult }) {
   return (
     <section aria-labelledby="org" className="space-y-4">
       <div className="space-y-1">
-        <h2 id="org" className="flex items-center gap-2 text-heading-m text-snow"><span aria-hidden className="h-4 w-1 rounded-full bg-rope" />Across all {org.repositories} repositories</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="org" className="flex items-center gap-2 text-heading-m text-snow"><span aria-hidden className="h-4 w-1 rounded-full bg-rope" />Across all {org.repositories} repositories</h2>
+          <ObsidianExport db="repos" />
+        </div>
         <p className="max-w-3xl text-body-s text-ink-3">
           All the repositories in one Relate graph ({org.graph.nodes} nodes, {org.graph.relationships} relationships), served read-only
           and queried live as this page loads. A foothold that appears in several repositories, such as the maintainer of an action
