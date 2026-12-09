@@ -1,4 +1,5 @@
 import { PlayIcon } from "lucide-react";
+import { useSessionState } from "@/lib/useSessionState";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { AppShell } from "@/components/AppShell";
@@ -264,7 +265,7 @@ export default function TryPage() {
   const { data } = useSite();
   const up = useApiStatus();
   const [scenarios, setScenarios] = useState<Scenario[] | null>(null);
-  const [tab, setTab] = useState("repos");
+  const [tab, setTab] = useSessionState("try.tab", "repos");
   useEffect(() => { loadScenarios().then(setScenarios, () => setScenarios([])); }, []);
   const status = useMemo(() => (
     up === null ? { tone: "bg-ink-3 animate-pulse", text: "Checking the hosted check endpoint…" }

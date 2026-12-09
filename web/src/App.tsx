@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from "react";
 import { Redirect, Route, Switch, useLocation } from "wouter";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
-import { AppShell } from "@/components/AppShell";
+import { AppFrame } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DataProvider } from "@/lib/DataProvider";
@@ -42,22 +42,45 @@ function PreloadPages() {
 }
 
 /**
- * Shown only if a page's code is still downloading when it is opened. App pages keep the sidebar and an empty
- * canvas instead of a blank screen; the landing draws nothing until it is in, as before.
+ * Where the reader was on each page, so Back and Forward return there instead of to the top. A new page opened by a
+ * link starts at its top, as a full page load would; a #hash still scrolls to its target.
  */
-function PageFallback() {
-  const [loc] = useLocation();
-  if (loc === "/") return null;
-  return <AppShell title="" defaultOpen={!loc.startsWith("/explore")}>{null}</AppShell>;
+const scrollAt = new Map<string, number>();
+let fromHistory = false;
+if (typeof window !== "undefined") {
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  window.addEventListener("popstate", () => { fromHistory = true; });
 }
 
-/** A new page starts at its top, as a full page load would (a #hash still scrolls to its target). */
 function ScrollReset() {
   const [loc] = useLocation();
   useEffect(() => {
-    if (!window.location.hash) window.scrollTo(0, 0);
+    const save = () => scrollAt.set(loc, window.scrollY);
+    if (window.location.hash) {
+      fromHistory = false;
+    } else if (fromHistory) {
+      fromHistory = false;
+      // The page may still be laying out (live panels, lazy parts): try for a moment until it is tall enough.
+      const y = scrollAt.get(loc) ?? 0;
+      const until = performance.now() + 1500;
+      const step = () => {
+        window.scrollTo(0, y);
+        if (Math.abs(window.scrollY - y) > 2 && performance.now() < until) requestAnimationFrame(step);
+      };
+      step();
+    } else {
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("scroll", save, { passive: true });
+    return () => window.removeEventListener("scroll", save);
   }, [loc]);
   return null;
+}
+
+/** A page that throws shows the error inside the frame; opening another page from the sidebar recovers. */
+function PageBoundary({ children }: { children: React.ReactNode }) {
+  const [loc] = useLocation();
+  return <AppErrorBoundary key={loc}>{children}</AppErrorBoundary>;
 }
 
 export default function App() {
@@ -65,9 +88,12 @@ export default function App() {
     <TooltipProvider delay={300}>
     <DataProvider loadMassif={loadMassif}>
       <AppErrorBoundary>
-      <Suspense fallback={<PageFallback />}>
-        <ScrollReset />
-        <PreloadPages />
+      <ScrollReset />
+      <PreloadPages />
+      <AppFrame>
+      <PageBoundary>
+      {/* The frame keeps the sidebar on screen while a page's code downloads; only the page area waits. */}
+      <Suspense fallback={null}>
         <Switch>
           <Route path="/" component={Landing} />
           <Route path="/story"><Redirect to="/" replace /></Route>
@@ -94,6 +120,8 @@ export default function App() {
           <Route component={NotFound} />
         </Switch>
       </Suspense>
+      </PageBoundary>
+      </AppFrame>
       </AppErrorBoundary>
       <Toaster position="bottom-center" />
     </DataProvider>

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSessionState } from "@/lib/useSessionState";
 import { Link } from "wouter";
 import { ExportButton } from "@/components/ExportButton";
 import { Stat } from "@/components/Stat";
@@ -46,7 +47,7 @@ export function AcmeQueue() {
     () => rankRoutes(live.result ? acmeRoutesFromLive(live.result.columns, live.result.rows) : acmeRoutesFromSite(data)),
     [live.result, data],
   );
-  const [filter, setFilter] = useState<QueueFilter>(NO_FILTER);
+  const [filter, setFilter] = useSessionState<QueueFilter>("queue.acme", NO_FILTER);
   const rows = filterRoutes(ranked, filter);
 
   // Layers every route crosses (its start and its end) do not narrow anything, so only the others are offered.
