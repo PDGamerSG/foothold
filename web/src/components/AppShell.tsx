@@ -12,6 +12,7 @@ import { runCypher } from "@/lib/live";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { REPO } from "./NavBar";
+import { TourReturn } from "./TourReturn";
 import { WorkspaceCard } from "./WorkspaceSwitch";
 
 type Item = { href: string; label: string; icon: typeof GaugeIcon; external?: boolean };
@@ -145,6 +146,7 @@ export function AppShell({ title, children, actions, bare = false, defaultOpen =
         {/* Block flow, so a page's mx-auto container takes the inset's width instead of its content's. */}
         <div className="w-full min-w-0">{children}</div>
         </>)}
+        <TourReturn />
       </SidebarInset>
     </SidebarProvider>
   );
