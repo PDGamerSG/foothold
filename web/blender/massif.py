@@ -9,6 +9,11 @@ massif-height.bin (height field). With --render, writes posters to <img>:
 massif-hero.jpg, massif-explore.jpg and og.jpg. The graph layout is not here:
 the app places nodes itself (src/scene/layout.ts).
 
+With --light, renders only the light-theme posters (massif-hero-light.jpg,
+massif-explore-light.jpg): paper rock and ink contours, as the app's light scene
+draws them (src/scene/palette.ts). Models are left as they are.
+  blender -b -P blender/massif.py -- public/models public/img --light --samples 64
+
 Coordinates in the JSON and the height field are three.js: Y up, phi = 0 faces +Z.
 """
 
@@ -27,8 +32,12 @@ MODELS = Path(argv[0])
 IMG = Path(argv[1])
 MODELS.mkdir(parents=True, exist_ok=True)
 IMG.mkdir(parents=True, exist_ok=True)
-RENDER = "--render" in argv
+LIGHT = "--light" in argv
+RENDER = "--render" in argv or LIGHT
 SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 96
+PCT = int(argv[argv.index("--percent") + 1]) if "--percent" in argv else 150  # poster size, % of 1440 x 900
+KEY_LIGHT = float(argv[argv.index("--key") + 1]) if "--key" in argv else 900.0  # light posters: key light, W (900 matches the app's light scene)
+SKY = float(argv[argv.index("--sky") + 1]) if "--sky" in argv else 0.4  # light posters: sky light on the rock (the camera always sees the full canvas)
 
 # ---------------------------------------------------------------- massif shape
 S = 0.15  # contour spacing; ledges sit midway between contour levels
@@ -106,24 +115,35 @@ for j in range(HSIZE):
         heights.append(height(x, z))
 hmin, hmax = min(heights), max(heights)
 q = [round((h - hmin) / (hmax - hmin) * 65535) for h in heights]
-(MODELS / "massif-height.bin").write_bytes(struct.pack(f"<{len(q)}H", *q))
-(MODELS / "massif.json").write_text(
-    json.dumps(
-        {
-            "layers": LAYERS,
-            "contour_spacing": S,
-            "ledge_heights": H,
-            "ground": GROUND,
-            "rings_deg": [[round(ring(k, math.radians(d - 180)), 5) for d in range(361)] for k in range(len(R))],
-            "height": {"size": HSIZE, "extent": HEXT, "min": hmin, "max": hmax,
-                       "file": "massif-height.bin", "encoding": "uint16-le"},
-        }
+if not LIGHT:
+    (MODELS / "massif-height.bin").write_bytes(struct.pack(f"<{len(q)}H", *q))
+    (MODELS / "massif.json").write_text(
+        json.dumps(
+            {
+                "layers": LAYERS,
+                "contour_spacing": S,
+                "ledge_heights": H,
+                "ground": GROUND,
+                "rings_deg": [[round(ring(k, math.radians(d - 180)), 5) for d in range(361)] for k in range(len(R))],
+                "height": {"size": HSIZE, "extent": HEXT, "min": hmin, "max": hmax,
+                           "file": "massif-height.bin", "encoding": "uint16-le"},
+            }
+        )
     )
-)
 
 # ---------------------------------------------------------------- Blender scene
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+
+
+def srgb(hex_: str) -> tuple:
+    """'#rrggbb' to linear RGBA, as Blender colour sockets take it."""
+    c = [int(hex_[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
+
+
+# Light theme colours: the page canvas, paper rock and contour ink (src/scene/palette.ts, SCENE.light).
+L_CANVAS, L_ROCK, L_INK = srgb("#f6f4f0"), srgb("#f3efe8"), srgb("#4a423a")
 
 
 def b(p) -> Vector:
@@ -209,8 +229,8 @@ def contour_material() -> bpy.types.Material:
     is_idx = nt.nodes.new("ShaderNodeMath"); is_idx.operation = "LESS_THAN"; is_idx.inputs[1].default_value = 0.05
     nt.links.new(fr5.outputs[0], is_idx.inputs[0])
     gain = nt.nodes.new("ShaderNodeMapRange")
-    gain.inputs["To Min"].default_value = 0.28
-    gain.inputs["To Max"].default_value = 0.95
+    gain.inputs["To Min"].default_value = 0.3 if LIGHT else 0.28
+    gain.inputs["To Max"].default_value = 0.72 if LIGHT else 0.95
     nt.links.new(is_idx.outputs[0], gain.inputs["Value"])
     strength0 = nt.nodes.new("ShaderNodeMath"); strength0.operation = "MULTIPLY"
     nt.links.new(ramp.outputs[0], strength0.inputs[0]); nt.links.new(gain.outputs[0], strength0.inputs[1])
@@ -229,6 +249,24 @@ def contour_material() -> bpy.types.Material:
     nt.links.new(dist.outputs["Value"], fade.inputs["Value"])
     strength = nt.nodes.new("ShaderNodeMath"); strength.operation = "MULTIPLY"
     nt.links.new(strength0.outputs[0], strength.inputs[0]); nt.links.new(fade.outputs[0], strength.inputs[1])
+    if LIGHT:
+        # Paper rock, ink contours at their own colour (as the app lays them over the lit rock), and the
+        # ground fading into the page canvas with distance.
+        bsdf.inputs["Base Color"].default_value = L_ROCK
+        ink = nt.nodes.new("ShaderNodeEmission")
+        ink.inputs["Color"].default_value = L_INK
+        canvas = nt.nodes.new("ShaderNodeEmission")
+        canvas.inputs["Color"].default_value = L_CANVAS
+        inked = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(strength0.outputs[0], inked.inputs["Fac"])
+        nt.links.new(bsdf.outputs[0], inked.inputs[1])
+        nt.links.new(ink.outputs[0], inked.inputs[2])
+        faded = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(fade.outputs[0], faded.inputs["Fac"])
+        nt.links.new(canvas.outputs[0], faded.inputs[1])
+        nt.links.new(inked.outputs[0], faded.inputs[2])
+        nt.links.new(faded.outputs[0], out.inputs[0])
+        return m
     alpha_mix = nt.nodes.new("ShaderNodeMix"); alpha_mix.data_type = "RGBA"
     alpha_mix.inputs["A"].default_value = (0.0035, 0.0043, 0.0040, 1)
     alpha_mix.inputs["B"].default_value = (0.014, 0.018, 0.016, 1)
@@ -256,32 +294,34 @@ def bake_ao(ob) -> None:
         print("AO bake failed:", exc)
 
 
-# --- web mesh: lower resolution, AO baked, exported alone
-web = build_terrain("massif", 30.0, 220)
-web.data.materials.append(bpy.data.materials.new("MassifWeb"))
-bake_ao(web)
-bpy.ops.object.select_all(action="DESELECT")
-web.select_set(True)
-bpy.ops.export_scene.gltf(
-    filepath=str(MODELS / "massif.glb"),
-    export_format="GLB",
-    use_selection=True,
-    export_yup=True,
-    export_apply=True,
-    export_normals=True,
-    export_texcoords=False,
-    export_materials="NONE",
-    export_vertex_color="ACTIVE",
-    export_all_vertex_colors=False,
-    export_meshopt_compression_enable=True,
-)
-print("exported massif.glb")
+# --- web mesh: lower resolution, AO baked, exported alone (not in --light, which only renders posters)
+if not LIGHT:
+    web = build_terrain("massif", 30.0, 220)
+    web.data.materials.append(bpy.data.materials.new("MassifWeb"))
+    bake_ao(web)
+    bpy.ops.object.select_all(action="DESELECT")
+    web.select_set(True)
+    bpy.ops.export_scene.gltf(
+        filepath=str(MODELS / "massif.glb"),
+        export_format="GLB",
+        use_selection=True,
+        export_yup=True,
+        export_apply=True,
+        export_normals=True,
+        export_texcoords=False,
+        export_materials="NONE",
+        export_vertex_color="ACTIVE",
+        export_all_vertex_colors=False,
+        export_meshopt_compression_enable=True,
+    )
+    print("exported massif.glb")
 
 if not RENDER:
     sys.exit(0)
 
 # --- render mesh: higher resolution, contour material
-bpy.data.objects.remove(web, do_unlink=True)
+if not LIGHT:
+    bpy.data.objects.remove(web, do_unlink=True)
 hi = build_terrain("massif_hi", 34.0, 460)
 hi.data.materials.append(contour_material())
 
@@ -289,8 +329,18 @@ world = bpy.data.worlds.new("World")
 scene.world = world
 world.use_nodes = True
 bg = world.node_tree.nodes["Background"]
-bg.inputs["Color"].default_value = (0.0035, 0.0043, 0.0040, 1)
+# Light: the page canvas is both the sky the camera sees and the soft sky light on the paper rock.
+bg.inputs["Color"].default_value = L_CANVAS if LIGHT else (0.0035, 0.0043, 0.0040, 1)
 bg.inputs["Strength"].default_value = 1.0
+if LIGHT:
+    # The camera sees the sky at full strength (the canvas colour exactly); the rock is lit by a dimmer sky.
+    wt = world.node_tree
+    path = wt.nodes.new("ShaderNodeLightPath")
+    strength = wt.nodes.new("ShaderNodeMapRange")
+    strength.inputs["To Min"].default_value = SKY
+    strength.inputs["To Max"].default_value = 1.0
+    wt.links.new(path.outputs["Is Camera Ray"], strength.inputs["Value"])
+    wt.links.new(strength.outputs["Result"], bg.inputs["Strength"])
 
 
 def area(name, loc, rot, energy, size, color):
@@ -304,9 +354,12 @@ def area(name, loc, rot, energy, size, color):
     scene.collection.objects.link(ob)
 
 
-area("Key", (-9, 6, 9), (40, 0, -125), 2200, 6, (0.80, 0.86, 1.0))
-area("Rim", (8, 9, 4), (70, 0, 140), 380, 4, (1.0, 0.55, 0.35))
-area("Fill", (2, -14, 3), (80, 0, 10), 120, 10, (0.75, 0.8, 0.8))
+if LIGHT:
+    area("Key", (-9, 6, 9), (40, 0, -125), KEY_LIGHT, 6, (1.0, 0.97, 0.92))
+else:
+    area("Key", (-9, 6, 9), (40, 0, -125), 2200, 6, (0.80, 0.86, 1.0))
+    area("Rim", (8, 9, 4), (70, 0, 140), 380, 4, (1.0, 0.55, 0.35))
+    area("Fill", (2, -14, 3), (80, 0, 10), 120, 10, (0.75, 0.8, 0.8))
 
 scene.render.engine = "CYCLES"
 scene.cycles.samples = SAMPLES
@@ -320,11 +373,16 @@ try:
     scene.cycles.device = "GPU"
 except Exception as exc:  # noqa: BLE001
     print("GPU setup failed, CPU render:", exc)
-scene.view_settings.view_transform = "AgX"
-scene.view_settings.look = "AgX - Medium High Contrast"
+if LIGHT:
+    # No tone curve: the sky must come out as the page canvas exactly, as in the app (NoToneMapping).
+    scene.view_settings.view_transform = "Standard"
+    scene.view_settings.look = "None"
+else:
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
 scene.render.resolution_x = 1440
 scene.render.resolution_y = 900
-scene.render.resolution_percentage = 150
+scene.render.resolution_percentage = PCT
 scene.render.image_settings.file_format = "PNG"
 
 
@@ -363,11 +421,16 @@ for key, c in CAMS.items():
     cams[key] = camera(key, c["eye"], c["target"], c["lens"], c["shift_x"], c["shift_y"])
     scene.camera = cams[key]
     bpy.context.view_layer.update()
-    png = IMG / f"_{key}.png"
+    suffix = "-light" if LIGHT else ""
+    png = IMG / f"_{key}{suffix}.png"
     scene.render.filepath = str(png)
     bpy.ops.render.render(write_still=True)
-    save_jpeg(png, IMG / f"massif-{key}.jpg")
-    print("rendered", key)
+    save_jpeg(png, IMG / f"massif-{key}{suffix}.jpg")
+    print("rendered", key + suffix)
+
+if LIGHT:
+    print("done")
+    sys.exit(0)
 
 scene.camera = cams["hero"]
 scene.render.resolution_x = 1200

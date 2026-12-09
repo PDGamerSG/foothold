@@ -7,7 +7,7 @@ import { MiniTable } from "@/pages/dashboard/marks";
 import { RepoGraph } from "./RepoGraph";
 
 const SEV = {
-  high: "bg-rope-fill text-snow ring-rope-edge",
+  high: "bg-rope-fill text-on-rope ring-rope-edge",
   medium: "bg-rope-tint text-rope ring-rope/40",
   low: "bg-lift text-ink-2 ring-transparent",
 } as const;

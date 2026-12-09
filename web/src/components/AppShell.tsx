@@ -1,6 +1,6 @@
 import {
   BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
-  GaugeIcon, GitPullRequestArrowIcon, HouseIcon, ListOrderedIcon, NetworkIcon, ScaleIcon, TerminalIcon, WrenchIcon,
+  GaugeIcon, GitPullRequestArrowIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -9,6 +9,7 @@ import {
   SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { runCypher } from "@/lib/live";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { REPO } from "./NavBar";
@@ -87,6 +88,24 @@ function StoreStatus() {
   );
 }
 
+/** Switches between the light (default) and dark themes; remembered across visits. */
+function ThemeToggle() {
+  const [theme, setTheme] = useTheme();
+  const next = theme === "dark" ? "light" : "dark";
+  const label = next === "dark" ? "Dark theme" : "Light theme";
+  const Icon = next === "dark" ? MoonIcon : SunIcon;
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton tooltip={label} onClick={() => setTheme(next)} aria-label={`Switch to the ${next} theme`}>
+          <Icon />
+          <span>{label}</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}
+
 /**
  * The app's frame: navigation in a collapsible sidebar on the left (a sheet on phones), the page on the right.
  * ⌘B or Ctrl+B collapses it to icons.
@@ -131,6 +150,7 @@ export function AppShell({ title, children, actions, bare = false, defaultOpen =
         </SidebarContent>
         <SidebarFooter className="gap-3 pb-4">
           <WorkspaceCard />
+          <ThemeToggle />
           <StoreStatus />
         </SidebarFooter>
         <SidebarRail />

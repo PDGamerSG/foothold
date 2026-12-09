@@ -412,7 +412,7 @@ export default function TourPage() {
                 >
                   <span className={cn(
                     "grid size-6 shrink-0 place-items-center rounded-full font-mono text-code",
-                    i === step ? "bg-rope-fill text-white" : i < step ? "bg-lichen-tint text-lichen" : "bg-raised text-ink-3",
+                    i === step ? "bg-rope-fill text-on-rope" : i < step ? "bg-lichen-tint text-lichen" : "bg-raised text-ink-3",
                   )}>
                     {i < step ? <CheckIcon aria-hidden className="size-3.5" /> : i + 1}
                   </span>

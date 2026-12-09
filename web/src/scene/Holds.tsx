@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { GraphNode } from "@/lib/types";
 import type { Layout } from "./layout";
-import { C } from "./palette";
+import { SCENE, type ScenePalette } from "./palette";
+import type { Theme } from "@/lib/theme";
 
 type Glyph = "foothold" | "credential" | "agent" | "job" | "principal" | "jewel";
 const glyphOf = (n: GraphNode): Glyph =>
@@ -27,6 +28,7 @@ export interface HoldsProps {
   hovered: string | null;
   onHover?: (key: string | null) => void;
   onSelect?: (key: string) => void;
+  pal: ScenePalette;
 }
 
 /** Invisible, larger spheres that catch the pointer: the glyphs themselves are about 0.1 units. */
@@ -38,21 +40,28 @@ const RING = new THREE.RingGeometry(0.3, 0.42, 40);
  * Every material a hold can wear, made once for the app's lifetime like the geometries above. Nothing is created,
  * cached or disposed during render, so StrictMode's double effects never dispose a material still in use.
  */
-const glow = (hex: string) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(2.2), toneMapped: false, transparent: true });
-const LOOK = {
-  rope: glow(C.ropeLit), // lit on a reachable route; HDR so it passes the bloom threshold
-  chalk: glow(C.chalkLit), // lit on an unknown route
-  snowLit: glow(C.snow), // a lit crown jewel
-  plain: new THREE.MeshBasicMaterial({ color: C.snow, transparent: true }),
-  dim: new THREE.MeshBasicMaterial({ color: C.snow, transparent: true, opacity: C.dim }),
-};
+function looks(pal: ScenePalette) {
+  // Dark: HDR, so a lit hold passes the bloom threshold. Light: the colour itself.
+  const glow = (hex: string) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(pal.glow.hold), toneMapped: false, transparent: true });
+  return {
+    look: {
+      rope: glow(pal.ropeLit), // lit on a reachable route
+      chalk: glow(pal.chalkLit), // lit on an unknown route
+      snowLit: glow(pal.ink), // a lit crown jewel
+      plain: new THREE.MeshBasicMaterial({ color: pal.ink, transparent: true }),
+      dim: new THREE.MeshBasicMaterial({ color: pal.ink, transparent: true, opacity: pal.dim }),
+    },
+    halo: {
+      lit: new THREE.MeshBasicMaterial({ color: pal.ink, transparent: true, opacity: 0.16, depthWrite: false }),
+      dim: new THREE.MeshBasicMaterial({ color: pal.ink, transparent: true, opacity: 0.06, depthWrite: false }),
+    },
+  };
+}
+const LOOKS: Record<Theme, ReturnType<typeof looks>> = { dark: looks(SCENE.dark), light: looks(SCENE.light) };
 const HIT_MATERIAL = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-const HALO = {
-  lit: new THREE.MeshBasicMaterial({ color: C.snow, transparent: true, opacity: 0.16, depthWrite: false }),
-  dim: new THREE.MeshBasicMaterial({ color: C.snow, transparent: true, opacity: 0.06, depthWrite: false }),
-};
 
-export function Holds({ nodes, layout, route, chalk, cutAfter, hovered, onHover, onSelect }: HoldsProps) {
+export function Holds({ nodes, layout, route, chalk, cutAfter, hovered, onHover, onSelect, pal }: HoldsProps) {
+  const { look: LOOK, halo: HALO } = LOOKS[pal.theme];
   return (
     <group>
       {nodes.map((n) => {

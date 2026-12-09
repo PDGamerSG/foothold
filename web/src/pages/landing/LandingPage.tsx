@@ -5,7 +5,8 @@ import { SilentBoundary } from "@/components/SilentBoundary";
 import { useReducedMotion } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { hasWebGL2 } from "@/scene/webgl";
-import { HERO_POSTER, posterFocus } from "./poster";
+import { useTheme } from "@/lib/theme";
+import { posterFocus, posterSrc } from "./poster";
 import { Footer } from "./sections/Footer";
 import { Hero } from "./sections/Hero";
 import { LiveSection } from "./sections/LiveSection";
@@ -22,6 +23,7 @@ export default function Page() {
   const reduced = useReducedMotion();
   const webgl = useMemo(() => hasWebGL2(), []);
   const wide = useMediaQuery("(min-width: 768px)");
+  const [theme] = useTheme();
 
   // A link to /#start from another page lands before the sections exist; scroll once they do.
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function Page() {
       {/* One fixed scene behind normal page scroll. Under 768 px it sits behind the copy at 45%, massif centred. */}
       <div className="fixed inset-0 z-0 overflow-hidden opacity-45 md:opacity-100">
         <img
-          src={HERO_POSTER} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover"
+          src={posterSrc("hero", theme)} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: `${posterFocus(wide) * 100}% 50%` }}
         />
         {/* A 3D chunk, model or context that fails leaves the poster and the page as they are. */}

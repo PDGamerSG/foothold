@@ -15,7 +15,7 @@ import { CutDriver, CutMarker, Deferred, ledgePoint, ledgeTags } from "@/scene/S
 import { BEATS, HERO_SHOT, landingShots, type Shot } from "./beats";
 import { HERO_ROUTE, holdCallouts, type HoldCallout } from "./copy";
 import { LandingCamera, posterLens } from "./LandingCamera";
-import { HERO_POSTER, posterFocus } from "./poster";
+import { posterFocus } from "./poster";
 
 const FIRST_PITCH = BEATS.indexOf("pitch1");
 const CUT = BEATS.indexOf("cut");
@@ -185,7 +185,7 @@ export default function LandingScene({ beat, cutOn, index, reduced }: {
         draw={draw}
         hovered={null}
         frameloop="always"
-        poster={HERO_POSTER}
+        poster="hero"
         posterFocus={posterFocus(wide)}
         label={label}
         onReady={onReady}

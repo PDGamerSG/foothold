@@ -16,7 +16,7 @@ const variants = cva(
     variants: {
       variant: {
         default:
-          "border-rope-edge bg-rope-fill text-snow shadow-[inset_0_1px_0_rgb(255_235_220/0.18),0_1px_2px_rgb(0_0_0/0.35)] hover:bg-rope-fill-hover active:bg-rope-fill-press active:shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)]",
+          "border-rope-edge bg-rope-fill text-on-rope shadow-[inset_0_1px_0_rgb(255_235_220/0.18),0_1px_2px_rgb(0_0_0/0.35)] hover:bg-rope-fill-hover active:bg-rope-fill-press active:shadow-[inset_0_1px_2px_rgb(0_0_0/0.25)]",
         outline:
           "border-line-strong bg-raised text-snow shadow-[inset_0_1px_0_rgb(255_245_230/0.05),0_1px_2px_rgb(0_0_0/0.3)] hover:border-line-hover hover:bg-lift aria-expanded:bg-lift",
         secondary:

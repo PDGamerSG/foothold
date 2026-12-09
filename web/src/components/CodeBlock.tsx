@@ -33,6 +33,6 @@ export function CodeBlock({ code, lang, className }: { code: string; lang: "diff
     return () => { live = false; };
   }, [code, lang]);
   return html
-    ? <div className={`overflow-x-auto rounded-md border border-line font-mono text-code shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] [&_pre]:bg-canvas! [&_pre]:p-3.5 ${className ?? ""}`} dangerouslySetInnerHTML={{ __html: html }} />
-    : <pre className={`overflow-x-auto rounded-md border border-line bg-canvas p-3.5 font-mono text-code text-ink-2 shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] ${className ?? ""}`}>{code}</pre>;
+    ? <div className={`dark overflow-x-auto rounded-md border border-line font-mono text-code shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] [&_pre]:bg-canvas! [&_pre]:p-3.5 ${className ?? ""}`} dangerouslySetInnerHTML={{ __html: html }} />
+    : <pre className={`dark overflow-x-auto rounded-md border border-line bg-canvas p-3.5 font-mono text-code text-ink-2 shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] ${className ?? ""}`}>{code}</pre>;
 }
