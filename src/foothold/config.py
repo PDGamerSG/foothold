@@ -97,6 +97,8 @@ class Config:
     # Evaluate time conditions as of this moment instead of the time of the scan.
     as_of: datetime | None = None
     exceptions: list[AcceptedRisk] = field(default_factory=list)
+    # Other AWS accounts the organization runs: still footholds, but not outsiders.
+    trusted_accounts: list[str] = field(default_factory=list)
 
     @property
     def today(self) -> date:
@@ -141,6 +143,13 @@ def load_config(root: Path) -> Config:
         aws_account=str(_require(data, "aws_account", "foothold.yml")),
         as_of=_as_of(data.get("as_of")),
     )
+    for i, acct in enumerate(data.get("trusted_accounts") or []):
+        acct = str(acct)
+        if not re.fullmatch(r"\d{12}", acct):
+            raise ConfigError(
+                f"foothold.yml{pointer('trusted_accounts', i)}: an AWS account is 12 digits"
+            )
+        cfg.trusted_accounts.append(acct)
     for i, r in enumerate(data.get("repos") or []):
         where = f"foothold.yml{pointer('repos', i)}"
         subject = str(r.get("oidc_subject", "legacy"))

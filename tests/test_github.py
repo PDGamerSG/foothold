@@ -120,7 +120,7 @@ OIDC_JOB = """
 """
 
 
-def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
+def _oidc_build(tmp_path, pattern, repo_extra=""):
     import json
 
     from test_actions_rules import write_input
@@ -153,8 +153,31 @@ def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
         }
     )
     (root / "aws" / "authz.json").write_text(json.dumps(authz, indent=2))
-    b = build(root)
-    return [e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC")]
+    return build(root)
+
+
+def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
+    b = _oidc_build(tmp_path, pattern, repo_extra)
+    # Jobs only: an outsider's own token (scouts/trust.py) is tested in test_trust.py.
+    return [e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC") if e.src[0] == "Job"]
+
+
+def _outsider_verdicts(b) -> dict[str, str]:
+    return {
+        e.src[1]: e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC") if e.src[0] == "Identity"
+    }
+
+
+def test_an_owner_prefix_wildcard_lets_a_look_alike_owner_in(tmp_path):
+    # "repo:ex*" also matches an owner named "ex-anything", which anyone can register.
+    assert _outsider_verdicts(_oidc_build(tmp_path / "a", "repo:ex*")) == {
+        "github:anyone": "reachable"
+    }
+    # With the slash, only the organization's own repositories match.
+    assert _outsider_verdicts(_oidc_build(tmp_path / "b", "repo:ex/*")) == {
+        "github:org:ex": "unknown"
+    }
+    assert _outsider_verdicts(_oidc_build(tmp_path / "c", "repo:ex/site:*")) == {}
 
 
 def test_immutable_repo_does_not_match_a_legacy_trust_pattern(tmp_path):

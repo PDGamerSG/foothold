@@ -480,10 +480,91 @@ def _drop_id_token(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
 
 
 def _oidc(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    if edge.src[0] == "Identity":
+        # An outsider presents a token from their own repository (scouts/trust.py): only
+        # the trust policy can keep them out.
+        return _narrow_oidc(b, edge, None)
     job = _job(b, edge.src[1])
     if job is None:
         return []
     return _narrow_oidc(b, edge, job) + _drop_id_token(b, edge, job)
+
+
+def _trust_principal(b: Build, edge: Edge, resolve: ShaResolver | None) -> list[Candidate]:
+    """Take an outside AWS account out of a role's trust policy (scouts/trust.py)."""
+    if b.aws is None or edge.src[0] != "Identity":
+        return []
+    account = b.aws.account
+    role = account.principals.get(edge.dst[1])
+    disc = str(edge.discriminator or "")
+    if role is None or not disc.startswith(("account:", "any-account")):
+        return []
+    outside = disc.removeprefix("account:") if disc.startswith("account:") else None
+    own_root = f"arn:aws:iam::{account.account_id}:root"
+    doc = account.doc
+    edits: list[Edit] = []
+    for stmt in role.trust:
+        if stmt.effect != "Allow":
+            continue
+        raw = _resolve(doc.data, stmt.evidence.pointer)
+        if not isinstance(raw, dict):
+            continue
+        principal = raw.get("Principal")
+        if outside is None:
+            if principal == "*":
+                new_principal: Any = {"AWS": own_root}
+            elif isinstance(principal, dict) and principal.get("AWS") in ("*", ["*"]):
+                new_principal = {**principal, "AWS": own_root}
+            else:
+                continue
+            new = copy.deepcopy(raw)
+            new["Principal"] = new_principal
+            edits.append(JsonEdit(doc.path, stmt.evidence.pointer, new))
+            continue
+        if not isinstance(principal, dict) or "AWS" not in principal:
+            continue
+        values = principal["AWS"] if isinstance(principal["AWS"], list) else [principal["AWS"]]
+        keep = [v for v in values if f":{outside}:" not in str(v) and str(v) != outside]
+        if len(keep) == len(values):
+            continue
+        others = {k: v for k, v in principal.items() if k != "AWS"}
+        if keep or others:
+            new = copy.deepcopy(raw)
+            new["Principal"] = {
+                **others,
+                **({"AWS": keep if len(keep) > 1 else keep[0]} if keep else {}),
+            }
+            edits.append(JsonEdit(doc.path, stmt.evidence.pointer, new))
+        else:
+            edits.append(JsonEdit(doc.path, stmt.evidence.pointer, remove=True))
+    if not edits:
+        return []
+    if outside is None:
+        title = f"Trust only principals of account {account.account_id} on {role.name}"
+        why = (
+            f'"Principal": "*" lets any AWS account assume {role.name}. Naming the account '
+            "root keeps every principal of this account that its own policies allow."
+        )
+        cid = f"trust-own-account:{role.name}"
+    else:
+        title = f"Remove account {outside} from the trust policy of {role.name}"
+        why = (
+            f"Account {outside} can assume {role.name} whatever this account's policies say. "
+            "Every other principal the trust policy names keeps access."
+        )
+        cid = f"remove-trust-account:{outside}@{role.name}"
+    # Several edits to one statement list must apply from the last index up.
+    edits.sort(key=lambda e: e.pointer, reverse=True)
+    return [
+        Candidate(
+            id=cid,
+            template=cid.split(":", 1)[0],
+            title=title,
+            rationale=why,
+            edits=edits,
+            hop=edge.key,
+        )
+    ]
 
 
 # ---- AWS IAM --------------------------------------------------------------------
@@ -816,6 +897,7 @@ GENERATORS: dict[str, Callable[[Build, Edge, ShaResolver | None], list[Candidate
     "CAN_RUN_CODE_IN": _code_in,
     "RUNS_ON": _runs_on,
     "ASSUMES_VIA_OIDC": _oidc,
+    "CAN_ASSUME": _trust_principal,
     "CAN_ESCALATE_TO": _escalate,
     "ALLOWED": _allowed,
     "CAN_INSTRUCT": _instruct,
