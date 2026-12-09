@@ -286,7 +286,7 @@ export default function TryPage() {
           <p className="label flex items-center gap-2 text-ink-3" role="status"><span aria-hidden className={`size-1.5 rounded-full ${status.tone}`} />{status.text}</p>
         </header>
         <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
-          <TabsList variant="line" className="gap-4">
+          <TabsList variant="line" className="max-w-full gap-4 overflow-x-auto">
             <TabsTrigger value="repos">Your repositories</TabsTrigger>
             <TabsTrigger value="examples">Example pull requests</TabsTrigger>
             <TabsTrigger value="own">Write your own edit</TabsTrigger>

@@ -62,7 +62,7 @@ export function AskTheGraph() {
       <ul className="flex flex-wrap gap-1.5" aria-label="Example questions">
         {EXAMPLES.map((q) => (
           <li key={q}>
-            <Button variant="secondary" size="xs" className="h-7 px-2.5 text-body-s" onClick={() => ask(q)}>{q}</Button>
+            <Button variant="secondary" size="xs" className="h-auto min-h-7 px-2.5 py-1 text-left text-body-s whitespace-normal" onClick={() => ask(q)}>{q}</Button>
           </li>
         ))}
       </ul>
