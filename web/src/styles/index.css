@@ -228,6 +228,10 @@
      inherits the body colour stays readable there. */
   .dark { color: var(--color-snow); }
   html, body, #root { height: 100%; }
+  /* A grid item's minimum width defaults to its content's, so one long unbroken line (a route, a nowrap label) widens
+     its column past a phone's screen and the whole page zooms out. Grid items may shrink; long content wraps,
+     truncates or scrolls inside its own box. */
+  .grid > * { min-width: 0; }
   body {
     background: var(--color-canvas);
     color: var(--color-snow);
