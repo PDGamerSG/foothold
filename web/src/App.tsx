@@ -20,6 +20,12 @@ const RepoPage = lazy(() => import("@/pages/repos/ReposPage").then((m) => ({ def
 const RepoScanPage = lazy(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoScanPage })));
 const ReportPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
 const FleetPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
+const TourPage = lazy(() => import("@/pages/tour/TourPage"));
+const BriefingPage = lazy(() => import("@/pages/briefing/BriefingPage"));
+const QueuePage = lazy(() => import("@/pages/queue/QueuePage"));
+const AgentsPage = lazy(() => import("@/pages/agents/AgentsPage"));
+const NodePage = lazy(() => import("@/pages/node/NodePage"));
+const EvaluationPage = lazy(() => import("@/pages/evaluation/EvaluationPage"));
 
 /** A new page starts at its top, as a full page load would (a #hash still scrolls to its target). */
 function ScrollReset() {
@@ -52,6 +58,13 @@ export default function App() {
           <Route path="/explore" component={Explore} />
           <Route path="/plan" component={PlanPage} />
           <Route path="/queries" component={QueriesPage} />
+          <Route path="/tour" component={TourPage} />
+          <Route path="/briefing" component={BriefingPage} />
+          <Route path="/queue" component={QueuePage} />
+          <Route path="/agents" component={AgentsPage} />
+          <Route path="/node" component={NodePage} />
+          <Route path="/node/:key" component={NodePage} />
+          <Route path="/evaluation" component={EvaluationPage} />
           <Route component={NotFound} />
         </Switch>
       </Suspense>

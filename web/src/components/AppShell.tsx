@@ -1,6 +1,6 @@
 import {
-  BookOpenIcon, BoxesIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon, GaugeIcon, GitPullRequestArrowIcon,
-  HouseIcon, NetworkIcon, TerminalIcon, WrenchIcon,
+  BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
+  GaugeIcon, GitPullRequestArrowIcon, HouseIcon, ListOrderedIcon, NetworkIcon, ScaleIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -12,20 +12,35 @@ import { runCypher } from "@/lib/live";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { REPO } from "./NavBar";
+import { WorkspaceCard } from "./WorkspaceSwitch";
 
 type Item = { href: string; label: string; icon: typeof GaugeIcon; external?: boolean };
 
-/** The app's pages in three groups. Everything opens inside the app, with this sidebar. */
+/** The app's pages in the order a first-time reader needs them. Everything opens inside the app, with this sidebar. */
 export const NAV: { label: string; items: Item[] }[] = [
   {
     label: "Start",
     items: [
       { href: "/", label: "Home", icon: HouseIcon },
+      { href: "/tour", label: "Start here", icon: CompassIcon },
       { href: "/dashboard", label: "Live dashboard", icon: GaugeIcon },
-      { href: "/repos", label: "Repositories", icon: FolderGit2Icon },
-      { href: "/try", label: "Try a pull request", icon: GitPullRequestArrowIcon },
+      { href: "/briefing", label: "Briefing", icon: ClipboardListIcon },
+    ],
+  },
+  {
+    label: "Investigate",
+    items: [
       { href: "/explore", label: "Explore routes", icon: NetworkIcon },
+      { href: "/try", label: "Try a pull request", icon: GitPullRequestArrowIcon },
+      { href: "/queue", label: "Risk queue", icon: ListOrderedIcon },
       { href: "/plan", label: "Fix plan", icon: WrenchIcon },
+    ],
+  },
+  {
+    label: "Your code",
+    items: [
+      { href: "/repos", label: "Repositories", icon: FolderGit2Icon },
+      { href: "/agents", label: "Connect an agent", icon: BotIcon },
     ],
   },
   {
@@ -39,6 +54,7 @@ export const NAV: { label: string; items: Item[] }[] = [
     label: "Learn",
     items: [
       { href: "/how-it-works", label: "How it works", icon: BookOpenIcon },
+      { href: "/evaluation", label: "Evaluation", icon: ScaleIcon },
       { href: "/report", label: "Scan report", icon: FileTextIcon },
       { href: "/fleet", label: "Fleet on Aura", icon: BoxesIcon },
       { href: REPO, label: "GitHub", icon: ExternalLinkIcon, external: true },
@@ -112,7 +128,8 @@ export function AppShell({ title, children, actions, bare = false, defaultOpen =
             </SidebarGroup>
           ))}
         </SidebarContent>
-        <SidebarFooter className="pb-4">
+        <SidebarFooter className="gap-3 pb-4">
+          <WorkspaceCard />
           <StoreStatus />
         </SidebarFooter>
         <SidebarRail />
