@@ -26,6 +26,7 @@ const QueuePage = lazy(() => import("@/pages/queue/QueuePage"));
 const AgentsPage = lazy(() => import("@/pages/agents/AgentsPage"));
 const NodePage = lazy(() => import("@/pages/node/NodePage"));
 const EvaluationPage = lazy(() => import("@/pages/evaluation/EvaluationPage"));
+const HistoryPage = lazy(() => import("@/pages/history/HistoryPage"));
 
 /** A new page starts at its top, as a full page load would (a #hash still scrolls to its target). */
 function ScrollReset() {
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="/node" component={NodePage} />
           <Route path="/node/:key" component={NodePage} />
           <Route path="/evaluation" component={EvaluationPage} />
+          <Route path="/history" component={HistoryPage} />
           <Route component={NotFound} />
         </Switch>
       </Suspense>

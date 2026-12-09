@@ -1,6 +1,6 @@
 import {
   BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
-  GaugeIcon, GitPullRequestArrowIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
+  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -36,6 +36,7 @@ export const NAV: { label: string; items: Item[] }[] = [
       { href: "/try", label: "Try a pull request", icon: GitPullRequestArrowIcon },
       { href: "/queue", label: "Risk queue", icon: ListOrderedIcon },
       { href: "/plan", label: "Fix plan", icon: WrenchIcon },
+      { href: "/history", label: "History", icon: HistoryIcon },
     ],
   },
   {
