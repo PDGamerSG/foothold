@@ -53,6 +53,12 @@ describe("runCypher", () => {
     expect((err as LiveError).message).toBe("write not allowed");
     expect((err as LiveError).code).toBe("42N00");
   });
+  it("asks for a retry when the server restarts (502)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("bad gateway", { status: 502 })));
+    const err = await runCypher("MATCH (a)-[*1..4]-(b) RETURN count(*)", {}, { url: "http://x" }).catch((e: unknown) => e);
+    expect((err as LiveError).message).toMatch(/Run it again/);
+    expect((err as LiveError).code).toBe("502");
+  });
   it("raises when the endpoint is unreachable", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
     await expect(runCypher("RETURN 1", {}, { url: "http://x" })).rejects.toThrow("not reachable");
