@@ -1,32 +1,55 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Redirect, Route, Switch, useLocation } from "wouter";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
+import { AppShell } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DataProvider } from "@/lib/DataProvider";
+import { lazyPage, preloadWhenIdle } from "@/lib/lazyPage";
 import { loadMassif } from "@/scene/massif";
 import NotFound from "@/pages/NotFound";
 
-const Landing = lazy(() => import("@/pages/landing/LandingPage"));
-const Explore = lazy(() => import("@/pages/explore/ExplorePage"));
-const PlanPage = lazy(() => import("@/pages/PlanPage"));
-const QueriesPage = lazy(() => import("@/pages/QueriesPage"));
-const HowItWorks = lazy(() => import("@/pages/how/HowItWorksPage"));
-const Dashboard = lazy(() => import("@/pages/dashboard/DashboardPage"));
-const TryPage = lazy(() => import("@/pages/try/TryPage"));
-const ConsolePage = lazy(() => import("@/pages/ConsolePage"));
-const ReposPage = lazy(() => import("@/pages/repos/ReposPage"));
-const RepoPage = lazy(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoPage })));
-const RepoScanPage = lazy(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoScanPage })));
-const ReportPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
-const FleetPage = lazy(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
-const TourPage = lazy(() => import("@/pages/tour/TourPage"));
-const BriefingPage = lazy(() => import("@/pages/briefing/BriefingPage"));
-const QueuePage = lazy(() => import("@/pages/queue/QueuePage"));
-const AgentsPage = lazy(() => import("@/pages/agents/AgentsPage"));
-const NodePage = lazy(() => import("@/pages/node/NodePage"));
-const EvaluationPage = lazy(() => import("@/pages/evaluation/EvaluationPage"));
-const HistoryPage = lazy(() => import("@/pages/history/HistoryPage"));
+const Landing = lazyPage(() => import("@/pages/landing/LandingPage"));
+const Explore = lazyPage(() => import("@/pages/explore/ExplorePage"));
+const PlanPage = lazyPage(() => import("@/pages/PlanPage"));
+const QueriesPage = lazyPage(() => import("@/pages/QueriesPage"));
+const HowItWorks = lazyPage(() => import("@/pages/how/HowItWorksPage"));
+const Dashboard = lazyPage(() => import("@/pages/dashboard/DashboardPage"));
+const TryPage = lazyPage(() => import("@/pages/try/TryPage"));
+const ConsolePage = lazyPage(() => import("@/pages/ConsolePage"));
+const ReposPage = lazyPage(() => import("@/pages/repos/ReposPage"));
+const RepoPage = lazyPage(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoPage })));
+const RepoScanPage = lazyPage(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoScanPage })));
+const ReportPage = lazyPage(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
+const FleetPage = lazyPage(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
+const TourPage = lazyPage(() => import("@/pages/tour/TourPage"));
+const BriefingPage = lazyPage(() => import("@/pages/briefing/BriefingPage"));
+const QueuePage = lazyPage(() => import("@/pages/queue/QueuePage"));
+const AgentsPage = lazyPage(() => import("@/pages/agents/AgentsPage"));
+const NodePage = lazyPage(() => import("@/pages/node/NodePage"));
+const EvaluationPage = lazyPage(() => import("@/pages/evaluation/EvaluationPage"));
+const HistoryPage = lazyPage(() => import("@/pages/history/HistoryPage"));
+
+const PAGES = [
+  Landing, Explore, PlanPage, QueriesPage, HowItWorks, Dashboard, TryPage, ConsolePage, ReposPage, RepoPage, RepoScanPage,
+  ReportPage, FleetPage, TourPage, BriefingPage, QueuePage, AgentsPage, NodePage, EvaluationPage, HistoryPage,
+];
+
+/** Once the first page is on screen, fetch every other page's code while the browser is idle. */
+function PreloadPages() {
+  useEffect(() => preloadWhenIdle(PAGES), []);
+  return null;
+}
+
+/**
+ * Shown only if a page's code is still downloading when it is opened. App pages keep the sidebar and an empty
+ * canvas instead of a blank screen; the landing draws nothing until it is in, as before.
+ */
+function PageFallback() {
+  const [loc] = useLocation();
+  if (loc === "/") return null;
+  return <AppShell title="" defaultOpen={!loc.startsWith("/explore")}>{null}</AppShell>;
+}
 
 /** A new page starts at its top, as a full page load would (a #hash still scrolls to its target). */
 function ScrollReset() {
@@ -42,8 +65,9 @@ export default function App() {
     <TooltipProvider delay={300}>
     <DataProvider loadMassif={loadMassif}>
       <AppErrorBoundary>
-      <Suspense fallback={null}>
+      <Suspense fallback={<PageFallback />}>
         <ScrollReset />
+        <PreloadPages />
         <Switch>
           <Route path="/" component={Landing} />
           <Route path="/story"><Redirect to="/" replace /></Route>
