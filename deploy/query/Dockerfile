@@ -1,9 +1,11 @@
-# The hosted read-only query endpoint for the fictional Acme store (stores/acme.rl).
+# The hosted read-only query endpoint for the fictional Acme store (stores/acme.rl) and
+# the account's scanned repositories (stores/repos.rl).
 #
-# relate serve answers the HTTP Query API and MCP on loopback ports, and foothold api
-# answers Foothold's JSON API and its own MCP tools on a third; Caddy is the one public
-# port and sends /api/ and /foothold/ to foothold api, /mcp to Relate's MCP and
-# everything else to the HTTP Query API.
+# Two relate serve processes answer the HTTP Query API and MCP on loopback ports, one per
+# store, and foothold api answers Foothold's JSON API and its own MCP tools on another;
+# Caddy is the one public port and sends /api/ and /foothold/ to foothold api, /repos/
+# to the repositories store, /mcp to Relate's MCP on Acme and everything else to the
+# HTTP Query API on Acme.
 # Build from the repository root: docker build -f deploy/query/Dockerfile .
 
 FROM caddy:2.11.9 AS caddy
@@ -53,11 +55,11 @@ WORKDIR /
 
 COPY deploy/query/Caddyfile /etc/foothold/Caddyfile
 COPY deploy/query/start.sh /usr/local/bin/foothold-query
-COPY stores/acme.rl stores/acme-history.rl /srv/foothold/
+COPY stores/acme.rl stores/acme-history.rl stores/repos.rl /srv/foothold/
 COPY fixtures/acme /srv/foothold/input
 
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin foothold \
- && chmod 0444 /srv/foothold/acme.rl /srv/foothold/acme-history.rl \
+ && chmod 0444 /srv/foothold/acme.rl /srv/foothold/acme-history.rl /srv/foothold/repos.rl \
  && chmod -R a-w /srv/foothold/input
 USER foothold
 

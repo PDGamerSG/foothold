@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Serve the committed Acme store read-only, behind Caddy on $PORT: Relate's HTTP Query
-# API and MCP, and Foothold's own JSON API and MCP tools (foothold api).
+# Serve the committed stores read-only, behind Caddy on $PORT: Relate's HTTP Query API
+# and MCP on the Acme store and, under /repos, on the account's repositories
+# (stores/repos.rl); and Foothold's own JSON API and MCP tools (foothold api) on Acme.
 #
-# No credential: the store holds only the fictional Acme fixture and every write fails.
-# Each statement gets at most 10 seconds, 12 hops (the length Foothold's own queries
-# use) and 64 MiB per value. Relate's limits do not bound every statement's memory (an
+# No credential: the stores hold the fictional Acme fixture and scans of public
+# repositories, and every write fails. Each statement gets at most 10 seconds, 12 hops
+# (the length Foothold's own queries use) and 64 MiB per value, and each relate serve
+# admits at most 128 MiB of concurrent query workspace. Relate's limits do not bound every statement's memory (an
 # undirected variable-length match can grow past a gigabyte within the timeout), so
 # relate serve runs under keep: when the instance runs out of memory the kernel stops
 # a relate serve first (oom_score_adj 1000), and keep starts it again while Caddy and
@@ -18,6 +20,7 @@ set -euo pipefail
 
 store="${FOOTHOLD_STORE:-/srv/foothold/acme.rl}"
 history="${FOOTHOLD_HISTORY:-/srv/foothold/acme-history.rl}"
+repos="${FOOTHOLD_REPOS_STORE:-/srv/foothold/repos.rl}"
 input="${FOOTHOLD_INPUT:-/srv/foothold/input}"
 origins=()
 for o in ${FOOTHOLD_ORIGINS:-https://foothold-demo.onrender.com}; do
@@ -42,12 +45,15 @@ keep() {
   done
 }
 
+limits=(--query-timeout-secs 10 --query-timeout-max-secs 10
+  --max-traversal-depth 12 --expression-memory-limit 64mb
+  --concurrent-logical-workspace-limit 128mb --max-connections 64)
 keep relate serve --database "$store" --read-only \
   --host 127.0.0.1 --http 7474 --mcp 7475 \
-  --auth none "${origins[@]}" \
-  --query-timeout-secs 10 --query-timeout-max-secs 10 \
-  --max-traversal-depth 12 --expression-memory-limit 64mb \
-  --concurrent-logical-workspace-limit 256mb --max-connections 64 &
+  --auth none "${origins[@]}" "${limits[@]}" &
+keep relate serve --database "$repos" --read-only \
+  --host 127.0.0.1 --http 7477 --mcp 7478 \
+  --auth none "${origins[@]}" "${limits[@]}" &
 # --repo-scan: POST /api/v1/scan-repo fetches a public repository's workflows from
 # api.github.com (rate limited, cached); GITHUB_TOKEN and FOOTHOLD_FEATURED_REPOS come
 # from the service's environment.
