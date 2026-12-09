@@ -1,0 +1,1657 @@
+{
+ "iam_vulnerable": {
+  "source": "https://github.com/BishopFox/iam-vulnerable/tree/0f298666f9b7cfa01488b86912afdb211773188a",
+  "default": {
+   "escalations": 28,
+   "found": 27,
+   "unknown": 0,
+   "missed": 1,
+   "checks": 5,
+   "clean": 5,
+   "false_alarms": 0
+  },
+  "optional": {
+   "escalations": 7,
+   "found": 5,
+   "unknown": 2,
+   "missed": 0,
+   "checks": 0,
+   "clean": 0,
+   "false_alarms": 0
+  },
+  "runs": [
+   {
+    "run": "First run, before any change",
+    "found": 25,
+    "of": 28,
+    "unknown": 1,
+    "missed": 2,
+    "false_alarms": 0
+   },
+   {
+    "run": "After the two fixes below",
+    "found": 26,
+    "of": 28,
+    "unknown": 1,
+    "missed": 1,
+    "false_alarms": 0
+   },
+   {
+    "run": "After adding date conditions",
+    "found": 27,
+    "of": 28,
+    "unknown": 0,
+    "missed": 1,
+    "false_alarms": 0
+   }
+  ],
+  "module_runs": [
+   {
+    "run": "First run (Lambda inventory only)",
+    "found": 1,
+    "unknown": 0,
+    "missed": 6
+   },
+   {
+    "run": "After adding service inventories",
+    "found": 5,
+    "unknown": 2,
+    "missed": 0
+   }
+  ],
+  "not_found": [
+   {
+    "id": "privesc2",
+    "path": "IAM-SetExistingDefaultPolicyVersion",
+    "module": "none",
+    "outcome": "missed"
+   },
+   {
+    "id": "privesc-ssm-command",
+    "path": "SSM-SendCommand",
+    "module": "EC2",
+    "outcome": "unknown"
+   },
+   {
+    "id": "privesc-ssm-session",
+    "path": "SSM-StartSession",
+    "module": "EC2",
+    "outcome": "unknown"
+   }
+  ]
+ },
+ "oracle": {
+  "pairs": 13,
+  "oracle_routes": 23,
+  "foothold_routes": 23,
+  "identical": true,
+  "rows": [
+   {
+    "foothold": "build-runner",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 1,
+    "foothold_routes": 1
+   },
+   {
+    "foothold": "build-runner",
+    "jewel": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+    "model_dependent": false,
+    "oracle": 1,
+    "foothold_routes": 1
+   },
+   {
+    "foothold": "dev-lena",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 2,
+    "foothold_routes": 2
+   },
+   {
+    "foothold": "dev-priya",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 3,
+    "foothold_routes": 3
+   },
+   {
+    "foothold": "dev-priya",
+    "jewel": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+    "model_dependent": false,
+    "oracle": 3,
+    "foothold_routes": 3
+   },
+   {
+    "foothold": "dev-sam",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 2,
+    "foothold_routes": 2
+   },
+   {
+    "foothold": "dev-sam",
+    "jewel": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+    "model_dependent": false,
+    "oracle": 2,
+    "foothold_routes": 2
+   },
+   {
+    "foothold": "github:anyone",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 2,
+    "foothold_routes": 2
+   },
+   {
+    "foothold": "github:anyone",
+    "jewel": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+    "model_dependent": false,
+    "oracle": 2,
+    "foothold_routes": 2
+   },
+   {
+    "foothold": "github:anyone",
+    "jewel": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+    "model_dependent": true,
+    "oracle": 1,
+    "foothold_routes": 1
+   },
+   {
+    "foothold": "maintainer:mcp:@example-mcp/aws-helper",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 2,
+    "foothold_routes": 2
+   },
+   {
+    "foothold": "maintainer:third-party-example/changed-files",
+    "jewel": "arn:aws:s3:::acme-prod-customer-data",
+    "model_dependent": false,
+    "oracle": 1,
+    "foothold_routes": 1
+   },
+   {
+    "foothold": "maintainer:third-party-example/changed-files",
+    "jewel": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+    "model_dependent": false,
+    "oracle": 1,
+    "foothold_routes": 1
+   }
+  ]
+ },
+ "incidents": [
+  {
+   "id": "ci-agent-injection",
+   "title": "coding agents in GitHub Actions started by issue text (December 2025 onward)",
+   "foothold": "github:anyone",
+   "found": true,
+   "verdict": "unknown",
+   "route": [
+    "Any GitHub user",
+    "claude-code-action in triage",
+    "triage",
+    "gha-issue-triage",
+    "release-token"
+   ],
+   "hops": 4,
+   "evidence_on_every_hop": true,
+   "fixes_tested": 3,
+   "fixes_accepted": 3
+  },
+  {
+   "id": "mcp-package-takeover",
+   "title": "postmark-mcp (September 2025)",
+   "foothold": "maintainer:mcp:@example-mail/mcp-server",
+   "found": true,
+   "verdict": "reachable",
+   "route": [
+    "Maintainer of @example-mail/mcp-server (MCP server)",
+    "mail",
+    "kim-aws",
+    "kim",
+    "example-mailing-list"
+   ],
+   "hops": 4,
+   "evidence_on_every_hop": true,
+   "fixes_tested": 3,
+   "fixes_accepted": 2
+  },
+  {
+   "id": "mutable-action-tag",
+   "title": "tj-actions/changed-files (March 2025)",
+   "foothold": "maintainer:example-tools/changed-files",
+   "found": true,
+   "verdict": "reachable",
+   "route": [
+    "Maintainer of example-tools/changed-files",
+    "release",
+    "gha-release",
+    "example-customer-exports"
+   ],
+   "hops": 3,
+   "evidence_on_every_hop": true,
+   "fixes_tested": 3,
+   "fixes_accepted": 2
+  },
+  {
+   "id": "pwn-request",
+   "title": "pull_request_target that runs pull request code",
+   "foothold": "github:anyone",
+   "found": true,
+   "verdict": "reachable",
+   "route": [
+    "Any GitHub user",
+    "preview",
+    "gha-site-preview",
+    "example-user-uploads"
+   ],
+   "hops": 3,
+   "evidence_on_every_hop": true,
+   "fixes_tested": 5,
+   "fixes_accepted": 3
+  },
+  {
+   "id": "stolen-developer-token",
+   "title": "UNC6426 after the Nx compromise (August 2025, reported March 2026)",
+   "foothold": "dev-alex",
+   "found": true,
+   "verdict": "reachable",
+   "route": [
+    "Alex (developer laptop)",
+    "alex-github",
+    "deploy",
+    "gha-cloudformation",
+    "cfn-exec",
+    "Account administrator",
+    "example-prod-data"
+   ],
+   "hops": 6,
+   "evidence_on_every_hop": true,
+   "fixes_tested": 4,
+   "fixes_accepted": 2
+  }
+ ],
+ "rehearsal": {
+  "unchanged": true,
+  "cypher": {
+   "cut": "MATCH ()-[r]->() WHERE r.id IN $cut DELETE r",
+   "count": "MATCH p = ACYCLIC (s:Identity {foothold: true})-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,12}(t:Resource {crown_jewel: true}) WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') RETURN s.key AS foothold, t.key AS jewel, count(DISTINCT p) AS routes"
+  },
+  "fixes": [
+   {
+    "candidate": "agent-gate:allowed_non_write_users@acme/web:triage.yml#triage",
+    "title": "Remove allowed_non_write_users from anthropics/claude-code-action in acme/web:triage.yml#triage",
+    "status": "accepted",
+    "cut_names": [
+     "Any GitHub user -> claude-code-action in triage"
+    ],
+    "routes_before": 23,
+    "routes_after": 22,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-c1234e"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "checkout-base:acme/web:preview.yml#build",
+    "title": "Check out the base branch, not the pull request head, in acme/web:preview.yml#build",
+    "status": "no-effect",
+    "cut_names": [
+     "Any GitHub user -> build"
+    ],
+    "routes_before": 23,
+    "routes_after": 19,
+    "graph_closed": [
+     "F-5b7793"
+    ],
+    "rescan_closed": [],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": true
+   },
+   {
+    "candidate": "combined:remove-action:lambda:UpdateFunctionCode@priya+scope-passrole:gha-preview",
+    "title": "Remove lambda:UpdateFunctionCode from user priya + Let gha-preview pass only lambda-preview-exec to lambda.amazonaws.com",
+    "status": "accepted",
+    "cut_names": [
+     "priya -> prod-api-exec",
+     "gha-preview -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 15,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-04cdb9",
+     "F-1a552d",
+     "F-5b7793",
+     "F-b45797",
+     "F-cd9f86",
+     "F-f92f3c"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "drop-id-token:acme/api:deploy.yml#deploy",
+    "title": "Stop acme/api:deploy.yml#deploy from requesting an OIDC token",
+    "status": "breaks-intended",
+    "cut_names": [
+     "deploy -> gha-deploy-api"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [
+     "F-5d572c",
+     "F-66d765"
+    ],
+    "rescan_closed": [
+     "F-5d572c",
+     "F-66d765"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "drop-id-token:acme/web:preview.yml#build",
+    "title": "Stop acme/web:preview.yml#build from requesting an OIDC token",
+    "status": "breaks-intended",
+    "cut_names": [
+     "build -> gha-preview"
+    ],
+    "routes_before": 23,
+    "routes_after": 11,
+    "graph_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-f92f3c"
+    ],
+    "rescan_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-b45797",
+     "F-f92f3c"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "drop-id-token:acme/web:triage.yml#triage",
+    "title": "Stop acme/web:triage.yml#triage from requesting an OIDC token",
+    "status": "accepted",
+    "cut_names": [
+     "triage -> gha-triage"
+    ],
+    "routes_before": 23,
+    "routes_after": 22,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-c1234e"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "input-to-env:acme/web:preview.yml#build:25",
+    "title": "Pass untrusted input through env, not ${{ }}, in acme/web:preview.yml#build",
+    "status": "no-effect",
+    "cut_names": [
+     "Any GitHub user -> build"
+    ],
+    "routes_before": 23,
+    "routes_after": 19,
+    "graph_closed": [
+     "F-5b7793"
+    ],
+    "rescan_closed": [],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": true
+   },
+   {
+    "candidate": "narrow-oidc-sub:gha-preview",
+    "title": "Trust only the exact OIDC subjects intended flows need on gha-preview",
+    "status": "no-effect",
+    "cut_names": [
+     "build -> gha-preview"
+    ],
+    "routes_before": 23,
+    "routes_after": 11,
+    "graph_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-f92f3c"
+    ],
+    "rescan_closed": [],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": true
+   },
+   {
+    "candidate": "pin-action:third-party-example/changed-files@acme/api:deploy.yml#deploy",
+    "title": "Pin third-party-example/changed-files to a commit SHA in acme/api:deploy.yml#deploy",
+    "status": "accepted",
+    "cut_names": [
+     "Maintainer of third-party-example/changed-files -> deploy"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [
+     "F-5d572c",
+     "F-66d765"
+    ],
+    "rescan_closed": [
+     "F-5d572c",
+     "F-66d765"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "pin-mcp:@example-mcp/aws-helper@aws-docs",
+    "title": "Pin @example-mcp/aws-helper to an exact version in MCP server aws-docs",
+    "status": "accepted",
+    "cut_names": [
+     "Maintainer of @example-mcp/aws-helper (MCP server) -> aws-docs"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [
+     "F-fb6a4f"
+    ],
+    "rescan_closed": [
+     "F-fb6a4f"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "pr-target-to-pr:acme/web:preview.yml#build",
+    "title": "Run acme/web:preview.yml#build on pull_request instead of pull_request_target",
+    "status": "accepted",
+    "cut_names": [
+     "Any GitHub user -> build"
+    ],
+    "routes_before": 23,
+    "routes_after": 19,
+    "graph_closed": [
+     "F-5b7793"
+    ],
+    "rescan_closed": [
+     "F-5b7793",
+     "F-b45797"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:iam:CreatePolicyVersion@ci-legacy",
+    "title": "Remove iam:CreatePolicyVersion from user ci-legacy",
+    "status": "accepted",
+    "cut_names": [
+     "ci-legacy -> Account administrator"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [
+     "F-088e2e",
+     "F-9336b3"
+    ],
+    "rescan_closed": [
+     "F-088e2e",
+     "F-9336b3"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:iam:PassRole@gha-preview",
+    "title": "Remove iam:PassRole from role gha-preview",
+    "status": "breaks-intended",
+    "cut_names": [
+     "gha-preview -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 17,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-b45797",
+     "F-f92f3c"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:lambda:CreateFunction@gha-preview",
+    "title": "Remove lambda:CreateFunction from role gha-preview",
+    "status": "breaks-intended",
+    "cut_names": [
+     "gha-preview -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 17,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-b45797",
+     "F-f92f3c"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:lambda:InvokeFunction@gha-preview",
+    "title": "Remove lambda:InvokeFunction from role gha-preview",
+    "status": "breaks-intended",
+    "cut_names": [
+     "gha-preview -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 17,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-b45797",
+     "F-f92f3c"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:lambda:UpdateFunctionCode@gha-deploy-api",
+    "title": "Remove lambda:UpdateFunctionCode from role gha-deploy-api",
+    "status": "breaks-intended",
+    "cut_names": [
+     "gha-deploy-api -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [
+     "F-5d572c",
+     "F-66d765"
+    ],
+    "rescan_closed": [
+     "F-5d572c",
+     "F-66d765"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:lambda:UpdateFunctionCode@priya",
+    "title": "Remove lambda:UpdateFunctionCode from user priya",
+    "status": "partial",
+    "cut_names": [
+     "priya -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [],
+    "rescan_closed": [],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:s3:GetObject@prod-api-exec",
+    "title": "Remove s3:GetObject from role prod-api-exec",
+    "status": "breaks-intended",
+    "cut_names": [
+     "prod-api-exec -> acme-prod-customer-data"
+    ],
+    "routes_before": 23,
+    "routes_after": 18,
+    "graph_closed": [
+     "F-66d765"
+    ],
+    "rescan_closed": [
+     "F-66d765"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:s3:ListBucket@lena",
+    "title": "Remove s3:ListBucket from user lena",
+    "status": "partial",
+    "cut_names": [
+     "lena -> acme-prod-customer-data"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [],
+    "rescan_closed": [],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:secretsmanager:GetSecretValue@gha-triage",
+    "title": "Remove secretsmanager:GetSecretValue from role gha-triage",
+    "status": "accepted",
+    "cut_names": [
+     "gha-triage -> db-password"
+    ],
+    "routes_before": 23,
+    "routes_after": 22,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-c1234e"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-action:secretsmanager:GetSecretValue@prod-api-exec",
+    "title": "Remove secretsmanager:GetSecretValue from role prod-api-exec",
+    "status": "breaks-intended",
+    "cut_names": [
+     "prod-api-exec -> db-password"
+    ],
+    "routes_before": 23,
+    "routes_after": 18,
+    "graph_closed": [
+     "F-5d572c"
+    ],
+    "rescan_closed": [
+     "F-5d572c"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "remove-mcp-env:AWS_PROFILE@aws-docs",
+    "title": "Remove AWS_PROFILE from MCP server aws-docs",
+    "status": "accepted",
+    "cut_names": [
+     "aws-docs -> None"
+    ],
+    "routes_before": 23,
+    "routes_after": 21,
+    "graph_closed": [
+     "F-fb6a4f"
+    ],
+    "rescan_closed": [
+     "F-fb6a4f"
+    ],
+    "rolled_back": true,
+    "agrees": true,
+    "overclaims": false
+   },
+   {
+    "candidate": "scope-passrole:gha-preview",
+    "title": "Let gha-preview pass only lambda-preview-exec to lambda.amazonaws.com",
+    "status": "accepted",
+    "cut_names": [
+     "gha-preview -> prod-api-exec"
+    ],
+    "routes_before": 23,
+    "routes_after": 17,
+    "graph_closed": [],
+    "rescan_closed": [
+     "F-04cdb9",
+     "F-5b7793",
+     "F-b45797",
+     "F-f92f3c"
+    ],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": false
+   }
+  ]
+ },
+ "flat": {
+  "acme": {
+   "facts": {
+    "cypher": "MATCH ()-[r:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->() RETURN type(r) AS type, count(r) AS facts ORDER BY facts DESC, type",
+    "columns": [
+     "type",
+     "facts"
+    ],
+    "rows": [
+     [
+      "CAN_ESCALATE_TO",
+      9
+     ],
+     [
+      "CAN_RUN_CODE_IN",
+      8
+     ],
+     [
+      "ALLOWED",
+      7
+     ],
+     [
+      "HOLDS",
+      6
+     ],
+     [
+      "ASSUMES_VIA_OIDC",
+      3
+     ],
+     [
+      "AUTHENTICATES_AS",
+      3
+     ],
+     [
+      "CAN_INSTRUCT",
+      1
+     ],
+     [
+      "CONNECTS_TO",
+      1
+     ],
+     [
+      "RUNS_IN",
+      1
+     ]
+    ]
+   },
+   "routes": {
+    "cypher": "MATCH p = ACYCLIC (s:Identity {foothold: true})-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,12}(t:Resource {crown_jewel: true}) WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') RETURN s.key AS foothold, t.key AS jewel, [r IN relationships(p) | r.id] AS edges, [r IN relationships(p) | type(r)] AS types, [n IN nodes(p) | coalesce(n.name, n.key)] AS names ORDER BY foothold, jewel, size(edges), edges",
+    "columns": [
+     "foothold",
+     "jewel",
+     "edges",
+     "types",
+     "names"
+    ],
+    "rows": [
+     [
+      "build-runner",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:bb43c11706d737a5",
+       "authenticates_as:56a5f816d4877fbb",
+       "can_escalate_to:2c5db5d34c52fdf2",
+       "allowed:bbca6c911c1e004c"
+      ],
+      [
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Self-hosted build box",
+       "runner-aws-keys",
+       "ci-legacy",
+       "Account administrator",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "build-runner",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "holds:bb43c11706d737a5",
+       "authenticates_as:56a5f816d4877fbb",
+       "can_escalate_to:2c5db5d34c52fdf2",
+       "allowed:cf45c70191332e4d"
+      ],
+      [
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Self-hosted build box",
+       "runner-aws-keys",
+       "ci-legacy",
+       "Account administrator",
+       "db-password"
+      ]
+     ],
+     [
+      "dev-lena",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:3cdaff57103e1d7a",
+       "authenticates_as:10de93d5c7a828ef",
+       "allowed:1fa58cdd91306edd"
+      ],
+      [
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "ALLOWED"
+      ],
+      [
+       "Lena (data engineer laptop)",
+       "lena-aws-cli",
+       "lena",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-lena",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:3cdaff57103e1d7a",
+       "authenticates_as:10de93d5c7a828ef",
+       "allowed:46aaa13ae261388d"
+      ],
+      [
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "ALLOWED"
+      ],
+      [
+       "Lena (data engineer laptop)",
+       "lena-aws-cli",
+       "lena",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-priya",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:4922bfd2ecfa0396",
+       "authenticates_as:e3bc3521b548dbe7",
+       "can_escalate_to:2638a8d9e972dcec",
+       "allowed:83ee85cb5e249b11"
+      ],
+      [
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Priya (backend engineer laptop)",
+       "priya-aws-cli",
+       "priya",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-priya",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:09aec8f52bf61867",
+       "can_run_code_in:6ea74a71e493248d",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:4c8d30ee3f2983e5",
+       "allowed:83ee85cb5e249b11"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Priya (backend engineer laptop)",
+       "priya-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-priya",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:09aec8f52bf61867",
+       "can_run_code_in:6ea74a71e493248d",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:014f555d342d3aa6",
+       "can_escalate_to:dab0e3ff947cd2f0",
+       "allowed:bbca6c911c1e004c"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Priya (backend engineer laptop)",
+       "priya-github",
+       "build",
+       "gha-preview",
+       "lambda-admin-exec",
+       "Account administrator",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-priya",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "holds:4922bfd2ecfa0396",
+       "authenticates_as:e3bc3521b548dbe7",
+       "can_escalate_to:2638a8d9e972dcec",
+       "allowed:efee83d6bd4c146e"
+      ],
+      [
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Priya (backend engineer laptop)",
+       "priya-aws-cli",
+       "priya",
+       "prod-api-exec",
+       "db-password"
+      ]
+     ],
+     [
+      "dev-priya",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "holds:09aec8f52bf61867",
+       "can_run_code_in:6ea74a71e493248d",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:4c8d30ee3f2983e5",
+       "allowed:efee83d6bd4c146e"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Priya (backend engineer laptop)",
+       "priya-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ]
+     ],
+     [
+      "dev-priya",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "holds:09aec8f52bf61867",
+       "can_run_code_in:6ea74a71e493248d",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:014f555d342d3aa6",
+       "can_escalate_to:dab0e3ff947cd2f0",
+       "allowed:cf45c70191332e4d"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Priya (backend engineer laptop)",
+       "priya-github",
+       "build",
+       "gha-preview",
+       "lambda-admin-exec",
+       "Account administrator",
+       "db-password"
+      ]
+     ],
+     [
+      "dev-sam",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:c9b06af4208666a5",
+       "can_run_code_in:5796fef1c8db0668",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:4c8d30ee3f2983e5",
+       "allowed:83ee85cb5e249b11"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-sam",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "holds:c9b06af4208666a5",
+       "can_run_code_in:5796fef1c8db0668",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:014f555d342d3aa6",
+       "can_escalate_to:dab0e3ff947cd2f0",
+       "allowed:bbca6c911c1e004c"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "lambda-admin-exec",
+       "Account administrator",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "dev-sam",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "holds:c9b06af4208666a5",
+       "can_run_code_in:5796fef1c8db0668",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:4c8d30ee3f2983e5",
+       "allowed:efee83d6bd4c146e"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ]
+     ],
+     [
+      "dev-sam",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "holds:c9b06af4208666a5",
+       "can_run_code_in:5796fef1c8db0668",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:014f555d342d3aa6",
+       "can_escalate_to:dab0e3ff947cd2f0",
+       "allowed:cf45c70191332e4d"
+      ],
+      [
+       "HOLDS",
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Sam (frontend contractor laptop)",
+       "sam-github",
+       "build",
+       "gha-preview",
+       "lambda-admin-exec",
+       "Account administrator",
+       "db-password"
+      ]
+     ],
+     [
+      "github:anyone",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "can_run_code_in:cf0fba4fa146129c",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:4c8d30ee3f2983e5",
+       "allowed:83ee85cb5e249b11"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "github:anyone",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "can_run_code_in:cf0fba4fa146129c",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:014f555d342d3aa6",
+       "can_escalate_to:dab0e3ff947cd2f0",
+       "allowed:bbca6c911c1e004c"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "lambda-admin-exec",
+       "Account administrator",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "github:anyone",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "can_instruct:b252dd8705f6c332",
+       "runs_in:c6df7349a8d0a82f",
+       "assumes_via_oidc:2f03cfb529b85f4f",
+       "allowed:d7deb81895008fb2"
+      ],
+      [
+       "CAN_INSTRUCT",
+       "RUNS_IN",
+       "ASSUMES_VIA_OIDC",
+       "ALLOWED"
+      ],
+      [
+       "Any GitHub user",
+       "claude-code-action in triage",
+       "triage",
+       "gha-triage",
+       "db-password"
+      ]
+     ],
+     [
+      "github:anyone",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "can_run_code_in:cf0fba4fa146129c",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:4c8d30ee3f2983e5",
+       "allowed:efee83d6bd4c146e"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "prod-api-exec",
+       "db-password"
+      ]
+     ],
+     [
+      "github:anyone",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "can_run_code_in:cf0fba4fa146129c",
+       "assumes_via_oidc:5d746355cc6fb1ec",
+       "can_escalate_to:014f555d342d3aa6",
+       "can_escalate_to:dab0e3ff947cd2f0",
+       "allowed:cf45c70191332e4d"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Any GitHub user",
+       "build",
+       "gha-preview",
+       "lambda-admin-exec",
+       "Account administrator",
+       "db-password"
+      ]
+     ],
+     [
+      "maintainer:mcp:@example-mcp/aws-helper",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "can_run_code_in:4447aaecfbcde1de",
+       "holds:c3cb049f1ab1f502",
+       "authenticates_as:10de93d5c7a828ef",
+       "allowed:1fa58cdd91306edd"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "ALLOWED"
+      ],
+      [
+       "Maintainer of @example-mcp/aws-helper (MCP server)",
+       "aws-docs",
+       "lena-aws-cli",
+       "lena",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "maintainer:mcp:@example-mcp/aws-helper",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "can_run_code_in:4447aaecfbcde1de",
+       "holds:c3cb049f1ab1f502",
+       "authenticates_as:10de93d5c7a828ef",
+       "allowed:46aaa13ae261388d"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "HOLDS",
+       "AUTHENTICATES_AS",
+       "ALLOWED"
+      ],
+      [
+       "Maintainer of @example-mcp/aws-helper (MCP server)",
+       "aws-docs",
+       "lena-aws-cli",
+       "lena",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "maintainer:third-party-example/changed-files",
+      "arn:aws:s3:::acme-prod-customer-data",
+      [
+       "can_run_code_in:930f8631aa3c2f2b",
+       "assumes_via_oidc:a8b655ea9fa172fe",
+       "can_escalate_to:2350b77871c37819",
+       "allowed:83ee85cb5e249b11"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Maintainer of third-party-example/changed-files",
+       "deploy",
+       "gha-deploy-api",
+       "prod-api-exec",
+       "acme-prod-customer-data"
+      ]
+     ],
+     [
+      "maintainer:third-party-example/changed-files",
+      "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+      [
+       "can_run_code_in:930f8631aa3c2f2b",
+       "assumes_via_oidc:a8b655ea9fa172fe",
+       "can_escalate_to:2350b77871c37819",
+       "allowed:efee83d6bd4c146e"
+      ],
+      [
+       "CAN_RUN_CODE_IN",
+       "ASSUMES_VIA_OIDC",
+       "CAN_ESCALATE_TO",
+       "ALLOWED"
+      ],
+      [
+       "Maintainer of third-party-example/changed-files",
+       "deploy",
+       "gha-deploy-api",
+       "prod-api-exec",
+       "db-password"
+      ]
+     ]
+    ]
+   }
+  },
+  "repos": {
+   "routes": {
+    "cypher": "MATCH (f:Finding)-[:REACHES]->(t:Resource) MATCH (f)-[:STARTS_AT]->(i:Identity) RETURN t.repo AS repo, count(f) AS routes, count(CASE WHEN i.key = 'github:anyone' THEN 1 END) AS from_anyone ORDER BY routes DESC, repo",
+    "columns": [
+     "repo",
+     "routes",
+     "from_anyone"
+    ],
+    "rows": [
+     [
+      "PDGamerSG/flagsmith",
+      62,
+      0
+     ],
+     [
+      "PDGamerSG/hindsight",
+      37,
+      0
+     ],
+     [
+      "PDGamerSG/pd-winutil",
+      15,
+      0
+     ],
+     [
+      "PDGamerSG/bookbrainz-site",
+      12,
+      1
+     ],
+     [
+      "PDGamerSG/rocketride-server",
+      9,
+      9
+     ],
+     [
+      "PDGamerSG/todo-app-gitops",
+      9,
+      0
+     ],
+     [
+      "PDGamerSG/Monorepo-DevOps-Project",
+      8,
+      0
+     ],
+     [
+      "PDGamerSG/kiwix-js",
+      6,
+      0
+     ],
+     [
+      "PDGamerSG/papermark",
+      4,
+      0
+     ],
+     [
+      "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench",
+      2,
+      0
+     ],
+     [
+      "PDGamerSG/Reporter-to-Release",
+      2,
+      2
+     ],
+     [
+      "PDGamerSG/ci-cd-pipeline",
+      1,
+      0
+     ],
+     [
+      "PDGamerSG/interface-wars",
+      1,
+      1
+     ],
+     [
+      "PDGamerSG/sharex-mac",
+      1,
+      0
+     ]
+    ]
+   },
+   "repositories": 44,
+   "per_repo": [
+    {
+     "repo": "PDGamerSG/hindsight",
+     "warnings": 212
+    },
+    {
+     "repo": "PDGamerSG/flagsmith",
+     "warnings": 89
+    },
+    {
+     "repo": "PDGamerSG/bookbrainz-site",
+     "warnings": 19
+    },
+    {
+     "repo": "PDGamerSG/pd-winutil",
+     "warnings": 13
+    },
+    {
+     "repo": "PDGamerSG/releasegate",
+     "warnings": 10
+    },
+    {
+     "repo": "PDGamerSG/Monorepo-DevOps-Project",
+     "warnings": 9
+    },
+    {
+     "repo": "PDGamerSG/rocketride-server",
+     "warnings": 9
+    },
+    {
+     "repo": "PDGamerSG/kiwix-js",
+     "warnings": 7
+    },
+    {
+     "repo": "PDGamerSG/interface-wars",
+     "warnings": 5
+    },
+    {
+     "repo": "PDGamerSG/reflexone",
+     "warnings": 5
+    },
+    {
+     "repo": "PDGamerSG/Reporter-to-Release",
+     "warnings": 4
+    },
+    {
+     "repo": "PDGamerSG/helium",
+     "warnings": 4
+    },
+    {
+     "repo": "PDGamerSG/todo-app-gitops",
+     "warnings": 4
+    },
+    {
+     "repo": "PDGamerSG/delhi-air",
+     "warnings": 3
+    },
+    {
+     "repo": "PDGamerSG/sharex-mac",
+     "warnings": 3
+    },
+    {
+     "repo": "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/Workflow-Orchestration-Engine",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/blr-air",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/ci-cd-pipeline",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/dealerwatch",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/relayproof",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/turborepo-project",
+     "warnings": 2
+    },
+    {
+     "repo": "PDGamerSG/On-Record",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/eqapo",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/nasiko",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/papermark",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/AuditKIT",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/CircuitKIT",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/CuratorKIT",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/FinVeda",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/RemoveMacAI",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/SafeTune",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/Touch-Tab",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/Untangle",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/adb-app-control-rebuild",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/afterflag",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/atlas",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/current-download-manager",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/foothold",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/keepalive",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/listenbrainz-server",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/offertrust",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/padlock-mac",
+     "warnings": 0
+    },
+    {
+     "repo": "PDGamerSG/speclens",
+     "warnings": 0
+    }
+   ],
+   "by_check": {
+    "unpinned-action": 218,
+    "no-permissions": 177,
+    "outsider-runs-code": 7,
+    "outsider-reaches": 6,
+    "known-compromised-action": 5,
+    "outsider-maybe-runs-code": 1
+   }
+  }
+ },
+ "scale": {
+  "machine": "Apple M1 Max (10 cores, 64 GB), macOS 27.2, Python 3.13, Relate 1.5.0, one process",
+  "rows": [
+   {
+    "principals": 1000,
+    "nodes": 1459,
+    "relationships": 4617,
+    "findings": 25,
+    "routes": 250,
+    "scan_s": 2.1,
+    "store_kb": 2176,
+    "path_query_ms": 15.0,
+    "fix_one_s": 43.2
+   },
+   {
+    "principals": 5000,
+    "nodes": 5692,
+    "relationships": 44211,
+    "findings": 26,
+    "routes": 1260,
+    "scan_s": 20.2,
+    "store_kb": 18792,
+    "path_query_ms": 69.0,
+    "fix_one_s": 583.9
+   },
+   {
+    "principals": 10000,
+    "nodes": 10947,
+    "relationships": 164169,
+    "findings": 25,
+    "routes": 2500,
+    "scan_s": 73.9,
+    "store_kb": 65356,
+    "path_query_ms": 142.0,
+    "fix_one_s": 2005.1
+   }
+  ]
+ }
+}
