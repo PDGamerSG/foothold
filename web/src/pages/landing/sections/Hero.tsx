@@ -20,15 +20,17 @@ export function Hero({ data }: { data: SiteData }) {
         line behind each hop, and tests which fix cuts the route and keeps every intended flow working.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/how-it-works" className={buttonVariants({ size: "lg" })}>See how it works</Link>
-        <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ variant: "outline", size: "lg" })}>Explore the {orgName(data)} scan</Link>
+        <Link href="/tour" className={buttonVariants({ size: "lg" })}>Start here: a 3-minute tour</Link>
+        <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "lg" })}>Open the live dashboard</Link>
       </div>
       {/* Judges arrive here first: the three pages that show it running, without installing anything. */}
       <p className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1 text-body-s text-ink-3">
         <span className="mr-1">No install:</span>
-        <Link href="/dashboard" className={buttonVariants({ variant: "link", size: "sm" })}>live dashboard on Relate</Link>
+        <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ variant: "link", size: "sm" })}>explore a route in the {orgName(data)} example</Link>
         <span aria-hidden>·</span>
         <Link href="/try" className={buttonVariants({ variant: "link", size: "sm" })}>try a pull request</Link>
+        <span aria-hidden>·</span>
+        <Link href="/repos" className={buttonVariants({ variant: "link", size: "sm" })}>scan a real repository</Link>
         <span aria-hidden>·</span>
         <Link href="/console" className={buttonVariants({ variant: "link", size: "sm" })}>run your own Cypher</Link>
       </p>
