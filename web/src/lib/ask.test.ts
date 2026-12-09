@@ -32,6 +32,14 @@ describe("route", () => {
     expect(r('which paths mention "PassRole"').params).toEqual({ text: "PassRole" });
     expect(r("hello").query).toBe("exposure");
   });
+  it("says so when the graph cannot answer, instead of answering something else silently", () => {
+    expect(r("Which fix closes the most routes?").caveat).toBeUndefined();
+    expect(r("Who can reach db-password?").caveat).toBeUndefined();
+    expect(r("hello").caveat).toMatch(/did not match/);
+    expect(r("Who can reach the payments database?").caveat).toMatch(/Nothing in the Acme graph matches/);
+    expect(r("Which npm dependencies have a CVE?").caveat).toMatch(/not package vulnerabilities/);
+    expect(r("Who can reach the Kubernetes cluster?").caveat).toMatch(/not one of its inputs/);
+  });
 });
 
 describe("mentions", () => {

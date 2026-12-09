@@ -66,6 +66,9 @@ export function AskTheGraph() {
           </li>
         ))}
       </ul>
+      {asked?.caveat && (
+        <p role="status" className="rounded-md border border-chalk/40 bg-chalk-tint px-3 py-2 text-body-s text-chalk">{asked.caveat}</p>
+      )}
       {asked && <Answer routed={asked} />}
     </section>
   );
