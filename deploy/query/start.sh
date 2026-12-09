@@ -6,11 +6,12 @@
 # No credential: the stores hold the fictional Acme fixture and scans of public
 # repositories, and every write fails. Each statement gets at most 10 seconds, 12 hops
 # (the length Foothold's own queries use) and 64 MiB per value, and each relate serve
-# admits at most 128 MiB of concurrent query workspace. Relate's limits do not bound every statement's memory (an
-# undirected variable-length match can grow past a gigabyte within the timeout), so
-# relate serve runs under keep: when the instance runs out of memory the kernel stops
-# a relate serve first (oom_score_adj 1000), and keep starts it again while Caddy and
-# foothold api stay up.
+# admits at most 128 MiB of concurrent query workspace.
+# Relate's limits do not bound every statement's memory: an undirected variable-length
+# match can grow past a gigabyte within the timeout, and Render stops the whole instance
+# when it reaches its memory limit. So foothold-watchdog stops a relate serve that
+# outgrows FOOTHOLD_RELATE_MAX_MB (or all of them FOOTHOLD_RELATE_TOTAL_MB) first, and
+# keep starts it again while Caddy and foothold api stay up.
 # LOAD CSV stays off (relate reads no file without RELATE_LOAD_CSV_DIR).
 # foothold api checks edits and patches against a read-only copy of the fixture, one at
 # a time, and never writes to it.
@@ -36,7 +37,7 @@ unset RELATE_LOAD_CSV_DIR
 trap 'trap - TERM INT; kill 0 2>/dev/null; exit 0' TERM INT
 
 # Run a command again whenever it stops, first among the processes the kernel stops
-# when the instance runs out of memory.
+# if the instance runs out of memory anyway.
 keep() {
   while true; do
     (echo 1000 2>/dev/null >/proc/self/oom_score_adj || true; exec "$@") || true
@@ -54,6 +55,7 @@ keep relate serve --database "$store" --read-only \
 keep relate serve --database "$repos" --read-only \
   --host 127.0.0.1 --http 7477 --mcp 7478 \
   --auth none "${origins[@]}" "${limits[@]}" &
+keep /usr/bin/python3 -I /usr/local/bin/foothold-watchdog &
 # --repo-scan: POST /api/v1/scan-repo fetches a public repository's workflows from
 # api.github.com (rate limited, cached); GITHUB_TOKEN and FOOTHOLD_FEATURED_REPOS come
 # from the service's environment.

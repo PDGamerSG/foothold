@@ -55,6 +55,7 @@ WORKDIR /
 
 COPY deploy/query/Caddyfile /etc/foothold/Caddyfile
 COPY deploy/query/start.sh /usr/local/bin/foothold-query
+COPY deploy/query/watchdog.py /usr/local/bin/foothold-watchdog
 COPY stores/acme.rl stores/acme-history.rl stores/repos.rl /srv/foothold/
 COPY fixtures/acme /srv/foothold/input
 
