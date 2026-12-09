@@ -22,7 +22,7 @@ from foothold.iam.resource_policy import _label as resource_policy_label
 from foothold.iam.rules import Technique, techniques
 from foothold.model import Edge
 from foothold.paths import Finding
-from foothold.scouts.github import INJECTABLE, JobInfo, oidc_subjects
+from foothold.scouts.github import INJECTABLE, JobInfo, checkout_guard, oidc_subjects
 from foothold.sourcemap import SourceDoc, pointer
 
 if TYPE_CHECKING:
@@ -144,24 +144,39 @@ def _pr_target_to_pr(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
     ]
 
 
+def _checkout_with(b: Build, doc: SourceDoc, sptr: str, drop: set[str]) -> list[LineEdit] | None:
+    """Edits that remove the keys in drop from a checkout step's with: block, and the
+    block itself when nothing else is left in it. None when a key spans several lines."""
+    step = _resolve(doc.data, sptr)
+    with_ = step.get("with") or {}
+    keys = [k for k in with_ if k in drop]
+    with_line = doc.line(sptr + "/with")
+    lines_of = {k: doc.line(sptr + "/with/" + k) for k in keys}
+    if not keys or with_line is None or None in lines_of.values():
+        return None
+    lines = _text_lines(b, doc.path)
+    for k, n in lines_of.items():
+        if not lines[n - 1].lstrip().startswith(f"{k}:"):
+            return None
+    if set(with_) <= drop and sorted(lines_of.values()) == list(
+        range(with_line + 1, with_line + 1 + len(keys))
+    ):
+        end = with_line + len(keys)
+        return [LineEdit(doc.path, with_line, tuple(lines[with_line - 1 : end]), ())]
+    # Bottom-up, so each edit's line number still holds when the earlier ones apply.
+    return [
+        LineEdit(doc.path, n, (lines[n - 1],), ()) for n in sorted(lines_of.values(), reverse=True)
+    ]
+
+
 def _checkout_base(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
     doc = _job_doc(b, job)
     out = []
     for reason, sptr in job.untrusted_reasons:
         if "checks out" not in reason:
             continue
-        step = _resolve(doc.data, sptr)
-        with_ = step.get("with") or {}
-        ref_line = doc.line(sptr + "/with/ref")
-        with_line = doc.line(sptr + "/with")
-        if ref_line is None:
-            continue
-        lines = _text_lines(b, doc.path)
-        if len(with_) == 1 and with_line == ref_line - 1:
-            start, old = with_line, tuple(lines[with_line - 1 : ref_line])
-        else:
-            start, old = ref_line, (lines[ref_line - 1],)
-        if "ref:" not in old[-1]:
+        edits = _checkout_with(b, doc, sptr, {"ref", "allow-unsafe-pr-checkout"})
+        if not edits or not any("ref:" in line for e in edits for line in e.old):
             continue
         out.append(
             Candidate(
@@ -172,10 +187,37 @@ def _checkout_base(b: Build, edge: Edge, job: JobInfo) -> list[Candidate]:
                     "pull_request_target runs with the repository's secrets and OIDC token. "
                     "Checking out the base branch keeps pull request code out of that job."
                 ),
-                edits=[LineEdit(doc.path, start, old, ())],
+                edits=edits,
                 hop=edge.key,
             )
         )
+        step = _resolve(doc.data, sptr)
+        uses = str(step.get("uses") or "")
+        with_ = dict(step.get("with") or {})
+        with_.pop("allow-unsafe-pr-checkout", None)
+        if "allow-unsafe-pr-checkout" in (step.get("with") or {}) and (
+            checkout_guard(uses, with_, job.triggers) == "refused"
+        ):
+            edits = _checkout_with(b, doc, sptr, {"allow-unsafe-pr-checkout"})
+            if edits:
+                out.append(
+                    Candidate(
+                        id=f"checkout-guard:{_short_job(job)}",
+                        template="checkout-guard",
+                        title=(
+                            "Let actions/checkout refuse fork pull request code in "
+                            f"{_short_job(job)}"
+                        ),
+                        rationale=(
+                            "actions/checkout v7 (and v6.1.0, v5.1.0, v4.4.0, v3.7.0, v2.8.0) "
+                            "refuses fork pull request code under pull_request_target unless "
+                            "allow-unsafe-pr-checkout is true. Without it, pull requests from "
+                            "branches of the repository still check out their head."
+                        ),
+                        edits=edits,
+                        hop=edge.key,
+                    )
+                )
     return out
 
 

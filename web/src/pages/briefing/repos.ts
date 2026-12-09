@@ -234,6 +234,7 @@ export const WARNING_WHY: Record<string, string> = {
   "outsider-maybe-runs-code": "Someone outside may be able to run code in this job; the scan could not tell for sure.",
   "unpinned-action": "Whoever controls the tag can point it at new code, and the job runs it. A commit SHA cannot move.",
   "no-permissions": "The job's GITHUB_TOKEN gets the repository default, which may be write access to everything.",
+  "dangerous-checkout": "The step opts out of actions/checkout's refusal to check out a fork's pull request in a privileged job.",
 };
 
 export function warningItems(rows: WarningType[]): BriefItem[] {

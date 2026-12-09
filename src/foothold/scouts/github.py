@@ -4,8 +4,11 @@ can assume through OIDC."""
 from __future__ import annotations
 
 import fnmatch
+import json
 import re
 from dataclasses import dataclass, field
+from functools import cache
+from importlib import resources
 
 from foothold.config import Config, RepoConfig
 from foothold.iam.trust import trust_allows
@@ -34,6 +37,11 @@ WR_INJECT = re.compile(
     r"head_commit\.(message|author\.(name|email)))[^}]*\}\}"
 )
 ARTIFACT_ACTIONS = {"actions/download-artifact", "dawidd6/action-download-artifact"}
+CHECKOUT = "actions/checkout"
+# Triggers under which actions/checkout (since 2026-06-18, backported 2026-07-20) refuses
+# fork pull request code unless allow-unsafe-pr-checkout is true.
+CHECKOUT_GUARDED = {"pull_request_target", "workflow_run"}
+VERSION_REF = re.compile(r"^v(\d+)(?:\.(\d+))?(?:\.(\d+))?$")
 
 ANYONE = "github:anyone"
 
@@ -193,6 +201,50 @@ def _expand(text: str, inputs: dict) -> str:
     return INPUT_REF.sub(lambda m: str(inputs.get(m.group(1), m.group(0))), text)
 
 
+@cache
+def _checkout_releases() -> dict:
+    text = resources.files("foothold.data").joinpath("checkout_releases.json").read_text()
+    return json.loads(text)
+
+
+def _version(text: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in text.lstrip("v").split("."))
+
+
+def checkout_guard(uses: str, with_: dict, triggers: dict) -> str:
+    """Does actions/checkout itself refuse fork pull request code in this step?
+
+    "refused": the release refuses it (v7, or a backport: v6.1.0, v5.1.0, v4.4.0, v3.7.0,
+    v2.8.0 and later in each line, and every floating major tag from v2, which now points
+    at one of those). "allowed": an older release, `allow-unsafe-pr-checkout: true`, or a
+    trigger the guard does not cover (issues, issue_comment). "unknown": a commit or branch
+    Foothold cannot date.
+    """
+    if str(with_.get("allow-unsafe-pr-checkout", "")).strip().lower() == "true":
+        return "allowed"
+    if not set(triggers) <= CHECKOUT_GUARDED:
+        return "allowed"
+    ref = uses.split("@", 1)[1] if "@" in uses else ""
+    table = _checkout_releases()
+    floor = {int(k): _version(v) for k, v in table["protected_from"].items()}
+    m = VERSION_REF.match(ref)
+    if m:
+        major = int(m.group(1))
+        if major > max(floor):
+            return "refused"
+        if major not in floor:
+            return "allowed"  # v1 never got the guard
+        if m.group(2) is None:
+            return "refused"  # a floating major tag now points at the guarded release
+        version = (major, int(m.group(2)), int(m.group(3) or 0))
+        return "refused" if version >= floor[major] else "allowed"
+    tag = table["releases"].get(ref.lower())
+    if tag:
+        version = _version(tag)
+        return "refused" if version >= floor.get(version[0], (99,)) else "allowed"
+    return "unknown"
+
+
 def _unpinned(uses: str, repo: RepoConfig) -> bool:
     name, ref = uses.split("@", 1)
     owner = name.split("/", 1)[0]
@@ -250,12 +302,22 @@ def _parse_workflow(
                 name = uses.split("@", 1)[0]
                 if _unpinned(uses, repo):
                     info.unpinned.append((uses, sptr + "/uses"))
-                if name == "actions/checkout" and untrusted_trigger:
+                if name == CHECKOUT and untrusted_trigger:
                     ref_val = str(with_.get("ref") or "")
                     if HEAD_CHECKOUT.search(ref_val):
-                        info.untrusted_reasons.append(
-                            (f"{'/'.join(triggers)} checks out the pull request head", sptr)
-                        )
+                        reason = f"{'/'.join(triggers)} checks out the pull request head"
+                        guard = checkout_guard(uses, with_, triggers)
+                        if guard == "allowed":
+                            info.untrusted_reasons.append((reason, sptr))
+                        elif guard == "unknown":
+                            info.maybe_untrusted.append(
+                                (
+                                    f"{reason} with an actions/checkout commit Foothold cannot "
+                                    "date; releases since 2026-06 refuse fork code unless "
+                                    "allow-unsafe-pr-checkout is true",
+                                    sptr,
+                                )
+                            )
                 if name == OIDC_ACTION and with_.get("role-to-assume"):
                     info.roles.append((str(with_["role-to-assume"]), sptr + "/with/role-to-assume"))
             gate = _agent_gate(uses, with_, step, job, triggers)
@@ -330,8 +392,21 @@ def load_jobs(cfg: Config) -> GithubLayer:
 
 def _workflow_run_inputs(info: JobInfo, uses: str, with_: dict, run: str, sptr: str) -> None:
     name = uses.split("@", 1)[0]
-    if name == "actions/checkout" and WR_HEAD.search(str(with_.get("ref") or "")):
-        info.run_inputs.append(("checkout", "checks out the triggering run's head commit", sptr))
+    if name == CHECKOUT and WR_HEAD.search(str(with_.get("ref") or "")):
+        guard = checkout_guard(uses, with_, {"workflow_run": {}})
+        if guard == "allowed":
+            info.run_inputs.append(
+                ("checkout", "checks out the triggering run's head commit", sptr)
+            )
+        elif guard == "unknown":
+            info.run_inputs.append(
+                (
+                    "artifact",
+                    "checks out the triggering run's head commit with an actions/checkout "
+                    "commit Foothold cannot date",
+                    sptr,
+                )
+            )
     m = WR_INJECT.search(run)
     if m:
         info.run_inputs.append(

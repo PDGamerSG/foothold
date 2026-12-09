@@ -247,8 +247,8 @@
    ],
    "hops": 3,
    "evidence_on_every_hop": true,
-   "fixes_tested": 5,
-   "fixes_accepted": 3
+   "fixes_tested": 6,
+   "fixes_accepted": 4
   },
   {
    "id": "stolen-developer-token",
@@ -298,6 +298,23 @@
    {
     "candidate": "checkout-base:acme/web:preview.yml#build",
     "title": "Check out the base branch, not the pull request head, in acme/web:preview.yml#build",
+    "status": "no-effect",
+    "cut_names": [
+     "Any GitHub user -> build"
+    ],
+    "routes_before": 23,
+    "routes_after": 19,
+    "graph_closed": [
+     "F-5b7793"
+    ],
+    "rescan_closed": [],
+    "rolled_back": true,
+    "agrees": false,
+    "overclaims": true
+   },
+   {
+    "candidate": "checkout-guard:acme/web:preview.yml#build",
+    "title": "Let actions/checkout refuse fork pull request code in acme/web:preview.yml#build",
     "status": "no-effect",
     "cut_names": [
      "Any GitHub user -> build"
@@ -398,7 +415,7 @@
     "overclaims": false
    },
    {
-    "candidate": "input-to-env:acme/web:preview.yml#build:25",
+    "candidate": "input-to-env:acme/web:preview.yml#build:26",
     "title": "Pass untrusted input through env, not ${{ }}, in acme/web:preview.yml#build",
     "status": "no-effect",
     "cut_names": [

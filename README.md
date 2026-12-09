@@ -34,7 +34,7 @@ accepted         Run acme/web:preview.yml#build on pull_request instead of ...  
 breaks-intended  Stop acme/web:preview.yml#build from requesting an OIDC token     closes the path; breaks preview-exec-role, preview-functions, ...
 breaks-intended  Remove iam:PassRole from role gha-preview                         closes the path; breaks preview-exec-role
 no-effect        Check out the base branch, not the pull request head, in ...      does not close the path
-... (10 candidates in all)
+... (11 candidates in all)
 ```
 
 In a pull request, `foothold diff` compares the inputs before and after a change. Here a change widens `iam:PassRole` on `gha-preview` back to `*`:
@@ -187,6 +187,8 @@ uv run foothold repo my-org/my-repo --path ../my-repo  # a local checkout, no ne
 ```
 
 It also lists checks with file and line: an outsider can run code in a job (with a note that GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02 unless an Actions policy allows it), an outsider-started job holds secrets, a token, a cloud role or a runner, third-party actions used by tag, actions with a known compromise (tj-actions/changed-files, reviewdog/action-setup, aquasecurity/trivy-action), `curl | sh` in `run:`, self-hosted runners in a public repository, `secrets: inherit` or `toJSON(secrets)`, and jobs with no `permissions:` block.
+
+**`actions/checkout` refuses fork code.** Since 2026-06-18, `actions/checkout` v7 refuses to check out a fork's pull request under `pull_request_target` or `workflow_run` unless the step sets `allow-unsafe-pr-checkout: true`, and on 2026-07-20 the same guard was backported to v6.1.0, v5.1.0, v4.4.0, v3.7.0 and v2.8.0 ([changelog](https://github.blog/changelog/2026-06-18-safer-pull_request_target-defaults-for-github-actions-checkout/)). Foothold reads the version from the `uses:` ref: a floating major tag from `@v2` up and any release from those versions on refuse fork code, so such a checkout opens no route; an older release or the opt-in does. A commit SHA is matched against the release table in `src/foothold/data/checkout_releases.json` (every tag of `actions/checkout`, read 2026-12-10); a commit that is not in it makes the hop `unknown`. The guard does not cover `issues` or `issue_comment`, and `foothold repo` flags `allow-unsafe-pr-checkout: true` as `dangerous-checkout`. Acme's preview workflow sets the opt-in, which is why its checkout still counts. `foothold fix` tries removing the opt-in (`checkout-guard`) next to checking out the base branch (`checkout-base`).
 
 ## History across revisions
 
