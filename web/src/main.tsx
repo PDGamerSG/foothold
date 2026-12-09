@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";
 import App from "./App";
+import { initTheme } from "./lib/theme";
+
+initTheme();
 
 // A stale chunk after a redeploy: reload once, never in a loop.
 window.addEventListener("vite:preloadError", () => {

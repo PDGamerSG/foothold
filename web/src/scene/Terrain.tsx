@@ -1,20 +1,22 @@
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { C } from "./palette";
+import type { ScenePalette } from "./palette";
 
-export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ color: "#1b1815", roughness: 0.95, metalness: 0, vertexColors: true });
+export function makeTerrainMaterial(spacing: number, pal: ScenePalette): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: pal.rock, roughness: 0.95, metalness: 0, vertexColors: true });
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uSpacing = { value: spacing };
-    shader.uniforms.uLine = { value: new THREE.Color("#e8dfcf") }; // bone, like contour ink on a printed topo
+    shader.uniforms.uLine = { value: new THREE.Color(pal.line) };
+    shader.uniforms.uGain = { value: new THREE.Vector2(...pal.lineGain) };
+    shader.uniforms.uInk = { value: pal.lineGlow ? 0 : 1 }; // 0: contours glow; 1: contours are ink over the lit rock
     shader.uniforms.uFade = { value: new THREE.Vector2(10.5, 13.5) };
-    shader.uniforms.uCanvas = { value: new THREE.Color(C.canvas) };
+    shader.uniforms.uCanvas = { value: new THREE.Color(pal.canvas) };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWorld;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWorld;\nuniform float uSpacing;\nuniform vec3 uLine;\nuniform vec2 uFade;\nuniform vec3 uCanvas;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorld;\nuniform float uSpacing;\nuniform vec3 uLine;\nuniform vec2 uGain;\nuniform float uInk;\nuniform vec2 uFade;\nuniform vec3 uCanvas;")
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
@@ -26,18 +28,23 @@ export function makeTerrainMaterial(spacing: number): THREE.MeshStandardMaterial
         line *= 1.0 - smoothstep(9.8, 11.0, length(vWorld.xz)); // no contours on the plain beyond the base ledge
         float isIndex = 1.0 - step(0.5, mod(floor(level + 0.5), 5.0));
         float fade = 1.0 - smoothstep(uFade.x, uFade.y, length(vWorld.xz));
-        totalEmissiveRadiance += uLine * line * mix(0.32, 0.85, isIndex) * fade;
+        float ink = line * mix(uGain.x, uGain.y, isIndex) * fade;
+        totalEmissiveRadiance += uLine * ink * (1.0 - uInk);
         diffuseColor.rgb = mix(uCanvas, diffuseColor.rgb, fade);`,
       )
       // The lights would still lift the faded ground above the night colour: blend the lit result out as well.
-      .replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.rgb = mix(uCanvas, gl_FragColor.rgb, fade);");
+      // Ink contours go on after lighting, so the line colour is the same on lit and shaded rock.
+      .replace(
+        "#include <opaque_fragment>",
+        "#include <opaque_fragment>\ngl_FragColor.rgb = mix(uCanvas, gl_FragColor.rgb, fade);\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uLine, ink * uInk);",
+      );
   };
   return m;
 }
 
-export function Terrain({ spacing }: { spacing: number }) {
+export function Terrain({ spacing, pal }: { spacing: number; pal: ScenePalette }) {
   const gltf = useGLTF("/models/massif.glb", false, true);
-  const material = useMemo(() => makeTerrainMaterial(spacing), [spacing]);
+  const material = useMemo(() => makeTerrainMaterial(spacing, pal), [spacing, pal]);
   const mesh = useMemo(() => {
     let found: THREE.Mesh | null = null;
     gltf.scene.traverse((o) => { if ((o as THREE.Mesh).isMesh && !found) found = o as THREE.Mesh; });

@@ -245,7 +245,7 @@ function YourRepos() {
               <Link href={`/repos/${encodeURIComponent(r.name)}`} className="surface block space-y-2 rounded-lg p-4 transition-colors hover:border-line-hover">
                 <span className="flex items-center justify-between gap-3">
                   <span className="truncate text-heading-s text-snow">{r.repo}</span>
-                  {r.summary.high > 0 && <span className="label shrink-0 rounded-xs bg-rope-fill px-1.5 py-[3px] text-snow">{r.summary.high} high</span>}
+                  {r.summary.high > 0 && <span className="label shrink-0 rounded-xs bg-rope-fill px-1.5 py-[3px] text-on-rope">{r.summary.high} high</span>}
                 </span>
                 <span className="block text-body-s text-ink-3">
                   {r.summary.routes} routes{r.summary.from_anyone ? `, ${r.summary.from_anyone} from any GitHub user` : ""} · {r.workflows} workflows, {r.jobs} jobs

@@ -28,40 +28,45 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  /* Neutrals: warm basalt and granite under a night sky (OKLCH hue 65), lifted off black. */
-  --color-canvas: #15120f;
-  --color-raised: #1c1916;
-  --color-panel: #24201c;
-  --color-lift: #2f2a26;
-  --color-lift-hover: #3a352f;
-  --color-line: #312d29;
-  --color-line-strong: #45403b;
-  --color-line-hover: #57514a;
-  --color-snow: #f1ece4;
-  --color-ink-2: #c4bcb3;
-  --color-ink-3: #9c948b;
-  --color-ink-4: #77706a; /* rules, disabled and decoration only: under 4.5:1 for text */
+  /*
+   * Light is the default theme: warm paper and graphite. The dark theme (basalt under a night sky) overrides these
+   * same tokens under `.dark`, below. Token names come from the dark theme: `snow` is the main text colour in both.
+   */
+  --color-canvas: #f6f4f0;
+  --color-raised: #ffffff;
+  --color-panel: #ffffff;
+  --color-lift: #eeeae4;
+  --color-lift-hover: #e5e0d8;
+  --color-line: #e3ded6;
+  --color-line-strong: #d2cbc1;
+  --color-line-hover: #b9b1a6;
+  --color-snow: #1d1a17;
+  --color-ink-2: #47413b;
+  --color-ink-3: #69625a;
+  --color-ink-4: #a59d93; /* rules, disabled and decoration only: under 4.5:1 for text */
 
   /* Rope: dyed kernmantle red, not a light source. `rope` for lines and text, `rope-fill` under light text. */
-  --color-rope: #f2573b;
+  --color-rope: #c23a1e;
   --color-rope-fill: #b2392b;
   --color-rope-fill-hover: #bb3d2c;
   --color-rope-fill-press: #a53428;
   --color-rope-edge: #8f2b20;
-  --color-rope-tint: #391a15;
+  --color-rope-tint: #fbe4dd;
+  /* Text on a rope fill: stays light in both themes. */
+  --color-on-rope: #fff8f2;
   /*
-   * Two accents only: rope orange and snow white. Chalk (unknown) is a pale orange, so an undecided route still
-   * reads as part of the rope family; lichen (closed, kept, live) is white. The names stay so every use follows.
+   * Two accents only: rope orange and snow. Chalk (unknown) is an ochre orange, so an undecided route still
+   * reads as part of the rope family; lichen (closed, kept, live) is the text colour. The names stay so every use follows.
    */
-  --color-chalk: #f6a184;
-  --color-chalk-tint: #36211a;
-  --color-lichen: #f7f3ec;
-  --color-lichen-tint: #2c2925;
+  --color-chalk: #a35a17;
+  --color-chalk-tint: #f7e8d6;
+  --color-lichen: #26221e;
+  --color-lichen-tint: #ebe6de;
 
   --font-display: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Mona Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Monaspace Neon", ui-monospace, "SF Mono", Menlo, monospace;
-  /* Variable weights: a little heavier than the named steps, for light text on a dark ground. */
+  /* Variable weights: a little heavier than the named steps, so headings hold up in both themes. */
   --font-weight-medium: 550;
   --font-weight-semibold: 620;
 
@@ -114,8 +119,46 @@
   --text-code--line-height: 1.125rem;
 }
 
-/* shadcn semantic variables mapped onto the palette (dark only). */
+/* Light theme surface depth. Must come before `.dark`: both match <html> with equal specificity. */
 :root {
+  --surface-highlight: rgb(255 255 255 / 0.6);
+  --surface-float-shadow: 0 16px 40px -20px rgb(40 30 20 / 0.22), 0 2px 6px -2px rgb(40 30 20 / 0.1);
+  --body-weight: 400;
+  color-scheme: light;
+}
+
+/* Dark theme: warm basalt and granite under a night sky (OKLCH hue 65), lifted off black. */
+.dark {
+  --color-canvas: #15120f;
+  --color-raised: #1c1916;
+  --color-panel: #24201c;
+  --color-lift: #2f2a26;
+  --color-lift-hover: #3a352f;
+  --color-line: #312d29;
+  --color-line-strong: #45403b;
+  --color-line-hover: #57514a;
+  --color-snow: #f1ece4;
+  --color-ink-2: #c4bcb3;
+  --color-ink-3: #9c948b;
+  --color-ink-4: #77706a;
+  --color-rope: #f2573b;
+  --color-rope-tint: #391a15;
+  --color-chalk: #f6a184;
+  --color-chalk-tint: #36211a;
+  --color-lichen: #f7f3ec;
+  --color-lichen-tint: #2c2925;
+  /* Surface depth: a hairline of light on top, a deep shade under floating panels. */
+  --surface-highlight: rgb(255 245 230 / 0.04);
+  --surface-float-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --body-weight: 420;
+  color-scheme: dark;
+}
+
+/*
+ * shadcn semantic variables mapped onto the palette. Declared on `.dark` too, so a dark island inside the light
+ * page (the 3D scene, code blocks) resolves them against the dark tokens instead of inheriting the light values.
+ */
+:root, .dark {
   --background: var(--color-canvas);
   --foreground: var(--color-snow);
   --card: var(--color-raised);
@@ -123,7 +166,7 @@
   --popover: var(--color-panel);
   --popover-foreground: var(--color-snow);
   --primary: var(--color-rope-fill);
-  --primary-foreground: var(--color-snow);
+  --primary-foreground: var(--color-on-rope);
   --secondary: var(--color-lift);
   --secondary-foreground: var(--color-snow);
   --muted: var(--color-lift);
@@ -135,16 +178,15 @@
   --input: var(--color-line-strong);
   --ring: var(--color-snow);
   --radius: 8px;
-  /* The app shell's left sidebar (components/ui/sidebar.tsx): one step above the canvas. */
+  /* The app shell's left sidebar (components/ui/sidebar.tsx): one step off the canvas. */
   --sidebar: var(--color-raised);
   --sidebar-foreground: var(--color-ink-2);
   --sidebar-primary: var(--color-rope-fill);
-  --sidebar-primary-foreground: var(--color-snow);
+  --sidebar-primary-foreground: var(--color-on-rope);
   --sidebar-accent: var(--color-lift);
   --sidebar-accent-foreground: var(--color-snow);
   --sidebar-border: var(--color-line);
   --sidebar-ring: var(--color-snow);
-  color-scheme: dark;
 }
 
 @theme inline {
@@ -177,13 +219,21 @@
 }
 
 @layer base {
+  /*
+   * Tailwind v4 draws a border without a colour in currentColor, so a bare `border-r` (the sidebar's edge) shows as
+   * a bright line in the text colour. Every border defaults to the hairline token instead, as in shadcn's base.
+   */
+  *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: var(--color-line); }
+  /* A dark island inside the light page (the 3D scene, code blocks) sets its own text colour, so text that only
+     inherits the body colour stays readable there. */
+  .dark { color: var(--color-snow); }
   html, body, #root { height: 100%; }
   body {
     background: var(--color-canvas);
     color: var(--color-snow);
     font-family: var(--font-sans);
-    /* Light text on a dark ground reads thin: a touch over regular, and grayscale smoothing. */
-    font-weight: 420;
+    /* Light text on a dark ground reads thin: the dark theme sets a touch over regular. */
+    font-weight: var(--body-weight);
     font-feature-settings: "ss01" off;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -192,7 +242,7 @@
   h1, h2, h3 { text-wrap: balance; }
   p { text-wrap: pretty; }
   :focus-visible { outline: 2px solid var(--color-snow); outline-offset: 2px; }
-  ::selection { background: var(--color-rope-fill); color: var(--color-snow); }
+  ::selection { background: var(--color-rope-fill); color: var(--color-on-rope); }
 }
 
 /* Headlines and figures: Mona Sans at its narrowest and heavy, so a headline stands up like a rock face. */
@@ -219,10 +269,10 @@
 @utility surface {
   background-color: var(--color-raised);
   border: 1px solid var(--color-line);
-  box-shadow: inset 0 1px 0 0 rgb(255 245 230 / 0.04);
+  box-shadow: inset 0 1px 0 0 var(--surface-highlight);
 }
 @utility surface-float {
   background-color: color-mix(in oklab, var(--color-panel) 97%, transparent);
   border: 1px solid var(--color-line-strong);
-  box-shadow: inset 0 1px 0 0 rgb(255 245 230 / 0.05), 0 24px 48px -24px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  box-shadow: inset 0 1px 0 0 var(--surface-highlight), var(--surface-float-shadow);
 }

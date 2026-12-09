@@ -79,7 +79,7 @@ export default function ConsolePage() {
             <button
               key={k} type="button" role="radio" aria-checked={db === k}
               onClick={() => navigate(k === "acme" ? "/console" : "/console?db=repos", { replace: true })}
-              className={cn("rounded-md px-3 py-1.5 text-body-s transition-colors", db === k ? "bg-rope-fill text-snow" : "text-ink-2 hover:text-snow")}
+              className={cn("rounded-md px-3 py-1.5 text-body-s transition-colors", db === k ? "bg-rope-fill text-on-rope" : "text-ink-2 hover:text-snow")}
             >
               {DATABASES[k].label} <span className="font-mono text-code opacity-70">{DATABASES[k].store}</span>
             </button>

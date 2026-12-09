@@ -190,7 +190,7 @@ function Scene({ layout, finding, route, routeEdges, chalk, pitch, cutShown, des
         onHover={hover}
         onSelectNode={onSelectNode}
         frameloop="demand"
-        poster="/img/massif-explore.jpg"
+        poster="explore"
         label={label}
         onFail={onFail}
       >

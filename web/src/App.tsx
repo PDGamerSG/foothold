@@ -69,7 +69,7 @@ export default function App() {
         </Switch>
       </Suspense>
       </AppErrorBoundary>
-      <Toaster theme="dark" position="bottom-center" />
+      <Toaster position="bottom-center" />
     </DataProvider>
     </TooltipProvider>
   );

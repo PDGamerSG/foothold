@@ -13,7 +13,7 @@ export function WorkspaceSwitch({ className, size = "md" }: { className?: string
           className={cn(
             "rounded-[5px] px-2.5 font-medium whitespace-nowrap transition-colors",
             size === "sm" ? "py-1 text-label" : "py-1.5 text-body-s",
-            db === k ? "bg-rope-fill text-white" : "text-ink-2 hover:bg-lift hover:text-snow",
+            db === k ? "bg-rope-fill text-on-rope" : "text-ink-2 hover:bg-lift hover:text-snow",
           )}
         >
           {size === "sm" ? WORKSPACES[k].short : WORKSPACES[k].label}
