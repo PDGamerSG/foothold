@@ -4,6 +4,7 @@ import { CodeBlock } from "@/components/CodeBlock";
 import { Kicker } from "@/components/Kicker";
 import { AppShell } from "@/components/AppShell";
 import { DataNote } from "@/components/DataNote";
+import { ObsidianExport } from "@/components/ObsidianExport";
 import { Stat } from "@/components/Stat";
 import { buttonVariants } from "@/components/ui/button";
 import { useSite } from "@/lib/DataProvider";
@@ -244,7 +245,7 @@ export default function DashboardPage() {
           />
         </div>
 
-        <section aria-labelledby="yours" className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="yours" className="grid gap-6 lg:grid-cols-3">
           <div className="surface space-y-3 rounded-lg p-5">
             <h2 id="yours" className="text-heading-m text-snow">Run your own query</h2>
             <p className="text-body-s text-ink-3">
@@ -259,6 +260,14 @@ export default function DashboardPage() {
             <h2 className="text-heading-m text-snow">Ask it from an AI agent</h2>
             <p className="text-body-s text-ink-3">The same store is an MCP server. Add this to an MCP client, such as Claude Code's .mcp.json, and ask about the Acme routes.</p>
             <CodeBlock code={mcp} lang="json" />
+          </div>
+          <div className="surface space-y-3 rounded-lg p-5">
+            <h2 className="text-heading-m text-snow">Open it in Obsidian</h2>
+            <p className="text-body-s text-ink-3">
+              Download the same graph as a folder of linked notes: one note per node, a wikilink per relationship, the file and
+              line behind each. Open the folder as a vault and Obsidian's graph view draws it.
+            </p>
+            <ObsidianExport db="acme" />
           </div>
         </section>
       </div>
