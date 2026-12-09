@@ -58,7 +58,21 @@ Built for the Relate by Neo4j Hackathon 2026. Live demo: [foothold.pallabdas.me]
 
 ## For judges
 
-**No install:** [how it works in five steps](https://foothold.pallabdas.me/how-it-works) · [live dashboard](https://foothold.pallabdas.me/dashboard) (every panel is a Cypher query on the hosted Relate store) · [try a pull request](https://foothold.pallabdas.me/try) (run the check on an example change or your own edit) · [3D explorer](https://foothold.pallabdas.me/explore) · [Cypher console](https://foothold.pallabdas.me/console) · MCP endpoint `https://foothold-query.onrender.com/mcp`.
+**No install, start here:** [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each with a live query and a link to the full page.
+
+| Page | What it shows |
+|---|---|
+| [Live dashboard](https://foothold.pallabdas.me/dashboard) | Every panel is one Cypher query on the hosted Relate store, in four numbered parts, with the words explained. Ask the graph in plain words. |
+| [Briefing](https://foothold.pallabdas.me/briefing) | A one-page security briefing for the Acme example or your repositories, downloadable as Markdown. |
+| [Explore routes](https://foothold.pallabdas.me/explore) | Every route in 3D, flat or as a table, with the file and line behind each hop. |
+| [Try a pull request](https://foothold.pallabdas.me/try) | Run the pre-merge check on your repositories, an example change or your own edit. |
+| [Risk queue](https://foothold.pallabdas.me/queue) | Every open route and repository warning, ranked and filterable, exportable as Markdown or SARIF. |
+| [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | The fewest tested fixes, and when each route first appeared across revisions. |
+| [Repositories](https://foothold.pallabdas.me/repos) | 44 real public repositories in one graph, and a live scan of any public repository. |
+| [Connect an agent](https://foothold.pallabdas.me/agents) | The pre-edit hook for coding agents, tried live, and the graph over MCP. |
+| [Node pages](https://foothold.pallabdas.me/node) | Everything the graph knows about one node: neighbours, routes through it, evidence. |
+| [Evaluation](https://foothold.pallabdas.me/evaluation) | Measured results, the graph against a flat list, fixes rehearsed in a transaction, query speed. |
+| [Cypher console](https://foothold.pallabdas.me/console) | Any read-only Cypher on either store. MCP endpoint `https://foothold-query.onrender.com/mcp`. |
 
 **60 seconds on your machine** (needs [uv](https://docs.astral.sh/uv/); no account, token or API key; Relate pinned to 1.5.0):
 
