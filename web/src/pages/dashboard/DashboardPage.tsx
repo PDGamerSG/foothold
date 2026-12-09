@@ -12,6 +12,7 @@ import { nodeHref } from "@/lib/node";
 import { QUERY_ORIGIN, QUERY_URL, type Cell } from "@/lib/live";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { AskTheGraph } from "./AskTheGraph";
+import { Guardrails } from "./Guardrails";
 import { LivePanel } from "./LivePanel";
 import { WhatIfCut } from "./WhatIfCut";
 import { BarList, MiniTable, RouteMatrix } from "./marks";
@@ -204,6 +205,8 @@ export default function DashboardPage() {
             render={(_, columns, raw) => <MiniTable columns={columns} rows={raw} labels={{ fix: "Fix", closes: "Would close", breaks: "But breaks" }} limit={6} />}
           />
         </div>
+
+        <Guardrails />
 
         <Part n={4} id="part-detail" title="The details" text="Pick a foothold or a crown jewel and follow it, check the intended flows, and see which files and techniques the routes depend on." />
 

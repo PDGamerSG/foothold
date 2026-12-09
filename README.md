@@ -249,6 +249,32 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 
 **ATT&CK tags.** Each hop carries the [MITRE ATT&CK](https://attack.mitre.org/) technique it corresponds to, shown by `why`, in the viewer and as `mitre-attack/T…` tags on SARIF results: T1677 Poisoned Pipeline Execution (running code in a job through a trigger or a push), T1195.001 Compromise Software Dependencies and Development Tools (an unpinned action or MCP package), T1552.001 Credentials In Files, T1078.004 Cloud Accounts, T1548.005 Temporary Elevated Cloud Access (role assumption and escalation into another role), T1098.003 Additional Cloud Roles (escalation by changing one's own permissions), T1530 Data from Cloud Storage and T1555.006 Cloud Secrets Management Stores. Hops that depend on a model following injected text get no tag.
 
+## Guardrail policies
+
+`foothold check` turns rules a team agrees on into graph questions. A policy is one read-only Cypher statement whose rows are violations; it passes when the statement returns nothing. Nine built-in policies ship with Foothold, each mapped to the OWASP Top 10 CI/CD Security Risks or the OWASP Top 10 for LLM applications where one fits:
+
+| Policy | Severity | Fails when |
+|---|---|---|
+| `outsider-reaches-data` | high | any GitHub user or a third-party maintainer has a reachable route to a crown jewel (accepted risks excluded) |
+| `outsider-code-in-cloud-job` | high | a job that outsiders can run code in also assumes a cloud role through OIDC |
+| `agent-on-route` | high | an AI agent is a step on a route to a crown jewel |
+| `intended-flow-broken` | high | an intended flow in `foothold.yml` does not work in the scanned configuration |
+| `accepted-risk-lapsed` | high | an accepted risk is past its date or its route changed |
+| `third-party-code-unpinned` | medium | third-party code (an action, an MCP package, an image) runs by a tag its maintainer can move |
+| `laptop-becomes-admin` | medium | a developer laptop has a route to account administrator |
+| `route-without-tested-fix` | medium | an open route has no tested fix that keeps every intended flow, and no accepted risk |
+| `undecided-route` | low | a route depends on a hop Foothold could not decide |
+
+A team adds its own under `policies:` in `foothold.yml`, or in a separate file passed with `--policy`. [`examples/policies.yml`](examples/policies.yml) holds three for Acme, for example "no job a `pull_request_target` event starts reaches a crown jewel", written as a bounded path query from `Workflow` through `Job` to any crown jewel:
+
+```bash
+uv run foothold check stores/acme.rl                                   # the built-in policies
+uv run foothold check stores/acme.rl --policy examples/policies.yml    # plus the team's own
+uv run foothold check fixtures/acme --fail-on medium --sarif scans/policies.sarif
+```
+
+Each policy returns a `subject` column and optionally `target`, `detail`, `finding` and `evidence` (an `Evidence` key, printed as file and line and used as the SARIF location). Statements that write, or use `CALL`, are refused when the file is read, and the store is opened read-only in any case. A policy with a Cypher error is reported as `error` without stopping the others. `--fail-on` sets the lowest severity that makes the command exit 1 (default `high`). The GitHub Action runs the same check on the head commit with `policies: true` (plus `policy-files` and `policies-fail-on`) and appends the result to the pull request comment; the MCP server offers it as the `check_policies` tool; and the [live dashboard](https://foothold.pallabdas.me/dashboard) runs every built-in policy on the hosted store in its Guardrails panel.
+
 ## Commands
 
 | Command | What it does |
@@ -258,6 +284,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold paths <store> --sarif out.sarif [--uri-base dir/]` | Write paths as SARIF 2.1.0 for GitHub code scanning |
 | `foothold why <store> <finding-id>` | Show every hop with its source evidence |
 | `foothold query <store> --list \| --name NAME [--param k=v] \| "<cypher>"` | Run a named or raw read-only Cypher query |
+| `foothold check <store-or-dir> [--policy file.yml] [--only ID] [--fail-on high\|medium\|low\|never] [--sarif f] [--markdown]` | Check guardrail policies, each a read-only Cypher query whose rows are violations |
 | `foothold choke <store> [--edges]` | Nodes (or single facts) that the most routes pass through |
 | `foothold blast <store> <name-or-key>` | Everything one identity, credential, job or role reaches, with tested fixes per crown jewel |
 | `foothold reach <store> <jewel> [--format table\|markdown\|csv]` | Who and what can reach one crown jewel |
