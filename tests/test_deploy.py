@@ -1,6 +1,7 @@
 """The hosted query image (deploy/query) stays in step with the code it serves."""
 
 import re
+import subprocess
 import tomllib
 
 import yaml
@@ -67,6 +68,28 @@ def test_start_script_serves_both_apis_read_only_on_the_ports_caddy_uses():
     assert "@foothold path /api/* /foothold/*" in CADDY
     assert re.search(rf"handle \{{.*?reverse_proxy 127\.0\.0\.1:{http}", CADDY, re.S)
 
+
+
+def test_relate_serve_restarts_alone_and_goes_first_when_memory_runs_out():
+    """One statement can outgrow the instance; the kernel stops relate serve, not the
+    container's other processes, and keep starts it again."""
+    assert re.search(r"^keep relate serve ", START, re.M)
+    assert not re.search(r"^relate serve ", START, re.M)
+    assert re.search(r"^foothold api ", START, re.M)
+    assert re.search(r"^caddy run ", START, re.M)
+    keep = re.search(r"^keep\(\) \{\n(.*?)\n\}", START, re.M | re.S).group(1)
+    assert "echo 1000 2>/dev/null >/proc/self/oom_score_adj" in keep
+    assert 'exec "$@"' in keep and "while true" in keep
+    assert "wait -n" in START
+    assert "kill 0" in START
+
+
+def test_keep_runs_a_stopped_command_again(tmp_path):
+    keep = re.search(r"^keep\(\) \{\n.*?\n\}", START, re.M | re.S).group(0)
+    runs = tmp_path / "runs"
+    script = f"set -euo pipefail\n{keep}\nkeep sh -c 'echo run >> \"$0\"' {runs} &\nsleep 2.5\nkill %1\n"
+    subprocess.run(["bash", "-c", script], check=True, capture_output=True, timeout=10)
+    assert runs.read_text().count("run") >= 2
 
 def test_every_route_limits_request_bodies():
     blocks = re.findall(r"handle[^{]*\{(.*?)\n\t\}", CADDY, re.S)
