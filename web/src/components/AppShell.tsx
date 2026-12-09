@@ -66,13 +66,24 @@ export const NAV: { label: string; items: Item[] }[] = [
 ];
 
 /** Whether the hosted Relate store answers, checked once per page load. */
-function useStoreStatus(): "checking" | "live" | "down" {
-  const [s, setS] = useState<"checking" | "live" | "down">("checking");
+type StoreState = "checking" | "live" | "down";
+let storeCheck: Promise<StoreState> | null = null;
+let storeKnown: StoreState = "checking";
+
+/**
+ * The check runs once per page load and every page's sidebar shares it: each page mounts its own AppShell, and a
+ * fresh check per page would flash "Checking the store…" and send a query on every click.
+ */
+function useStoreStatus(): StoreState {
+  const [s, setS] = useState<StoreState>(storeKnown);
   useEffect(() => {
-    const ctl = new AbortController();
-    runCypher("RETURN 1 AS ok", {}, { signal: ctl.signal, timeoutMs: 15000 })
-      .then(() => setS("live"), () => !ctl.signal.aborted && setS("down"));
-    return () => ctl.abort();
+    let live = true;
+    storeCheck ??= runCypher("RETURN 1 AS ok", {}, { timeoutMs: 15000 }).then(
+      () => (storeKnown = "live"),
+      () => (storeKnown = "down"),
+    );
+    storeCheck.then((v) => live && setS(v));
+    return () => { live = false; };
   }, []);
   return s;
 }
