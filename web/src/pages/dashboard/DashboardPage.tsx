@@ -8,6 +8,7 @@ import { ObsidianExport } from "@/components/ObsidianExport";
 import { Stat } from "@/components/Stat";
 import { buttonVariants } from "@/components/ui/button";
 import { useSite } from "@/lib/DataProvider";
+import { nodeHref } from "@/lib/node";
 import { QUERY_ORIGIN, QUERY_URL, type Cell } from "@/lib/live";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { AskTheGraph } from "./AskTheGraph";
@@ -183,7 +184,7 @@ export default function DashboardPage() {
           <NamedPanel
             name="choke-points" title="Choke points"
             render={(rows) => (
-              <BarList unit="routes" bars={rows.slice(0, 8).map((o) => ({ label: str(o.node), sub: str(o.kind), value: num(o.routes), href: `/explore?node=${encodeURIComponent(str(o.key))}` }))} />
+              <BarList unit="routes" bars={rows.slice(0, 8).map((o) => ({ label: str(o.node), sub: str(o.kind), value: num(o.routes), href: nodeHref(str(o.key), "acme") }))} />
             )}
           />
           <NamedPanel
