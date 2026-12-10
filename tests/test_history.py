@@ -107,3 +107,30 @@ def test_history_add_command_and_viewer(scans, tmp_path, capsys):
         data = collect(db, history_db=h)
     assert [r["revision"] for r in data["history"]["revisions"]] == ["r1", "r2"]
     assert data["history"]["first_seen"]["F-5b7793"] == "r1"
+
+
+def test_diff_with_history_names_the_paths_a_change_reopens(scans, tmp_path, capsys):
+    path = tmp_path / "history.rl"
+    history.add(scans["r1"], path, "r1", at="2026-12-01T10:00:00Z")
+    history.add(scans["r2"], path, "r2", at="2026-12-02T10:00:00Z")
+    # The change undoes the fix: base is the fixed scan, head the original.
+    args = ["diff", str(scans["r2"]), str(scans["r1"]), "--history", str(path)]
+    assert main([*args, "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert {r["id"] for r in out["reopened"]} == CLOSED_BY_FIX
+    r = next(r for r in out["reopened"] if r["id"] == "F-5b7793")
+    assert (r["first_seen"], r["closed_in"], r["reopened_before"]) == ("r1", "r2", 0)
+    assert main([*args, "--markdown"]) == 0
+    md = capsys.readouterr().out
+    assert "**Paths this change reopens**" in md
+    assert "`F-5b7793` (Any GitHub user → acme-prod-customer-data) was closed in `r2`" in md
+    assert "| **opened** | `F-5b7793` |" in md and "reachable, reopened" in md
+
+
+def test_diff_history_ignores_paths_never_closed(scans, tmp_path, capsys):
+    path = tmp_path / "history.rl"
+    history.add(scans["r1"], path, "r1", at="2026-12-01T10:00:00Z")
+    args = ["diff", str(scans["r2"]), str(scans["r1"]), "--history", str(path), "--json"]
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["reopened"] == []
+    assert main(["diff", str(scans["r2"]), str(scans["r1"]), "--history", "nope.rl"]) == 2

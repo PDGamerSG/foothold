@@ -185,6 +185,43 @@ def test_serve_prints_read_only_config(tmp_path, capsys):
     assert "--read-only" in args and args[-1] == "stdio"
 
 
+def test_relate_cli_from_another_minor_release_is_named():
+    from foothold.store import relate_cli_mismatch
+
+    assert relate_cli_mismatch("Relate v1.5.3\nLicense: Apache 2.0", "1.5.0") is None
+    newer = relate_cli_mismatch("Relate v1.6.0", "1.5.0")
+    assert newer and "v1.6.0, newer than relate-db 1.5.0" in newer
+    assert "older" in relate_cli_mismatch("Relate v1.4.0", "1.5.0")
+    assert "cannot read" in relate_cli_mismatch("relate (dev build)", "1.5.0")
+
+
+def _fake_relate(tmp_path, version):
+    """A relate CLI stand-in that reports a version and records how serve was called."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "relate-args.json"
+    script = bin_dir / "relate"
+    script.write_text(
+        "#!/bin/sh\n"
+        f'if [ "$1" = "--version" ]; then echo "Relate v{version}"; exit 0; fi\n'
+        f"python3 -c 'import json,sys; json.dump(sys.argv[1:], open(sys.argv[1], \"w\"))' "
+        f'"{log}" "$@"\n'
+    )
+    script.chmod(0o755)
+    return bin_dir, log
+
+
+def test_serve_gives_a_newer_relate_cli_a_copy_of_the_store(setup, tmp_path, monkeypatch):
+    _, store, _ = setup
+    bin_dir, log = _fake_relate(tmp_path, "1.6.0")
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+    assert main(["serve", str(store)]) == 0
+    args = json.loads(log.read_text())[1:]
+    served = args[args.index("--database") + 1]
+    assert served != str(store.resolve()) and served.endswith(store.name)
+    assert "--read-only" in args
+
+
 # ---- Sarvam -------------------------------------------------------------------------
 
 

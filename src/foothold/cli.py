@@ -182,6 +182,20 @@ def cmd_diff(args: argparse.Namespace) -> int:
             return 2
     d = diff_findings(base, head, base_flows, head_flows)
     judge_exceptions(d, base, head, base_ex, head_ex)
+    base_dir, head_dir = Path(args.base), Path(args.head)
+    if all(p.is_dir() and (p / "foothold.yml").exists() for p in (base_dir, head_dir)):
+        from foothold import declarations
+
+        declarations.judge(d, declarations.compare(base_dir, head_dir))
+    if args.history:
+        if not Path(args.history).exists():
+            console.print(f"[red]no history store at {escape(args.history)}[/red]")
+            return 2
+        from foothold import history
+        from foothold.store import open_store
+
+        with open_store(args.history, readonly=True) as hdb:
+            d.reopened = history.reopens(hdb, [c.id for c in d.opened])
     d.scope_comparable = base_scope is not None and head_scope is not None
     if base_scope is not None and head_scope is not None:
         d.scope_lost = sorted(set(base_scope).difference(head_scope))
@@ -211,7 +225,7 @@ def cmd_diff(args: argparse.Namespace) -> int:
         print(to_markdown(d, fixes), end="")
     else:
         print_diff(console, d)
-    if args.fail_on_new and (d.regressions or d.broken_flows or d.exception_failures):
+    if args.fail_on_new and d.failures:
         return 1
     if args.fail_on_scope_loss and (not d.scope_comparable or d.scope_lost):
         return 1
@@ -571,11 +585,19 @@ def cmd_serve(args: argparse.Namespace) -> int:
     argv.append(str(args.mcp_port) if args.mcp_port else "stdio")
     if args.http:
         argv += ["--http", str(args.http)]
+    err = Console(stderr=True)
+    from foothold.store import copy_store, relate_cli_problem, relate_db_version
+
+    mismatch = relate_cli_problem(relate) if relate else None
     if args.print_config:
         config = {"mcpServers": {"foothold": {"command": "relate", "args": argv}}}
         print(json.dumps(config, indent=2))
+        if mismatch:
+            err.print(
+                f"[yellow]warning:[/yellow] {mismatch}. Install relate "
+                f"v{relate_db_version()} before an MCP client opens this store with it."
+            )
         return 0
-    err = Console(stderr=True)
     if relate is None:
         err.print(
             "[red]the relate CLI is not on PATH[/red]; install it from "
@@ -585,9 +607,27 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if not store.exists():
         err.print(f"[red]no store at {store}[/red] (run `foothold scan` first)")
         return 2
+    os.environ["DO_NOT_TRACK"] = "1"
+    if mismatch:
+        # Never let a CLI from another release open the original: serve a copy that is
+        # removed on exit.
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="foothold-serve-") as tmp:
+            copy = copy_store(store, Path(tmp) / store.name)
+            argv[2] = str(copy)
+            err.print(
+                f"[yellow]{mismatch}.[/yellow] Serving a temporary copy of {store} so the "
+                "original is never rewritten."
+            )
+            err.print("[dim]Read-only: tools read_cypher and get_schema only.[/dim]")
+            try:
+                return subprocess.run([relate, *argv], check=False).returncode
+            except KeyboardInterrupt:
+                return 130
     # stdout belongs to the MCP protocol when serving over stdio; talk on stderr.
     err.print(f"[dim]Serving {store} read-only: tools read_cypher and get_schema only.[/dim]")
-    os.environ["DO_NOT_TRACK"] = "1"
     os.execv(relate, [relate, *argv])
     return 0  # not reached
 
@@ -1342,7 +1382,13 @@ def build_parser() -> argparse.ArgumentParser:
     diff.add_argument(
         "--fail-on-new",
         action="store_true",
-        help="exit 1 if a path opens or gets stronger, or an intended flow breaks",
+        help="exit 1 if a path opens or gets stronger, an intended flow breaks, an "
+        "exception no longer applies, or a declaration is narrowed with configuration",
+    )
+    diff.add_argument(
+        "--history",
+        metavar="STORE",
+        help="history store from `foothold history add`: mark opened paths it saw closed",
     )
     diff.set_defaults(func=cmd_diff)
 

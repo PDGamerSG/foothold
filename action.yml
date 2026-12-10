@@ -43,6 +43,11 @@ inputs:
   sarif-category:
     description: Code scanning category for the upload.
     default: foothold
+  history-store:
+    description: >-
+      Optional history store (from `foothold history add`) in the repository. Paths the
+      pull request opens that the history saw closed are named as reopened.
+    default: ""
 
 outputs:
   opened:
@@ -67,7 +72,18 @@ runs:
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
-      run: uv tool install --quiet "$ACTION_PATH"
+      # Install the exact versions and wheel hashes in uv.lock (relate-db 1.5.0 included),
+      # not whatever resolves today.
+      run: |
+        set -euo pipefail
+        venv="$RUNNER_TEMP/foothold-venv"
+        uv export --quiet --frozen --no-dev --no-emit-project --directory "$ACTION_PATH" \
+          -o "$RUNNER_TEMP/foothold-requirements.txt"
+        uv venv --quiet "$venv"
+        VIRTUAL_ENV="$venv" uv pip install --quiet --require-hashes \
+          -r "$RUNNER_TEMP/foothold-requirements.txt"
+        VIRTUAL_ENV="$venv" uv pip install --quiet --no-deps "$ACTION_PATH"
+        echo "$venv/bin" >> "$GITHUB_PATH"
 
     - name: Check out the base commit
       id: base
@@ -95,6 +111,7 @@ runs:
         INPUT_DIR: ${{ inputs.input }}
         BASE_DIR: ${{ steps.base.outputs.dir }}
         SUGGEST_FIXES: ${{ inputs.suggest-fixes }}
+        HISTORY_STORE: ${{ inputs.history-store }}
       run: |
         set -euo pipefail
         dir="$(mktemp -d "$RUNNER_TEMP/foothold-reports.XXXXXX")"
@@ -102,6 +119,7 @@ runs:
         json="$dir/foothold-diff.json"
         extra=()
         if [ "$SUGGEST_FIXES" = true ]; then extra+=(--suggest-fixes); fi
+        if [ -n "$HISTORY_STORE" ]; then extra+=(--history "$HISTORY_STORE"); fi
         foothold diff "$BASE_DIR/$INPUT_DIR" "$INPUT_DIR" --json --markdown-out "$report" \
           "${extra[@]}" > "$json"
         cat "$report" >> "$GITHUB_STEP_SUMMARY"
@@ -112,6 +130,7 @@ runs:
         print(f"broken_flows={len(d['broken_flows'])}")
         print(f"regressions={len(d['regressions'])}")
         print(f"exception_failures={len(d['exception_failures'])}")
+        print(f"declaration_failures={len(d['declaration_failures'])}")
         scope_regression = not d["scope_comparable"] or bool(d["scope_lost"])
         print(f"scope_regression={str(scope_regression).lower()}")
         PY
@@ -203,6 +222,7 @@ runs:
         FAIL_ON_SCOPE_LOSS: ${{ inputs.fail-on-scope-loss }}
         REGRESSIONS: ${{ steps.diff.outputs.regressions }}
         EXCEPTIONS: ${{ steps.diff.outputs.exception_failures }}
+        DECLARATIONS: ${{ steps.diff.outputs.declaration_failures }}
         BROKEN: ${{ steps.diff.outputs.broken_flows }}
         SCOPE_REGRESSION: ${{ steps.diff.outputs.scope_regression }}
       run: |
@@ -213,6 +233,10 @@ runs:
         fi
         if [[ "$FAIL_ON_NEW" == true && "${EXCEPTIONS:-0}" != 0 ]]; then
           echo "::error::Foothold: $EXCEPTIONS accepted-risk exception(s) expired or no longer match their route."
+          failed=1
+        fi
+        if [[ "$FAIL_ON_NEW" == true && "${DECLARATIONS:-0}" != 0 ]]; then
+          echo "::error::Foothold: this change removes a crown jewel, identity or credential and also changes configuration. Land the declaration change on its own."
           failed=1
         fi
         if [[ "$FAIL_ON_SCOPE_LOSS" == true && "$SCOPE_REGRESSION" != false ]]; then

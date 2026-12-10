@@ -78,6 +78,14 @@ class ScanDiff:
     rerouted_exceptions: list[Accepted] = field(default_factory=list)
     unused_exceptions: list[Accepted] = field(default_factory=list)
     exceptions_changed: list[str] = field(default_factory=list)
+    # Exceptions this change adds or edits: they take effect once on the base side.
+    pending_exceptions: list[Accepted] = field(default_factory=list)
+    # Declarations (crown jewels, intended flows, identities), set by declarations.judge.
+    declarations: list[str] = field(default_factory=list)
+    closed_by_declaration: dict[str, str] = field(default_factory=dict)
+    declaration_failures: list[str] = field(default_factory=list)
+    # Opened paths that a history store saw closed before (set from `diff --history`).
+    reopened: list[dict] = field(default_factory=list)
 
     @property
     def regressions(self) -> list[FindingChange]:
@@ -94,6 +102,16 @@ class ScanDiff:
     @property
     def empty(self) -> bool:
         return not (self.opened or self.closed or self.changed or self.flows)
+
+    @property
+    def failures(self) -> bool:
+        """Whether `--fail-on-new` fails this change."""
+        return bool(
+            self.regressions
+            or self.broken_flows
+            or self.exception_failures
+            or self.declaration_failures
+        )
 
 
 def diff_findings(
@@ -137,22 +155,29 @@ def judge_exceptions(
     base_exceptions: dict[str, Accepted],
     head_exceptions: dict[str, Accepted],
 ) -> ScanDiff:
-    """Apply the head's exceptions to a diff.
+    """Apply exceptions to a diff. A change cannot accept its own risk.
 
-    An active exception accepts its finding, so a change to it does not fail the check.
-    It keeps accepting the finding only while the route is the one it was approved
-    for: when the base side already had the exception and the best route changed, the
-    exception no longer applies. An expired exception fails. An exception whose finding
-    is not in the head scan is unused.
+    Only an exception on both sides counts, on the base side's terms: one the change
+    adds or edits is pending (listed for the reviewer) and takes effect once it is on
+    the base side, and one the change removes no longer accepts anything. An active
+    exception accepts its finding, so a change to it does not fail the check. It keeps
+    accepting the finding only while the route is the one it was approved for: when the
+    best route changed, the exception no longer applies. An expired exception fails. An
+    exception whose finding is not in the head scan is unused.
     """
     b = {f.id: f for f in base}
     h = {f.id: f for f in head}
-    for fid, e in sorted(head_exceptions.items()):
+    for fid, new in sorted(head_exceptions.items()):
+        e = base_exceptions.get(fid)
+        if e is None or _terms(e) != _terms(new):
+            d.pending_exceptions.append(new)
+        if e is None:
+            continue
         if fid not in h:
             d.unused_exceptions.append(e)
         elif e.state != "active":
             d.expired_exceptions.append(e)
-        elif fid in base_exceptions and fid in b and b[fid].signature != h[fid].signature:
+        elif fid in b and b[fid].signature != h[fid].signature:
             d.rerouted_exceptions.append(e)
         else:
             d.accepted[fid] = e
@@ -177,8 +202,49 @@ def judge_exceptions(
     return d
 
 
-def _exception_lines(d: ScanDiff) -> list[str]:
+def _terms(e: Accepted) -> tuple[str, str, str]:
+    return (e.reason, e.approved_by, e.expires)
+
+
+def _memory_lines(d: ScanDiff) -> list[str]:
+    """Reopened paths and declaration changes."""
     lines: list[str] = []
+    if d.reopened:
+        lines += ["**Paths this change reopens**", ""]
+        for r in d.reopened:
+            n = r["reopened_before"]
+            before = f"; reopened {n} time(s) before" if n else ""
+            lines.append(
+                f"- `{r['id']}` ({escape(r['foothold'])} → {escape(r['jewel'])}) was closed in "
+                f"`{escape(r['closed_in'])}` ({r['closed_at']}), first seen in "
+                f"`{escape(r['first_seen'])}`{before}"
+            )
+        lines.append("")
+    if d.declaration_failures:
+        lines += ["**Declarations narrowed in the same change as configuration**", ""]
+        lines += [f"- {escape(x)}" for x in d.declaration_failures]
+        lines += [
+            "",
+            "Removing what Foothold protects hides routes without changing access, so it "
+            "cannot share a change with configuration. Land it on its own.",
+            "",
+        ]
+    if d.closed_by_declaration:
+        lines += ["**Closed by a declaration, not by a fix**", ""]
+        lines += [
+            f"- `{fid}`: {escape(why)}; access may be unchanged"
+            for fid, why in sorted(d.closed_by_declaration.items())
+        ]
+        lines.append("")
+    if d.declarations:
+        lines += ["**Declarations changed by this change**", ""]
+        lines += [f"- {escape(x)}" for x in d.declarations]
+        lines.append("")
+    return lines
+
+
+def _exception_lines(d: ScanDiff) -> list[str]:
+    lines: list[str] = _memory_lines(d)
     changed_ids = {c.id for c in d.opened + d.changed}
     excused = [e for fid, e in sorted(d.accepted.items()) if fid in changed_ids]
     if excused:
@@ -210,6 +276,12 @@ def _exception_lines(d: ScanDiff) -> list[str]:
         lines += ["**Exceptions added or changed by this change**", ""]
         lines += [f"- {escape(x)}" for x in d.exceptions_changed]
         lines.append("")
+        if d.pending_exceptions:
+            lines += [
+                "An exception takes effect once it is on the base branch; this check "
+                "judges the paths it names without it.",
+                "",
+            ]
     return lines
 
 
@@ -347,6 +419,10 @@ def to_markdown(d: ScanDiff, fixes: dict[str, FixPlan] | None = None) -> str:
             verdict = f.verdict if c.kind != "closed" else "closed"
             if c.id in d.accepted and c.kind != "closed":
                 verdict += ", accepted"
+            if c.id in d.closed_by_declaration and c.kind == "closed":
+                verdict += " by a declaration"
+            if c.kind == "opened" and any(r["id"] == c.id for r in d.reopened):
+                verdict += ", reopened"
             extra = f" ({'; '.join(c.reasons)})" if c.reasons else ""
             lines.append(
                 f"| {mark} | `{c.id}` | {f.foothold.get('name') or f.foothold['key']} | "

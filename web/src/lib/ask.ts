@@ -52,6 +52,11 @@ export function mentions(q: string, nodes: GraphNode[]): GraphNode[] {
 
 const has = (q: string, re: RegExp) => re.test(q.toLowerCase());
 
+/** Not a catalog query: answered from the history store exported with the site (see AskTheGraph). */
+export const HISTORY_QUERY = "history";
+const HISTORY_WORDS =
+  /\b(first seen|first appear\w*|first (?:reach|got|get)\w*|when did|since when|how long|history|reopen\w*|come back|came back|coming back|keeps? coming|regress\w*|been open|open before|closed before|new since|revisions?)\b/;
+
 /** Match a question to a named query and its parameters. */
 export function route(question: string, data: SiteData): Routed {
   const q = question.trim();
@@ -60,6 +65,11 @@ export function route(question: string, data: SiteData): Routed {
   const start = named.find((n) => !n.crown_jewel);
   const foothold = named.find((n) => n.foothold);
 
+  if (has(q, HISTORY_WORDS)) {
+    const f = foothold && jewel ? data.findings.find((x) => x.foothold.key === foothold.key && x.jewel.key === jewel.key) : undefined;
+    if (f) return { query: HISTORY_QUERY, params: { id: f.id }, why: `when the route from ${f.foothold.name} to ${f.jewel.name} was first seen, closed and reopened` };
+    return { query: HISTORY_QUERY, params: {}, why: "every saved revision, with the routes it opened and closed" };
+  }
   if (foothold && jewel && has(q, /\b(how|route|routes|path|paths|shortest|get to|gets to)\b/)) {
     return { query: "ranked-routes", params: { foothold: foothold.key, jewel: jewel.key }, why: `the shortest routes from ${foothold.name} to ${jewel.name}` };
   }
@@ -89,6 +99,7 @@ export function route(question: string, data: SiteData): Routed {
 }
 
 export const EXAMPLES = [
+  "When did Lena's laptop first reach the customer data?",
   "Who can reach db-password?",
   "What does Sam's laptop reach if it is stolen?",
   "How does any GitHub user get to the customer data?",

@@ -219,6 +219,9 @@ def check_changes(root: str | Path, changes: list[tuple[Path, str | None]]) -> G
                 f"Foothold cannot scan its inputs after this edit to {rel}, so it cannot "
                 f"check the edit for new attack paths: {exc}",
             )
+        from foothold.declarations import compare
+
+        owned = compare(inputs.root, staged).owned()
     d = diff_findings(
         base.findings,
         head.findings,
@@ -237,6 +240,13 @@ def check_changes(root: str | Path, changes: list[tuple[Path, str | None]]) -> G
             "ask",
             f"Foothold: this edit to {rel} changes accepted-risk exceptions "
             f"({'; '.join(changed)}). A person should approve an exception, not the agent.",
+            d,
+        )
+    if owned:
+        return GateResult(
+            "ask",
+            f"Foothold: this edit to {rel} changes what Foothold protects or accepts "
+            f"({'; '.join(owned)}). A person should make that change, not the agent.",
             d,
         )
     return GateResult("none", diff=d)

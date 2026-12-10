@@ -109,7 +109,7 @@ Relate features Foothold relies on:
 
 ## Quick start
 
-Requires [uv](https://docs.astral.sh/uv/). No AWS account, GitHub token or API key is needed. Relate (`relate-db`) is pinned to 1.5.0.
+Requires [uv](https://docs.astral.sh/uv/). No AWS account, GitHub token or API key is needed. Relate (`relate-db`) is pinned to 1.5.0, and `uv.lock` records the hash of every wheel: CI runs `uv sync --locked`, and the GitHub Action installs from the lock with `--require-hashes`. The optional `relate` CLI is a separate install. When its version is not 1.5, `foothold serve` and `foothold fix --agent` start it on a temporary copy of the store, because Relate 1.6 migrates older stores when it opens them.
 
 ```bash
 git clone https://github.com/PDGamerSG/foothold && cd foothold
@@ -206,6 +206,16 @@ uv run foothold query stores/acme-history.rl \
   "MATCH (s:Scan)<-[:FIRST_SEEN_IN]-(f:Finding) RETURN s.key AS revision, count(f) AS opened ORDER BY opened DESC"
 ```
 
+**A pull request that reopens a closed path says so.** `foothold diff --history STORE` (the Action's `history-store` input) looks up every path the change opens in the history store. A path the history saw closed is marked "reopened" in the table and listed with the revision that closed it and the revision it was first seen in:
+
+```text
+**Paths this change reopens**
+
+- `F-5b7793` (Any GitHub user → acme-prod-customer-data) was closed in `r2` (2026-12-02T10:00:00+00:00), first seen in `r1`
+```
+
+The dashboard's **Ask the graph** answers questions about time ("When did Lena's laptop first reach the customer data?", "Which paths keep coming back?") from the same history store, exported with the site. The hosted endpoint serves the scan store only, so those answers are marked as recorded, not live.
+
 [`stores/acme-history.rl`](stores/acme-history.rl) is built by `scripts/build_history.sh`, which checks out every commit that changed `fixtures/acme` into a temporary worktree, scans it with the current code and adds it (a commit the current code cannot scan is skipped with a note). With `--history`, the viewer shows "first seen in REV" on each path and a line of open paths per revision on the Overview tab.
 
 ## Inspect the graph with Relate
@@ -262,7 +272,7 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 | `foothold blast <store> <name-or-key>` | Everything one identity, credential, job or role reaches, with tested fixes per crown jewel |
 | `foothold reach <store> <jewel> [--format table\|markdown\|csv]` | Who and what can reach one crown jewel |
 | `foothold reach <store> --all [--format markdown\|csv] [-o file]` | Access review: every crown jewel, everyone with a route, with route and first-hop evidence |
-| `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
+| `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss] [--history STORE]` | Paths a change opens, closes or reroutes, intended flows it breaks, and declarations it changes. Each side is a store or an input folder. With `--history`, opened paths that were closed before are marked reopened |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> --plan [--patch-dir DIR]` | The fewest tested patches that close every path, applied together and verified as one change |
@@ -317,6 +327,7 @@ jobs:
 | `comment` | `true` | Post or update one pull request comment |
 | `report-artifact` | empty | Upload the Markdown and JSON reports as a workflow artifact with this name |
 | `suggest-fixes` | `true` | Test fixes for each opened path on the pull request's inputs and put the best tested patch in the comment |
+| `history-store` | empty | A history store in the repository (`foothold history add`). Paths the pull request opens that the history saw closed are named as reopened |
 | `store-artifact` | empty | Upload the head commit's Relate store (`foothold.rl`) and its viewer page (`foothold.html`) as an artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
 
@@ -645,13 +656,23 @@ exceptions:
     expires: "2027-06-30"
 ```
 
-- While an exception is active (on or before `expires`, judged on `as_of` when set, otherwise today), `foothold diff --fail-on-new`, the Action and `foothold gate` do not fail for that finding. The report lists it as "accepted until DATE (reason)", `why` and the viewer show it, and SARIF marks the result as suppressed (`accepted`), so code scanning shows it as dismissed.
+- While an exception is active (on or before `expires`, judged on `as_of` when set, otherwise today) and is already on the base branch, `foothold diff --fail-on-new`, the Action and `foothold gate` do not fail for that finding. The report lists it as "accepted until DATE (reason)", `why` and the viewer show it, and SARIF marks the result as suppressed (`accepted`), so code scanning shows it as dismissed.
 - An expired exception fails the check with "exception for F-… expired on DATE", even when nothing else changed, until someone renews or removes it.
 - An exception stays tied to the route it was approved for. When the best route between the same foothold and crown jewel changes, the report says "the route changed since the exception was approved" and the check fails.
-- An exception whose finding is not in the scan is listed as unused. Exceptions a change adds, renews or removes are listed for the reviewer.
+- An exception whose finding is not in the scan is listed as unused.
+- A change cannot accept its own risk. `foothold diff` and the Action honour only exceptions already on the base side, on the base side's terms. An exception a change adds or renews is listed for the reviewer and takes effect once it is on the base branch; one it removes stops applying at once. To accept a path a change opens, merge the exception on its own first, where the reviewers of `foothold.yml` see it.
 - `foothold gate` honours only the exceptions already in the inputs, and asks a person when a coding agent's edit adds or changes one, so an agent cannot accept its own risk.
 
 The store records each one as `(:Exception {reason, approved_by, expires, state})-[:ACCEPTS {signature}]->(:Finding)`.
+
+### Declarations a change removes
+
+Crown jewels and intended flows in `foothold.yml` and the identities in `identities.yml` are declarations: what Foothold checks the configuration against. Removing one makes routes disappear without changing any access, so `foothold diff` compares the declarations on both sides of a change:
+
+- Every crown jewel, intended flow, identity or credential the change adds, removes or edits is listed under "Declarations changed by this change".
+- A path that closes only because its crown jewel or its foothold's identity was removed is shown as "closed by a declaration, not by a fix; access may be unchanged".
+- Removing a crown jewel, identity or credential in the same change as a configuration change (workflows, IAM exports, agent settings) fails `--fail-on-new` and the Action. The routes it hides could be the ones the change opens, so the removal has to land on its own.
+- `foothold gate` asks a person when a coding agent's edit removes a crown jewel, identity or credential, or adds, removes or edits an intended flow.
 
 ### GitHub OIDC subject format
 

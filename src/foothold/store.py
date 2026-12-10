@@ -28,6 +28,60 @@ def _remove_store(path: Path) -> None:
             side.unlink()
 
 
+def relate_db_version() -> str:
+    """The relate-db version Foothold is running with (pinned in pyproject.toml)."""
+    from importlib.metadata import version
+
+    return version("relate-db")
+
+
+def relate_cli_mismatch(cli_version_text: str, package_version: str) -> str | None:
+    """Why a relate CLI should not open a store the pinned relate-db wrote, or None.
+
+    `cli_version_text` is the output of `relate --version` ("Relate v1.6.0 ..."). The CLI
+    is installed separately from the Python package. A different minor release may not
+    read the store, and a newer one may rewrite it: 1.6 migrates older stores to its
+    storage format when it opens them.
+    """
+    import re
+
+    found = re.search(r"v?(\d+)\.(\d+)\.(\d+)", cli_version_text)
+    if not found:
+        return f"cannot read the relate CLI version from {cli_version_text.strip()!r}"
+    cli = tuple(int(x) for x in found.groups())
+    pinned = tuple(int(x) for x in re.findall(r"\d+", package_version)[:3])
+    if cli[:2] == pinned[:2]:
+        return None
+    newer = "newer" if cli[:2] > pinned[:2] else "older"
+    return (
+        f"the relate CLI is v{'.'.join(map(str, cli))}, {newer} than relate-db "
+        f"{package_version} that Foothold pins and writes its stores with"
+    )
+
+
+def relate_cli_problem(command: str) -> str | None:
+    """relate_cli_mismatch for the relate CLI at `command`."""
+    import subprocess
+
+    try:
+        out = subprocess.run(
+            [command, "--version"], capture_output=True, text=True, timeout=10, check=False
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"cannot run {command} --version: {exc}"
+    return relate_cli_mismatch(out.stdout or out.stderr, relate_db_version())
+
+
+def copy_store(src: str | Path, dest: Path) -> Path:
+    """Copy a store (a file, or a folder from older releases) to dest."""
+    src = Path(src)
+    if src.is_dir():
+        shutil.copytree(src, dest)
+    else:
+        shutil.copy2(src, dest)
+    return dest
+
+
 @contextmanager
 def open_store(path: str | Path, *, readonly: bool = False) -> Iterator[relate.Database]:
     """Open a store. readonly uses Relate's read-only mode, which never rewrites the file."""
