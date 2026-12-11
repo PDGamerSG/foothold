@@ -64,7 +64,7 @@ On Acme the two agree on 10 of 23 fixes. The other 13 show why Foothold does not
 
 ## Scan any public repository
 
-Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit) or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
+Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit) or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, the publisher of each third-party container image used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
 
 ```bash
 uv run foothold repo PDGamerSG/rocketride-server       # outsider routes through workflow_run checkouts
@@ -72,6 +72,27 @@ uv run foothold repo my-org/my-repo --path ../my-repo  # a local checkout, no ne
 ```
 
 It also lists checks with file and line: an outsider can run code in a job (with a note that GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02 unless an Actions policy allows it), an outsider-started job holds secrets, a token, a cloud role or a runner, third-party actions used by tag, actions with a known compromise (tj-actions/changed-files, reviewdog/action-setup, aquasecurity/trivy-action), `curl | sh` in `run:`, self-hosted runners in a public repository, `secrets: inherit` or `toJSON(secrets)`, and jobs with no `permissions:` block.
+
+An outsider counts as running code in a job when an outsider-started trigger (`pull_request_target`, `workflow_run`, `issues`, `issue_comment`, `discussion`, `discussion_comment`) checks out the pull request head (`head.sha`, `head.ref`, `merge_commit_sha`, any `refs/pull/` ref or the fork's repository), fetches it in `run:` (`gh pr checkout`, `git fetch ... pull/`), or expands text they wrote inside `run:` or an `actions/github-script` script. When a build command follows the checkout (`npm ci`, `pip install`, `make`, `cargo build` and others), the check names it: that command runs the pull request's own scripts.
+
+Single-file checks, named after the [zizmor](https://github.com/zizmorcore/zizmor) and [poutine](https://github.com/boostsecurityio/poutine) audits that find the same weakness (`src/foothold/workflow_rules.py`):
+
+| Check | Severity | What it finds |
+|---|---|---|
+| `insecure-commands` | high in an outsider-started workflow | `ACTIONS_ALLOW_UNSECURE_COMMANDS` turns `::set-env` and `::add-path` back on |
+| `github-env` | high | A job an outsider can start writes to `GITHUB_ENV` or `GITHUB_PATH` |
+| `bot-conditions` | high | `github.actor == '...[bot]'` gates an outsider-started job; a bot acting on an outsider's pull request passes it |
+| `hardcoded-container-credentials` | high | A registry password written into `container:` or `services:` |
+| `unsound-condition` | medium | An `if:` with text outside its one expression (or a block scalar's newline) is always true |
+| `unsound-contains` | medium | `contains('a b', github.ref)` matches any substring |
+| `artipacked` | medium | A checkout that keeps its token, then an upload of the workspace or `.git` |
+| `excessive-permissions` | medium | `permissions: write-all` |
+| `secrets-inherit`, `overprovisioned-secrets` | medium | Every secret handed to a called workflow, or loaded with `toJSON(secrets)` |
+| `unredacted-secrets` | medium | `fromJSON(secrets.X)` fields, which the runner does not mask |
+| `unpinned-image` | medium for `latest` or no tag, else low | A container, service or `docker://` image not pinned by digest |
+| `use-trusted-publishing` | low | PyPI, npm, crates.io or RubyGems publishing with a long-lived token |
+| `github-app` | medium | A GitHub App token with `owner:` and no `repositories:`, or `skip-token-revoke: true` |
+| `debug-enabled` | low | `ACTIONS_STEP_DEBUG` or `ACTIONS_RUNNER_DEBUG` set in the workflow |
 
 ## History across revisions
 
