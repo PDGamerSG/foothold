@@ -1,0 +1,742 @@
+{
+ "incident": {
+  "name": "tj-actions/changed-files tag compromise",
+  "cve": "CVE-2025-30066",
+  "tags_repointed": "2025-03-14T16:57:00Z (Unit 42 timeline)",
+  "sources": [
+   "https://unit42.paloaltonetworks.com/github-actions-supply-chain-attack/",
+   "https://nvd.nist.gov/vuln/detail/CVE-2025-30066",
+   "https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066"
+  ]
+ },
+ "foothold": "0.1.0",
+ "scanned_on": "2026-12-11",
+ "foothold_node": "Maintainer of tj-actions/changed-files",
+ "cases": [
+  {
+   "repo": "coinbase/agentkit",
+   "why": "the first target named by Unit 42: its changelog workflow ran the malicious version on 2025-03-14 at 15:10 UTC and leaked a GITHUB_TOKEN with write access",
+   "before": {
+    "sha": "89de6bbde3654edb1dc9a14a73efdef678b06f3e",
+    "ref": "89de6bbde3654edb1dc9a14a73efdef678b06f3e",
+    "workflows": 16,
+    "jobs": 25,
+    "uses": [
+     {
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 29,
+      "uses": "tj-actions/changed-files@v39"
+     },
+     {
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 37,
+      "uses": "tj-actions/changed-files@v39"
+     },
+     {
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 45,
+      "uses": "tj-actions/changed-files@v39"
+     },
+     {
+      "job": "changelog.yml#check-changelog-typescript",
+      "file": ".github/workflows/changelog.yml",
+      "line": 100,
+      "uses": "tj-actions/changed-files@v39"
+     }
+    ],
+    "routes_from_maintainer": {
+     "count": 0,
+     "paths": 0,
+     "verdicts": [],
+     "through_jobs": [],
+     "reaches": [],
+     "examples": []
+    },
+    "checks_on_those_jobs": [
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 29,
+      "detail": "tj-actions/changed-files@v39: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 37,
+      "detail": "tj-actions/changed-files@v39: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 45,
+      "detail": "tj-actions/changed-files@v39: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "changelog.yml#check-changelog-typescript",
+      "file": ".github/workflows/changelog.yml",
+      "line": 100,
+      "detail": "tj-actions/changed-files@v39: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 29,
+      "detail": "tj-actions/changed-files@v39: whoever controls the tag runs code here"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 37,
+      "detail": "tj-actions/changed-files@v39: whoever controls the tag runs code here"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 45,
+      "detail": "tj-actions/changed-files@v39: whoever controls the tag runs code here"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "changelog.yml#check-changelog-typescript",
+      "file": ".github/workflows/changelog.yml",
+      "line": 100,
+      "detail": "tj-actions/changed-files@v39: whoever controls the tag runs code here"
+     },
+     {
+      "id": "no-permissions",
+      "severity": "low",
+      "title": "No permissions block",
+      "job": "changelog.yml#check-changelog-python",
+      "file": ".github/workflows/changelog.yml",
+      "line": 6,
+      "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+     },
+     {
+      "id": "no-permissions",
+      "severity": "low",
+      "title": "No permissions block",
+      "job": "changelog.yml#check-changelog-typescript",
+      "file": ".github/workflows/changelog.yml",
+      "line": 74,
+      "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+     }
+    ],
+    "all_routes": 5,
+    "date": "2025-03-13T23:01:06Z"
+   },
+   "now": {
+    "sha": "0d52c8da0e55102e6159892a92876d36ba61d76d",
+    "ref": "main",
+    "workflows": 15,
+    "jobs": 21,
+    "uses": [],
+    "routes_from_maintainer": {
+     "count": 0,
+     "paths": 0,
+     "verdicts": [],
+     "through_jobs": [],
+     "reaches": [],
+     "examples": []
+    },
+    "checks_on_those_jobs": [],
+    "all_routes": 2,
+    "date": "2026-12-07T21:13:01Z"
+   }
+  },
+  {
+   "repo": "griptape-ai/griptape",
+   "why": "a push-to-main job that reads 95 repository secrets and runs tj-actions/changed-files@v45",
+   "before": {
+    "sha": "e34903a2b4ab9f7ca2d9e18f080c8de347d68760",
+    "ref": "e34903a2b4ab9f7ca2d9e18f080c8de347d68760",
+    "workflows": 7,
+    "jobs": 13,
+    "uses": [
+     {
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 154,
+      "uses": "tj-actions/changed-files@v45"
+     }
+    ],
+    "routes_from_maintainer": {
+     "count": 95,
+     "paths": 95,
+     "verdicts": [
+      "reachable"
+     ],
+     "through_jobs": [
+      "docs-integration-tests.yml#test"
+     ],
+     "reaches": [
+      "secret GH_RELEASE_PAT",
+      "secret INTEG_AMAZON_OPENSEARCH_HOST",
+      "secret INTEG_AMAZON_OPENSEARCH_INDEX_NAME",
+      "secret INTEG_AMAZON_S3_BUCKET",
+      "secret INTEG_AMAZON_S3_KEY",
+      "secret INTEG_AMAZON_SQS_QUEUE_URL",
+      "secret INTEG_ANTHROPIC_API_KEY",
+      "secret INTEG_ASTRA_DB_API_ENDPOINT",
+      "secret INTEG_ASTRA_DB_APPLICATION_TOKEN",
+      "secret INTEG_AWS_ACCESS_KEY_ID",
+      "secret INTEG_AWS_DEFAULT_REGION",
+      "secret INTEG_AWS_IOT_CORE_ENDPOINT",
+      "secret INTEG_AWS_IOT_CORE_TOPIC",
+      "secret INTEG_AWS_SECRET_ACCESS_KEY",
+      "secret INTEG_AZURE_MONGODB_COLLECTION_NAME",
+      "secret INTEG_AZURE_MONGODB_DATABASE_NAME",
+      "secret INTEG_AZURE_MONGODB_HOST",
+      "secret INTEG_AZURE_MONGODB_INDEX_NAME",
+      "secret INTEG_AZURE_MONGODB_PASSWORD",
+      "secret INTEG_AZURE_MONGODB_USERNAME",
+      "secret INTEG_AZURE_MONGODB_VECTOR_PATH",
+      "secret INTEG_AZURE_OPENAI_API_BASE",
+      "secret INTEG_AZURE_OPENAI_API_KEY_1",
+      "secret INTEG_AZURE_OPENAI_API_KEY_2",
+      "secret INTEG_AZURE_OPENAI_API_KEY_3",
+      "secret INTEG_AZURE_OPENAI_API_KEY_4",
+      "secret INTEG_AZURE_OPENAI_DALL_E_3_DEPLOYMENT_ID",
+      "secret INTEG_AZURE_OPENAI_DEV_2_API_BASE",
+      "secret INTEG_AZURE_OPENAI_DEV_2_API_KEY",
+      "secret INTEG_COHERE_API_KEY",
+      "secret INTEG_DYNAMODB_TABLE_NAME",
+      "secret INTEG_ELEVEN_LABS_API_KEY",
+      "secret INTEG_EXA_API_KEY",
+      "secret INTEG_FALCON_ENDPOINT_NAME",
+      "secret INTEG_FALCON_INFERENCE_COMPONENT_NAME",
+      "secret INTEG_GOOGLE_API_KEY",
+      "secret INTEG_GOOGLE_API_SEARCH_ID",
+      "secret INTEG_GOOGLE_OWNER_EMAIL",
+      "secret INTEG_GROK_API_KEY",
+      "secret INTEG_GROQ_API_KEY",
+      "secret INTEG_GT_CLOUD_API_KEY",
+      "secret INTEG_HUGGINGFACE_HUB_ACCESS_TOKEN",
+      "secret INTEG_LEONARDO_API_KEY",
+      "secret INTEG_LEONARDO_MODEL_ID",
+      "secret INTEG_MARQO_API_KEY",
+      "secret INTEG_MARQO_INDEX_NAME",
+      "secret INTEG_MARQO_URL",
+      "secret INTEG_MONGODB_COLLECTION_NAME",
+      "secret INTEG_MONGODB_DATABASE_NAME",
+      "secret INTEG_MONGODB_HOST",
+      "secret INTEG_MONGODB_INDEX_NAME",
+      "secret INTEG_MONGODB_PASSWORD",
+      "secret INTEG_MONGODB_USERNAME",
+      "secret INTEG_MONGODB_VECTOR_PATH",
+      "secret INTEG_OPENAI_35_TURBO_16K_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_35_TURBO_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_4_32K_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_4_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_API_KEY",
+      "secret INTEG_OPENWEATHER_API_KEY",
+      "secret INTEG_PERPLEXITY_API_KEY",
+      "secret INTEG_PINECONE_API_KEY",
+      "secret INTEG_PINECONE_ENVIRONMENT",
+      "secret INTEG_PINECONE_INDEX_NAME",
+      "secret INTEG_POSTGRES_DB",
+      "secret INTEG_POSTGRES_HOST",
+      "secret INTEG_POSTGRES_PASSWORD",
+      "secret INTEG_POSTGRES_PORT",
+      "secret INTEG_POSTGRES_USER",
+      "secret INTEG_PUSHER_APP_ID",
+      "secret INTEG_PUSHER_CLUSTER",
+      "secret INTEG_PUSHER_KEY",
+      "secret INTEG_PUSHER_SECRET",
+      "secret INTEG_QDRANT_CLUSTER_API_KEY",
+      "secret INTEG_QDRANT_CLUSTER_ENDPOINT",
+      "secret INTEG_REDIS_HOST",
+      "secret INTEG_REDIS_INDEX",
+      "secret INTEG_REDIS_PASSWORD",
+      "secret INTEG_REDIS_PORT",
+      "secret INTEG_REDSHIFT_CLUSTER_IDENTIFIER",
+      "secret INTEG_REDSHIFT_DATABASE",
+      "secret INTEG_SAGEMAKER_HUGGINGFACE_MODEL",
+      "secret INTEG_SAGEMAKER_TENSORFLOW_HUB_MODEL",
+      "secret INTEG_SNOWFLAKE_ACCOUNT",
+      "secret INTEG_SNOWFLAKE_DATABASE",
+      "secret INTEG_SNOWFLAKE_PASSWORD",
+      "secret INTEG_SNOWFLAKE_SCHEMA",
+      "secret INTEG_SNOWFLAKE_USER",
+      "secret INTEG_SNOWFLAKE_WAREHOUSE",
+      "secret INTEG_TAVILY_API_KEY",
+      "secret INTEG_VOYAGE_API_KEY",
+      "secret INTEG_WEBHOOK_URL",
+      "secret INTEG_ZENROWS_API_KEY",
+      "secret SAGEMAKER_LLAMA_3_INSTRUCT_ENDPOINT_NAME",
+      "secret SAGEMAKER_LLAMA_3_INSTRUCT_INFERENCE_COMPONENT_NAME"
+     ],
+     "examples": [
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> secret GH_RELEASE_PAT",
+       "evidence": [
+        ".github/workflows/docs-integration-tests.yml:154 tj-actions/changed-files@v45 is used by tag, not a commit SHA",
+        ".github/workflows/docs-integration-tests.yml:12 uses secrets.GH_RELEASE_PAT"
+       ]
+      },
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> secret INTEG_AMAZON_OPENSEARCH_HOST",
+       "evidence": [
+        ".github/workflows/docs-integration-tests.yml:154 tj-actions/changed-files@v45 is used by tag, not a commit SHA",
+        ".github/workflows/docs-integration-tests.yml:12 uses secrets.INTEG_AMAZON_OPENSEARCH_HOST"
+       ]
+      },
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> secret INTEG_AMAZON_OPENSEARCH_INDEX_NAME",
+       "evidence": [
+        ".github/workflows/docs-integration-tests.yml:154 tj-actions/changed-files@v45 is used by tag, not a commit SHA",
+        ".github/workflows/docs-integration-tests.yml:12 uses secrets.INTEG_AMAZON_OPENSEARCH_INDEX_NAME"
+       ]
+      }
+     ]
+    },
+    "checks_on_those_jobs": [
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 154,
+      "detail": "tj-actions/changed-files@v45: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 154,
+      "detail": "tj-actions/changed-files@v45: whoever controls the tag runs code here"
+     },
+     {
+      "id": "no-permissions",
+      "severity": "low",
+      "title": "No permissions block",
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 12,
+      "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+     }
+    ],
+    "all_routes": 291,
+    "date": "2025-03-13T23:36:46Z"
+   },
+   "now": {
+    "sha": "c0b37bfa851d7cdb734f79d0c6638af5ccfc58e4",
+    "ref": "main",
+    "workflows": 6,
+    "jobs": 12,
+    "uses": [
+     {
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 150,
+      "uses": "tj-actions/changed-files@v47"
+     }
+    ],
+    "routes_from_maintainer": {
+     "count": 97,
+     "paths": 97,
+     "verdicts": [
+      "reachable"
+     ],
+     "through_jobs": [
+      "docs-integration-tests.yml#test"
+     ],
+     "reaches": [
+      "GITHUB_TOKEN contents: write",
+      "GITHUB_TOKEN pull-requests: write",
+      "secret GH_RELEASE_PAT",
+      "secret INTEG_AMAZON_OPENSEARCH_HOST",
+      "secret INTEG_AMAZON_OPENSEARCH_INDEX_NAME",
+      "secret INTEG_AMAZON_S3_BUCKET",
+      "secret INTEG_AMAZON_S3_KEY",
+      "secret INTEG_AMAZON_SQS_QUEUE_URL",
+      "secret INTEG_ANTHROPIC_API_KEY",
+      "secret INTEG_ASTRA_DB_API_ENDPOINT",
+      "secret INTEG_ASTRA_DB_APPLICATION_TOKEN",
+      "secret INTEG_AWS_ACCESS_KEY_ID",
+      "secret INTEG_AWS_DEFAULT_REGION",
+      "secret INTEG_AWS_IOT_CORE_ENDPOINT",
+      "secret INTEG_AWS_IOT_CORE_TOPIC",
+      "secret INTEG_AWS_SECRET_ACCESS_KEY",
+      "secret INTEG_AZURE_MONGODB_COLLECTION_NAME",
+      "secret INTEG_AZURE_MONGODB_DATABASE_NAME",
+      "secret INTEG_AZURE_MONGODB_HOST",
+      "secret INTEG_AZURE_MONGODB_INDEX_NAME",
+      "secret INTEG_AZURE_MONGODB_PASSWORD",
+      "secret INTEG_AZURE_MONGODB_USERNAME",
+      "secret INTEG_AZURE_MONGODB_VECTOR_PATH",
+      "secret INTEG_AZURE_OPENAI_API_BASE",
+      "secret INTEG_AZURE_OPENAI_API_KEY_1",
+      "secret INTEG_AZURE_OPENAI_API_KEY_2",
+      "secret INTEG_AZURE_OPENAI_API_KEY_4",
+      "secret INTEG_AZURE_OPENAI_DALL_E_3_DEPLOYMENT_ID",
+      "secret INTEG_AZURE_OPENAI_DEV_2_API_BASE",
+      "secret INTEG_AZURE_OPENAI_DEV_2_API_KEY",
+      "secret INTEG_COHERE_API_KEY",
+      "secret INTEG_DYNAMODB_TABLE_NAME",
+      "secret INTEG_ELEVEN_LABS_API_KEY",
+      "secret INTEG_EXA_API_KEY",
+      "secret INTEG_FALCON_ENDPOINT_NAME",
+      "secret INTEG_FALCON_INFERENCE_COMPONENT_NAME",
+      "secret INTEG_GOOGLE_API_KEY",
+      "secret INTEG_GOOGLE_API_SEARCH_ID",
+      "secret INTEG_GOOGLE_OWNER_EMAIL",
+      "secret INTEG_GROK_API_KEY",
+      "secret INTEG_GROQ_API_KEY",
+      "secret INTEG_GT_CLOUD_API_KEY",
+      "secret INTEG_HUGGINGFACE_HUB_ACCESS_TOKEN",
+      "secret INTEG_LEONARDO_API_KEY",
+      "secret INTEG_LEONARDO_MODEL_ID",
+      "secret INTEG_MARQO_API_KEY",
+      "secret INTEG_MARQO_INDEX_NAME",
+      "secret INTEG_MARQO_URL",
+      "secret INTEG_MONGODB_COLLECTION_NAME",
+      "secret INTEG_MONGODB_DATABASE_NAME",
+      "secret INTEG_MONGODB_HOST",
+      "secret INTEG_MONGODB_INDEX_NAME",
+      "secret INTEG_MONGODB_PASSWORD",
+      "secret INTEG_MONGODB_USERNAME",
+      "secret INTEG_MONGODB_VECTOR_PATH",
+      "secret INTEG_OPENAI_35_TURBO_16K_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_35_TURBO_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_4_32K_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_4_DEPLOYMENT_ID",
+      "secret INTEG_OPENAI_API_KEY",
+      "secret INTEG_OPENWEATHER_API_KEY",
+      "secret INTEG_PERPLEXITY_API_KEY",
+      "secret INTEG_PINECONE_API_KEY",
+      "secret INTEG_PINECONE_ENVIRONMENT",
+      "secret INTEG_PINECONE_INDEX_NAME",
+      "secret INTEG_POSTGRES_DB",
+      "secret INTEG_POSTGRES_HOST",
+      "secret INTEG_POSTGRES_PASSWORD",
+      "secret INTEG_POSTGRES_PORT",
+      "secret INTEG_POSTGRES_USER",
+      "secret INTEG_PUSHER_APP_ID",
+      "secret INTEG_PUSHER_CLUSTER",
+      "secret INTEG_PUSHER_KEY",
+      "secret INTEG_PUSHER_SECRET",
+      "secret INTEG_QDRANT_CLUSTER_API_KEY",
+      "secret INTEG_QDRANT_CLUSTER_ENDPOINT",
+      "secret INTEG_REDIS_HOST",
+      "secret INTEG_REDIS_INDEX",
+      "secret INTEG_REDIS_PASSWORD",
+      "secret INTEG_REDIS_PORT",
+      "secret INTEG_REDIS_USERNAME",
+      "secret INTEG_REDSHIFT_CLUSTER_IDENTIFIER",
+      "secret INTEG_REDSHIFT_DATABASE",
+      "secret INTEG_SAGEMAKER_HUGGINGFACE_MODEL",
+      "secret INTEG_SAGEMAKER_TENSORFLOW_HUB_MODEL",
+      "secret INTEG_SNOWFLAKE_ACCOUNT",
+      "secret INTEG_SNOWFLAKE_DATABASE",
+      "secret INTEG_SNOWFLAKE_PASSWORD",
+      "secret INTEG_SNOWFLAKE_SCHEMA",
+      "secret INTEG_SNOWFLAKE_USER",
+      "secret INTEG_SNOWFLAKE_WAREHOUSE",
+      "secret INTEG_TAVILY_API_KEY",
+      "secret INTEG_VOYAGE_API_KEY",
+      "secret INTEG_WEBHOOK_URL",
+      "secret INTEG_ZENROWS_API_KEY",
+      "secret SAGEMAKER_LLAMA_3_INSTRUCT_ENDPOINT_NAME",
+      "secret SAGEMAKER_LLAMA_3_INSTRUCT_INFERENCE_COMPONENT_NAME"
+     ],
+     "examples": [
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> GITHUB_TOKEN contents: write",
+       "evidence": [
+        ".github/workflows/docs-integration-tests.yml:150 tj-actions/changed-files@v47 is used by tag, not a commit SHA",
+        ".github/workflows/docs-integration-tests.yml:14 contents: write"
+       ]
+      },
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> GITHUB_TOKEN pull-requests: write",
+       "evidence": [
+        ".github/workflows/docs-integration-tests.yml:150 tj-actions/changed-files@v47 is used by tag, not a commit SHA",
+        ".github/workflows/docs-integration-tests.yml:14 pull-requests: write"
+       ]
+      },
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> secret GH_RELEASE_PAT",
+       "evidence": [
+        ".github/workflows/docs-integration-tests.yml:150 tj-actions/changed-files@v47 is used by tag, not a commit SHA",
+        ".github/workflows/docs-integration-tests.yml:12 uses secrets.GH_RELEASE_PAT"
+       ]
+      }
+     ]
+    },
+    "checks_on_those_jobs": [
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 150,
+      "detail": "tj-actions/changed-files@v47: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "docs-integration-tests.yml#test",
+      "file": ".github/workflows/docs-integration-tests.yml",
+      "line": 150,
+      "detail": "tj-actions/changed-files@v47: whoever controls the tag runs code here"
+     }
+    ],
+    "all_routes": 296,
+    "date": "2026-12-10T17:27:20Z"
+   }
+  },
+  {
+   "repo": "GSA/inventory-app",
+   "why": "two deployment jobs (staging, production) that run tj-actions/changed-files@v45 and then pass Cloud Foundry credentials to a later step",
+   "before": {
+    "sha": "0cc034cb6643ccd67a2fcc4e0df35db856676791",
+    "ref": "0cc034cb6643ccd67a2fcc4e0df35db856676791",
+    "workflows": 6,
+    "jobs": 14,
+    "uses": [
+     {
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 23,
+      "uses": "tj-actions/changed-files@v45"
+     },
+     {
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 58,
+      "uses": "tj-actions/changed-files@v45"
+     }
+    ],
+    "routes_from_maintainer": {
+     "count": 2,
+     "paths": 4,
+     "verdicts": [
+      "reachable"
+     ],
+     "through_jobs": [
+      "update_publishers.yml#update-publishers-production"
+     ],
+     "reaches": [
+      "secret CF_SERVICE_AUTH",
+      "secret CF_SERVICE_USER"
+     ],
+     "examples": [
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> update_publishers.yml#update-publishers-production -> secret CF_SERVICE_AUTH",
+       "evidence": [
+        ".github/workflows/update_publishers.yml:58 tj-actions/changed-files@v45 is used by tag, not a commit SHA",
+        ".github/workflows/update_publishers.yml:45 uses secrets.CF_SERVICE_AUTH"
+       ]
+      },
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> update_publishers.yml#update-publishers-production -> secret CF_SERVICE_USER",
+       "evidence": [
+        ".github/workflows/update_publishers.yml:58 tj-actions/changed-files@v45 is used by tag, not a commit SHA",
+        ".github/workflows/update_publishers.yml:45 uses secrets.CF_SERVICE_USER"
+       ]
+      }
+     ]
+    },
+    "checks_on_those_jobs": [
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 23,
+      "detail": "tj-actions/changed-files@v45: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 58,
+      "detail": "tj-actions/changed-files@v45: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 23,
+      "detail": "tj-actions/changed-files@v45: whoever controls the tag runs code here"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 58,
+      "detail": "tj-actions/changed-files@v45: whoever controls the tag runs code here"
+     },
+     {
+      "id": "no-permissions",
+      "severity": "low",
+      "title": "No permissions block",
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 12,
+      "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+     },
+     {
+      "id": "no-permissions",
+      "severity": "low",
+      "title": "No permissions block",
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 45,
+      "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+     }
+    ],
+    "all_routes": 5,
+    "date": "2025-03-11T15:10:33Z"
+   },
+   "now": {
+    "sha": "4d0a624e970c698fbedd3d16b5d6ce055f9e5086",
+    "ref": "main",
+    "workflows": 7,
+    "jobs": 16,
+    "uses": [
+     {
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 26,
+      "uses": "tj-actions/changed-files@v47"
+     },
+     {
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 59,
+      "uses": "tj-actions/changed-files@v47"
+     }
+    ],
+    "routes_from_maintainer": {
+     "count": 2,
+     "paths": 4,
+     "verdicts": [
+      "reachable"
+     ],
+     "through_jobs": [
+      "update_publishers.yml#update-publishers-production"
+     ],
+     "reaches": [
+      "secret CF_SERVICE_AUTH",
+      "secret CF_SERVICE_USER"
+     ],
+     "examples": [
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> update_publishers.yml#update-publishers-production -> secret CF_SERVICE_AUTH",
+       "evidence": [
+        ".github/workflows/update_publishers.yml:59 tj-actions/changed-files@v47 is used by tag, not a commit SHA",
+        ".github/workflows/update_publishers.yml:46 uses secrets.CF_SERVICE_AUTH"
+       ]
+      },
+      {
+       "verdict": "reachable",
+       "hops": 2,
+       "route": "Maintainer of tj-actions/changed-files -> update_publishers.yml#update-publishers-production -> secret CF_SERVICE_USER",
+       "evidence": [
+        ".github/workflows/update_publishers.yml:59 tj-actions/changed-files@v47 is used by tag, not a commit SHA",
+        ".github/workflows/update_publishers.yml:46 uses secrets.CF_SERVICE_USER"
+       ]
+      }
+     ]
+    },
+    "checks_on_those_jobs": [
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 26,
+      "detail": "tj-actions/changed-files@v47: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "known-compromised-action",
+      "severity": "high",
+      "title": "Uses an action with a known compromise",
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 59,
+      "detail": "tj-actions/changed-files@v47: tags repointed to a secret-dumping commit, March 2025 (CVE-2025-30066)"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "update_publishers.yml#update-publishers-staging",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 26,
+      "detail": "tj-actions/changed-files@v47: whoever controls the tag runs code here"
+     },
+     {
+      "id": "unpinned-action",
+      "severity": "medium",
+      "title": "Third-party action used by tag",
+      "job": "update_publishers.yml#update-publishers-production",
+      "file": ".github/workflows/update_publishers.yml",
+      "line": 59,
+      "detail": "tj-actions/changed-files@v47: whoever controls the tag runs code here"
+     }
+    ],
+    "all_routes": 4,
+    "date": "2026-12-09T19:32:06Z"
+   }
+  }
+ ]
+}

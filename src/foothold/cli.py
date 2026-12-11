@@ -841,6 +841,9 @@ def cmd_repo(args: argparse.Namespace) -> int:
 
     from foothold.repo_scan import RepoScanError, scan_repo, scan_workflows
 
+    if args.path and args.ref:
+        console.print("[red]--ref fetches from GitHub; give --path or --ref, not both[/red]")
+        return 2
     try:
         if args.path:
             root = Path(args.path)
@@ -851,7 +854,7 @@ def cmd_repo(args: argparse.Namespace) -> int:
             }
             result = scan_workflows(args.repo, files)
         else:
-            result = scan_repo(args.repo, os.environ.get("GITHUB_TOKEN"))
+            result = scan_repo(args.repo, os.environ.get("GITHUB_TOKEN"), args.ref)
     except RepoScanError as exc:
         console.print(f"[red]{exc.code}: {escape(exc.message)}[/red]")
         return 2
@@ -860,8 +863,11 @@ def cmd_repo(args: argparse.Namespace) -> int:
         print(json.dumps(result, indent=2))
         return 1 if high else 0
     s = result["summary"]
+    at = f" at {result['sha'][:12]}" if result.get("sha") else ""
+    if result.get("ref") and not str(result.get("sha", "")).startswith(result["ref"]):
+        at += f" ({result['ref']})"
     console.print(
-        f"{result['repo']}: {result['workflows']} workflows, {result['jobs']} jobs, "
+        f"{result['repo']}{escape(at)}: {result['workflows']} workflows, {result['jobs']} jobs, "
         f"{result['graph']['nodes']} nodes and {result['graph']['relationships']} relationships "
         f"in Relate. {s['routes']} routes to what a job holds ({s['from_anyone']} from any GitHub "
         f"user); checks: {s['high']} high, {s['medium']} medium, {s['low']} low."
@@ -1465,6 +1471,11 @@ def build_parser() -> argparse.ArgumentParser:
     repo.add_argument("repo", help="owner/name")
     repo.add_argument(
         "--path", help="scan a local checkout instead of fetching from GitHub (GITHUB_TOKEN used)"
+    )
+    repo.add_argument(
+        "--ref",
+        help="scan the workflows at this commit SHA, tag or branch instead of the default "
+        "branch head (for example a commit from before an incident)",
     )
     repo.add_argument("--json", action="store_true", help="print JSON")
     repo.add_argument("--limit", type=int, default=25, help="rows per table (default 25)")
