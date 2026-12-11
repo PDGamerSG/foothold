@@ -5,6 +5,15 @@
 	persist_config off
 }
 
+# foothold-watchdog stops a relate serve whose statement outgrows its memory limit, and
+# start.sh starts it again within about a second. While it restarts the port refuses
+# connections: Caddy keeps trying for up to 5 seconds, so other visitors' queries wait
+# instead of failing. A dial failure is retried for any method, before the body is sent.
+(restart_retry) {
+	lb_try_duration 5s
+	lb_try_interval 250ms
+}
+
 :{$PORT:10000} {
 	header {
 		-Server
@@ -17,7 +26,9 @@
 		request_body {
 			max_size 64KB
 		}
-		reverse_proxy 127.0.0.1:7475
+		reverse_proxy 127.0.0.1:7475 {
+			import restart_retry
+		}
 	}
 
 	# The account's repositories (stores/repos.rl) under /repos: the HTTP Query API at
@@ -29,7 +40,9 @@
 			max_size 64KB
 		}
 		uri strip_prefix /repos
-		reverse_proxy 127.0.0.1:7478
+		reverse_proxy 127.0.0.1:7478 {
+			import restart_retry
+		}
 	}
 
 	@repos path /repos/db/*
@@ -38,7 +51,9 @@
 			max_size 64KB
 		}
 		uri strip_prefix /repos
-		reverse_proxy 127.0.0.1:7477
+		reverse_proxy 127.0.0.1:7477 {
+			import restart_retry
+		}
 	}
 
 	# Foothold's JSON API (/api/v1/...) and its own MCP tools (/foothold/mcp). An edit or
@@ -56,6 +71,18 @@
 		request_body {
 			max_size 64KB
 		}
-		reverse_proxy 127.0.0.1:7474
+		reverse_proxy 127.0.0.1:7474 {
+			import restart_retry
+		}
+	}
+
+	# A statement the watchdog stopped loses its connection, which Caddy reports as 502.
+	# Answer in the Query API's own error shape, so the dashboard shows why.
+	# The body is a fixed message, so it may go to any origin that asked.
+	handle_errors 502 {
+		header Content-Type application/json
+		header Access-Control-Allow-Origin {http.request.header.Origin}
+		header Vary Origin
+		respond `{"errors":[{"code":"Foothold.StatementStopped","message":"The hosted demo stopped this statement because it used more memory than one query may (or the query service was restarting). Start from a named node or lower the hop bound, then try again."}]}` 503
 	}
 }

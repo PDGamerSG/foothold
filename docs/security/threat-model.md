@@ -25,7 +25,7 @@ Foothold is a security tool, so two questions matter: what can its hosted demo b
 | Threat | Limit | Where |
 | --- | --- | --- |
 | Writes to the hosted store | Both `relate serve` processes run with `--read-only` and no credential; every write fails | `deploy/query/start.sh` |
-| Expensive queries | 10 seconds and 12 hops per statement; request bodies capped at 64 KB; a watchdog restarts a `relate serve` past its memory limit | `deploy/query/start.sh`, `deploy/query/Caddyfile`, `deploy/query/watchdog.py` |
+| Expensive queries | 10 seconds and 12 hops per statement; request bodies capped at 64 KB; a watchdog restarts a `relate serve` past its memory limit; the stopped statement gets a JSON error, and Caddy retries other queries while it restarts | `deploy/query/start.sh`, `deploy/query/Caddyfile`, `deploy/query/watchdog.py` |
 | Abuse of the live repository scan | Off unless `--repo-scan`; 5 scans a minute per client and 60 an hour per server, answered with 429 and `Retry-After`; results cached ten minutes; reads only public workflow files | `src/foothold/api.py`, `src/foothold/repo_api.py` |
 | Leaking `GITHUB_TOKEN` | Set in the Render dashboard, never committed; never returned or logged | `render.yaml` |
 | Edit and patch checks changing inputs | Checks run on a copy of the fixture, one at a time; the inputs are never changed | `src/foothold/api.py` |

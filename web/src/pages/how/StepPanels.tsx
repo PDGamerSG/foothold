@@ -21,7 +21,7 @@ export function leadOf(step: StepId, data: SiteData, finding: Finding): { what: 
       why: "In the picture, columns run from who starts (left) to the data (right). An edge points the way access flows.",
     };
     case "routes": return {
-      what: `One graph query walks from every starting point (a "foothold") to every protected data store (a "crown jewel"). On Acme it finds ${stats.routes} routes: ${stats.reachable} reachable, ${stats.unknown} unknown.`,
+      what: `One graph query walks from every starting point (a "foothold") to every protected data store (a "crown jewel"). On Acme it finds ${stats.routes} attack paths, one per foothold and crown jewel${stats.all_routes ? ` and ${stats.all_routes} routes in all` : ""}: ${stats.reachable} reachable, ${stats.unknown} unknown.`,
       why: "No single review sees these routes, because each one crosses GitHub, AWS and identity settings. The graph sees all of them at once.",
     };
     case "fixes": return {
@@ -228,7 +228,7 @@ function GateStep({ data }: { data: SiteData }) {
       )}
       {plan && (
         <p className="text-body-m text-ink-2">
-          For the whole company, the plan picks the fewest tested patches: {plan.steps.length} patches close {plan.closed.length} of {data.stats.routes} routes with {plan.broken_flows.length} intended flows broken, checked again as one change.
+          For the whole company, the plan picks tested patches greedily, the one that closes the most first: {plan.steps.length} patches close {plan.closed.length} of {data.stats.routes} routes with {plan.broken_flows.length} intended flows broken, checked again as one change.
           {plan.uncovered.length > 0 && ` The ${plural(plan.uncovered.length, "route")} left ${plan.uncovered.length === 1 ? "is" : "are"} accepted risk with an owner and an expiry date.`}
         </p>
       )}

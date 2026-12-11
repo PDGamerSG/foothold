@@ -15,15 +15,15 @@ $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 | | ID | Foothold | Crown jewel | Verdict | Route |
 |---|---|---|---|---|---|
 | **opened** | `F-5b7793` | Any GitHub user | acme-prod-customer-data | reachable | Any GitHub user → build → gha-preview → prod-api-exec → acme-prod-customer-data |
-| changed | `F-1a552d` | Priya (backend engineer laptop) | acme-prod-customer-data | reachable (routes 1 -> 3) | Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → acme-prod-customer-data |
+| changed | `F-1a552d` | Priya (backend engineer laptop) | acme-prod-customer-data | reachable (routes 1 -> 3; 2 new route(s)) | Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → acme-prod-customer-data |
 ...
 ```
 
-`uv run scripts/demo_diff.sh` reproduces this example: it applies the best tested fix to a copy of the fixture as `before/`, and compares it with the fixture as committed.
+`uv run scripts/demo_diff.sh` reproduces this example: it applies the best tested fix to a copy of the fixture as `before/`, and compares it with the fixture as committed. The change opens four paths and gives Priya two new routes on each of two paths she already had; new routes on an existing path fail the check too, even when the route count stays the same.
 
 ## GitHub Action
 
-The repository is also a composite action. On each pull request it compares the Foothold inputs at the base commit and at the head, writes the change to the job summary, keeps one pull request comment up to date, and fails when a path opens or gets stronger, or an intended flow breaks. Run `foothold diff before/ after/ --json --markdown-out review.md` to produce both report formats from one comparison locally.
+The repository is also a composite action. On each pull request it compares the Foothold inputs at the base commit and at the head, writes the change to the job summary, keeps one pull request comment up to date, and fails when a path opens or gets stronger (a stronger verdict, or a route the base did not have), or an intended flow breaks. Run `foothold diff before/ after/ --json --markdown-out review.md` to produce both report formats from one comparison locally.
 
 ```yaml
 name: foothold

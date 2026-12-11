@@ -176,6 +176,8 @@ def test_suggested_fixes_show_the_tested_patch_once(acme, tmp_path):
 # ---- accepted risk with an expiry date (exceptions: in foothold.yml)
 
 OPENED_BY_PASS_ROLE = ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]
+# The same change gives Priya two new routes to each of these existing findings.
+STRENGTHENED_BY_PASS_ROLE = ["F-1a552d", "F-cd9f86"]
 
 
 def add_exceptions(root, entries):
@@ -195,15 +197,19 @@ def add_exceptions(root, entries):
 
 
 def _pass_role_change(acme, tmp_path, expires, *, on_base=True):
-    """A change that opens four paths. The exceptions for them are on the head side,
-    and on the base side too (approved in an earlier change) unless on_base is False."""
+    """A change that opens four paths and adds routes to two more. The exceptions for
+    them are on the head side, and on the base side too (approved in an earlier change)
+    unless on_base is False."""
     before = tmp_path / "before"
     after = tmp_path / "after"
     shutil.copytree(acme, before)
     shutil.copytree(acme, after)
     authz = before / "aws" / "authz.json"
     authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
-    entries = [{"finding": f, "expires": expires.get(f, "2099-01-01")} for f in OPENED_BY_PASS_ROLE]
+    entries = [
+        {"finding": f, "expires": expires.get(f, "2099-01-01")}
+        for f in OPENED_BY_PASS_ROLE + STRENGTHENED_BY_PASS_ROLE
+    ]
     for root in (before, after) if on_base else (after,):
         add_exceptions(root, entries)
     return before, after
@@ -228,6 +234,19 @@ def test_expired_exception_fails_with_its_date(acme, tmp_path, capsys):
     assert main(["diff", str(same), str(same), "--fail-on-new"]) == 1
 
 
+def test_new_routes_on_existing_findings_fail_without_an_exception(acme, tmp_path, capsys):
+    before, after = tmp_path / "before", tmp_path / "after"
+    shutil.copytree(acme, before)
+    shutil.copytree(acme, after)
+    authz = before / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    for root in (before, after):
+        add_exceptions(root, [{"finding": f, "expires": "2099-01-01"} for f in OPENED_BY_PASS_ROLE])
+    assert main(["diff", str(before), str(after), "--json", "--fail-on-new"]) == 1
+    data = json.loads(capsys.readouterr().out)
+    assert sorted(data["regressions"]) == STRENGTHENED_BY_PASS_ROLE
+
+
 def test_a_change_cannot_accept_the_paths_it_opens(acme, tmp_path, capsys):
     before, after = _pass_role_change(acme, tmp_path, {}, on_base=False)
     assert main(["diff", str(before), str(after), "--markdown", "--fail-on-new"]) == 1
@@ -236,7 +255,13 @@ def test_a_change_cannot_accept_the_paths_it_opens(acme, tmp_path, capsys):
     assert "F-5b7793: added, until 2099-01-01" in md
     assert "takes effect once it is on the base branch" in md
     # Once the exceptions are on the base side, the same change passes.
-    add_exceptions(before, [{"finding": f, "expires": "2099-01-01"} for f in OPENED_BY_PASS_ROLE])
+    add_exceptions(
+        before,
+        [
+            {"finding": f, "expires": "2099-01-01"}
+            for f in OPENED_BY_PASS_ROLE + STRENGTHENED_BY_PASS_ROLE
+        ],
+    )
     assert main(["diff", str(before), str(after), "--fail-on-new"]) == 0
 
 
@@ -424,3 +449,67 @@ def test_a_change_cannot_drop_or_weaken_a_team_policy_with_configuration(acme, t
     assert d.declaration_failures == [
         "policy no-preview-admin changed, in the same change as configuration (aws/authz.json)"
     ]
+
+
+def _finding(routes: dict[str, str], best: str = "e1 e2"):
+    from types import MappingProxyType
+
+    from foothold.paths import Finding, Hop
+
+    a, b, c = ({"key": k, "label": "x", "name": k} for k in ("a", "b", "c"))
+    first, second = best.split()
+    hops = [Hop(first, "T", a, b, "reachable", []), Hop(second, "T", b, c, "reachable", [])]
+    f = Finding("F-test", a, c, "reachable", hops, alternatives=len(routes) - 1)
+    f.routes = MappingProxyType(routes)
+    return f
+
+
+def test_an_added_route_on_an_existing_finding_fails_the_check():
+    base = _finding({"e1 e2": "reachable", "e3 e4": "reachable"})
+    head = _finding({"e1 e2": "reachable", "e3 e4": "reachable", "e5 e6": "reachable"})
+    d = diff_findings([base], [head])
+    assert [c.id for c in d.regressions] == ["F-test"]
+    assert "1 new route(s)" in d.changed[0].reasons and d.failures
+
+
+def test_a_replaced_route_with_the_same_count_fails_the_check():
+    base = _finding({"e1 e2": "reachable", "e3 e4": "reachable"})
+    head = _finding({"e1 e2": "reachable", "e5 e6": "reachable"})
+    d = diff_findings([base], [head])
+    assert [c.id for c in d.regressions] == ["F-test"]
+    assert d.changed[0].reasons == ["1 new route(s)"]
+
+
+def test_a_closed_alternative_route_is_not_a_regression():
+    base = _finding({"e1 e2": "reachable", "e3 e4": "reachable"})
+    head = _finding({"e1 e2": "reachable"})
+    d = diff_findings([base], [head])
+    assert d.changed and not d.regressions
+
+
+def test_a_route_that_gets_stronger_is_a_regression():
+    base = _finding({"e1 e2": "reachable", "e3 e4": "unknown"})
+    head = _finding({"e1 e2": "reachable", "e3 e4": "reachable"})
+    d = diff_findings([base], [head])
+    assert [c.id for c in d.regressions] == ["F-test"]
+
+
+def test_without_route_lists_a_higher_count_still_fails():
+    from types import MappingProxyType
+
+    base = _finding({"e1 e2": "reachable", "e3 e4": "reachable"})
+    head = _finding({"e1 e2": "reachable", "e3 e4": "reachable", "e5 e6": "reachable"})
+    base.routes = head.routes = MappingProxyType({})
+    assert [c.id for c in diff_findings([base], [head]).regressions] == ["F-test"]
+
+
+def test_findings_loaded_from_a_store_get_their_routes(acme, tmp_path):
+    from foothold.paths import attach_routes, load_findings
+
+    scanned = run_scan(acme, tmp_path / "a.rl")
+    with open_store(tmp_path / "a.rl", readonly=True) as db:
+        loaded = load_findings(db)
+        attach_routes(db, loaded)
+    want = {f.id: dict(f.routes) for f in scanned.findings}
+    assert {f.id: dict(f.routes) for f in loaded} == want
+    assert all(len(f.routes) == f.alternatives + 1 for f in scanned.findings)

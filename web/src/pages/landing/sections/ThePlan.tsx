@@ -4,7 +4,7 @@ import { Stat } from "@/components/Stat";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { saveText } from "@/lib/download";
 import type { Plan, SiteData } from "@/lib/types";
-import { capitalize, numberWord, plural } from "@/lib/words";
+import { capitalize, numberWord, plural, verifiedNote } from "@/lib/words";
 import { Heading, Section } from "./Section";
 
 function downloadPlan(plan: Plan) {
@@ -28,10 +28,10 @@ export function ThePlan({ data }: { data: SiteData }) {
     <Section beat="plan" labelledBy="plan-title">
       <Heading id="plan-title">
         {capitalize(numberWord(patches))} {plural(patches, "patch closes", "patches close")} {numberWord(closed)} {plural(closed, "route")}
-        {plan.verified ? ", verified as one change" : ""}.
+        {verifiedNote(plan.verified, plan.steps)}.
       </Heading>
       <p className="mt-6 text-body-l text-ink-2">
-        The plan picks the fewest tested patches that close every route a patch can close, applies them together to a copy of
+        The plan picks tested patches greedily, the one that closes the most routes first, until every route a patch can close is covered. It applies them together to a copy of
         the configuration and scans again. {closed} of {stats.routes} routes close and{" "}
         {stats.flows_broken === 0 ? "no intended flow breaks" : `${stats.flows_broken} intended ${plural(stats.flows_broken, "flow breaks", "flows break")}`}. {rest}
       </p>

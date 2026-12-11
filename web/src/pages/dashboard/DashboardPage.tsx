@@ -134,7 +134,7 @@ export default function DashboardPage() {
           {(r) => {
             const o = asObjects(r.columns, r.rows)[0] ?? {};
             const tiles: [string, Cell | undefined][] = [
-              ["Nodes in the store", o.nodes], ["Relationships", o.relationships], ["Routes to production data", o.routes],
+              ["Nodes in the store", o.nodes], ["Relationships", o.relationships], ["Attack paths to production data", o.routes],
               ["Reachable", o.reachable], ["Unknown", o.unknown], ["Fixes tested on a copy", o.fixes_tested],
               ["Fixes accepted", o.fixes_accepted], ["Intended flows", o.flows], ["File and line facts", o.evidence],
             ];
@@ -143,7 +143,7 @@ export default function DashboardPage() {
                 {tiles.map(([label, v]) => (
                   <Stat
                     key={label} value={v === null || v === undefined ? "–" : num(v)} label={label}
-                    tone={label === "Routes to production data" || label === "Reachable" ? "rope" : "snow"}
+                    tone={label === "Attack paths to production data" || label === "Reachable" ? "rope" : "snow"}
                   />
                 ))}
               </div>

@@ -137,7 +137,7 @@ def _load_side(path: str, tmp: Path, name: str):
     input folder."""
     from foothold.diff import Accepted, accepted_from_config
     from foothold.flows import load_flows
-    from foothold.paths import load_findings
+    from foothold.paths import attach_routes, load_findings
     from foothold.scan import run_scan
     from foothold.store import open_store, query
 
@@ -159,7 +159,9 @@ def _load_side(path: str, tmp: Path, name: str):
                 "x.approved_by AS by, x.expires AS expires, x.state AS state",
             )
         }
-        return load_findings(db), flows, rows[0]["scope"] if rows else None, exceptions
+        findings = load_findings(db)
+        attach_routes(db, findings)
+        return findings, flows, rows[0]["scope"] if rows else None, exceptions
 
 
 def cmd_diff(args: argparse.Namespace) -> int:
@@ -325,7 +327,7 @@ def cmd_fix(args: argparse.Namespace) -> int:
 
 
 def _fix_plan(args: argparse.Namespace) -> int:
-    """fix --plan: the fewest tested patches that close every path, proven together."""
+    """fix --plan: tested patches picked greedily to close every path, proven together."""
     import json
     import re
     import tempfile
@@ -404,6 +406,12 @@ def _fix_plan(args: argparse.Namespace) -> int:
     n = len(result.steps)
     flows = len(result.broken_flows)
     status = "verified as one change" if result.verified else "NOT verified"
+    pending = sum(1 for cid in result.steps if result.needs.get(cid))
+    if result.verified and pending:
+        status += (
+            f" once {pending} patch{'' if pending == 1 else 'es'} "
+            f"{'gets its' if pending == 1 else 'get their'} manual input (see 'before applying')"
+        )
     console.print(
         f"{n} patch{'' if n == 1 else 'es'} close {len(result.closed)} of {result.total} "
         f"paths; {flows} intended flow{'' if flows == 1 else 's'} broken; {status}"
@@ -1517,7 +1525,7 @@ def build_parser() -> argparse.ArgumentParser:
     fix.add_argument(
         "--plan",
         action="store_true",
-        help="the fewest tested patches that close every path, verified as one change",
+        help="tested patches picked greedily to close every path, verified as one change",
     )
     fix.add_argument("--patch-dir", help="with --plan: write one patch per step and plan.patch")
     fix.add_argument("--store", help="store to record results in (default: scans/<name>.rl)")

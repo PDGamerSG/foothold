@@ -13,7 +13,7 @@
 
 `.github/workflows/foothold.yml` runs Foothold's own Action on the Acme fixture, so a change that breaks the Action fails there.
 
-`scripts/verify.sh` runs the same checks on a local machine in one command, in the same order (`SKIP_DOCKER=1` skips the image). On 2026-12-11 the Python suite reported 506 passed and 1 skipped, and the web app 231 tests in 28 files.
+`scripts/verify.sh` runs the same checks on a local machine in one command, in the same order (`SKIP_DOCKER=1` skips the image). On 2026-12-11 the Python suite reported 514 passed and 1 skipped, and the web app 231 tests in 28 files.
 
 ## What the Python tests cover
 

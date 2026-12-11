@@ -185,7 +185,11 @@ def _add_exceptions(root: Path, findings: list[str], expires: str = "2099-01-01"
 
 def test_active_exception_lets_an_edit_through(inputs):
     _without_pass_role(inputs)
+    # The edit opens four paths and adds routes to two of Priya's: all six need one.
     _add_exceptions(inputs, ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"])
+    result = check(inputs, _edit(inputs / "aws" / "authz.json", NO_PASS_ROLE, PASS_ROLE))
+    assert result.decision == "deny" and "new route" in result.reason
+    _add_exceptions(inputs, ["F-1a552d", "F-cd9f86"])
     result = check(inputs, _edit(inputs / "aws" / "authz.json", NO_PASS_ROLE, PASS_ROLE))
     assert result.decision == "none"
 
