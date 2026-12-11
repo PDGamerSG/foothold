@@ -26,6 +26,7 @@ def test_built_in_policies_on_acme(results) -> None:
     status = {k: r.status for k, r in results.items()}
     assert status["outsider-reaches-data"] == "fail"
     assert status["agent-on-route"] == "fail"
+    assert status["agent-lethal-trifecta"] == "pass"  # no Acme agent both reads and sends
     assert status["intended-flow-broken"] == "pass"
     assert status["accepted-risk-lapsed"] == "pass"
     # Lena's route has no fix, but an active accepted risk covers it.

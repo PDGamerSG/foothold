@@ -5,8 +5,8 @@
  "jobs": 1,
  "notes": [],
  "graph": {
-  "nodes": 25,
-  "relationships": 37
+  "nodes": 30,
+  "relationships": 46
  },
  "footholds": [
   "Maintainer of docker/build-push-action",
@@ -17,9 +17,9 @@
   {
    "foothold_key": "maintainer:docker/build-push-action",
    "foothold": "Maintainer of docker/build-push-action",
-   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
-   "jewel": "secret DOCKER_SECRET",
-   "kind": "secret",
+   "jewel_key": "package:PDGamerSG/todo-app-gitops:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
@@ -27,7 +27,7 @@
    "route": [
     "Maintainer of docker/build-push-action",
     "prod.yml#build-and-deploy",
-    "secret DOCKER_SECRET"
+    "packages published to a container registry"
    ],
    "evidence": [
     {
@@ -37,8 +37,8 @@
     },
     {
      "file": ".github/workflows/prod.yml",
-     "line": 8,
-     "excerpt": "uses secrets.DOCKER_SECRET"
+     "line": 25,
+     "excerpt": "publishes to a container registry"
     }
    ],
    "hop_types": [
@@ -49,8 +49,8 @@
   {
    "foothold_key": "maintainer:docker/build-push-action",
    "foothold": "Maintainer of docker/build-push-action",
-   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_USERNAME",
-   "jewel": "secret DOCKER_USERNAME",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
+   "jewel": "secret DOCKER_SECRET",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
@@ -59,6 +59,38 @@
    "route": [
     "Maintainer of docker/build-push-action",
     "prod.yml#build-and-deploy",
+    "secret DOCKER_SECRET"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 25,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 8,
+     "excerpt": "uses secrets.DOCKER_SECRET"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_USERNAME",
+   "jewel": "secret DOCKER_USERNAME",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "prod.yml#build-and-deploy",
     "secret DOCKER_USERNAME"
    ],
    "evidence": [
@@ -87,7 +119,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-003",
+   "id": "R-004",
    "route": [
     "Maintainer of docker/build-push-action",
     "prod.yml#build-and-deploy",
@@ -113,13 +145,45 @@
   {
    "foothold_key": "maintainer:docker/login-action",
    "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "package:PDGamerSG/todo-app-gitops:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-005",
+   "route": [
+    "Maintainer of docker/login-action",
+    "prod.yml#build-and-deploy",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 16,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 25,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
    "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
    "jewel": "secret DOCKER_SECRET",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-004",
+   "id": "R-006",
    "route": [
     "Maintainer of docker/login-action",
     "prod.yml#build-and-deploy",
@@ -151,7 +215,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-005",
+   "id": "R-007",
    "route": [
     "Maintainer of docker/login-action",
     "prod.yml#build-and-deploy",
@@ -183,7 +247,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-006",
+   "id": "R-008",
    "route": [
     "Maintainer of docker/login-action",
     "prod.yml#build-and-deploy",
@@ -209,13 +273,45 @@
   {
    "foothold_key": "maintainer:docker/setup-buildx-action",
    "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "package:PDGamerSG/todo-app-gitops:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-009",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "prod.yml#build-and-deploy",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 22,
+     "excerpt": "docker/setup-buildx-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/prod.yml",
+     "line": 25,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
    "jewel_key": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET",
    "jewel": "secret DOCKER_SECRET",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-007",
+   "id": "R-010",
    "route": [
     "Maintainer of docker/setup-buildx-action",
     "prod.yml#build-and-deploy",
@@ -247,7 +343,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-008",
+   "id": "R-011",
    "route": [
     "Maintainer of docker/setup-buildx-action",
     "prod.yml#build-and-deploy",
@@ -279,7 +375,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-009",
+   "id": "R-012",
    "route": [
     "Maintainer of docker/setup-buildx-action",
     "prod.yml#build-and-deploy",
@@ -350,7 +446,7 @@
      "kind": "Job",
      "node": "prod.yml#build-and-deploy",
      "key": "PDGamerSG/todo-app-gitops:.github/workflows/prod.yml#build-and-deploy",
-     "routes": 9
+     "routes": 12
     }
    ]
   },
@@ -358,6 +454,34 @@
    "question": "Which single facts carry the most routes?",
    "params": {},
    "rows": [
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/build-push-action",
+     "dst": "prod.yml#build-and-deploy",
+     "edge": "can_run_code_in:8df196c64e49be70",
+     "routes": 4
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/login-action",
+     "dst": "prod.yml#build-and-deploy",
+     "edge": "can_run_code_in:4fcf9d25817eb37f",
+     "routes": 4
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of docker/setup-buildx-action",
+     "dst": "prod.yml#build-and-deploy",
+     "edge": "can_run_code_in:af438e74f3365b7e",
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "prod.yml#build-and-deploy",
+     "dst": "packages published to a container registry",
+     "edge": "allowed:9e337c42e773978f",
+     "routes": 3
+    },
     {
      "type": "ALLOWED",
      "src": "prod.yml#build-and-deploy",
@@ -378,27 +502,6 @@
      "dst": "secret PAT",
      "edge": "allowed:e66ed3b8df1d2e99",
      "routes": 3
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Maintainer of docker/build-push-action",
-     "dst": "prod.yml#build-and-deploy",
-     "edge": "can_run_code_in:8df196c64e49be70",
-     "routes": 3
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Maintainer of docker/login-action",
-     "dst": "prod.yml#build-and-deploy",
-     "edge": "can_run_code_in:4fcf9d25817eb37f",
-     "routes": 3
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Maintainer of docker/setup-buildx-action",
-     "dst": "prod.yml#build-and-deploy",
-     "edge": "can_run_code_in:af438e74f3365b7e",
-     "routes": 3
     }
    ]
   },
@@ -409,33 +512,33 @@
     {
      "foothold": "Maintainer of docker/build-push-action",
      "key": "maintainer:docker/build-push-action",
-     "crown_jewels": 3,
-     "paths": 3,
-     "reachable": 3,
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
      "shortest_hops": 2,
-     "routes": 3,
+     "routes": 4,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
     {
      "foothold": "Maintainer of docker/login-action",
      "key": "maintainer:docker/login-action",
-     "crown_jewels": 3,
-     "paths": 3,
-     "reachable": 3,
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
      "shortest_hops": 2,
-     "routes": 3,
+     "routes": 4,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
     {
      "foothold": "Maintainer of docker/setup-buildx-action",
      "key": "maintainer:docker/setup-buildx-action",
-     "crown_jewels": 3,
-     "paths": 3,
-     "reachable": 3,
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
      "shortest_hops": 2,
-     "routes": 3,
+     "routes": 4,
      "with_tested_fix": 0,
      "accepted_risk": 0
     }
@@ -444,7 +547,7 @@
   "who-can-reach": {
    "question": "Who and what can reach this crown jewel?",
    "params": {
-    "jewel": "secret:PDGamerSG/todo-app-gitops:DOCKER_SECRET"
+    "jewel": "package:PDGamerSG/todo-app-gitops:a container registry"
    },
    "rows": [
     {
@@ -479,8 +582,8 @@
   }
  },
  "summary": {
-  "routes": 9,
-  "reachable": 9,
+  "routes": 12,
+  "reachable": 12,
   "from_anyone": 0,
   "high": 0,
   "medium": 3,

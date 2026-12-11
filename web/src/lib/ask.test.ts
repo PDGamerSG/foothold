@@ -24,6 +24,11 @@ describe("route", () => {
       query: "ranked-routes", params: { foothold: "github:anyone", jewel: "arn:aws:s3:::acme-prod-customer-data" },
     });
   });
+  it("asks for the lethal trifecta by name or by what it does", () => {
+    expect(r("Which agents have the lethal trifecta?").query).toBe("lethal-trifecta");
+    expect(r("Can an agent be made to exfiltrate data?").query).toBe("lethal-trifecta");
+    expect(r("if sam-github leaks, what can it get?").query).toBe("blast-radius");
+  });
   it("answers questions about time from the history store", () => {
     expect(r("When did Lena's laptop first reach the customer data?")).toMatchObject({ query: HISTORY_QUERY, params: { id: "F-1df10a" } });
     expect(r("Which paths keep coming back?")).toMatchObject({ query: HISTORY_QUERY, params: {} });

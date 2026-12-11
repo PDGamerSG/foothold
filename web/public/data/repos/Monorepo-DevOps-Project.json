@@ -5,8 +5,8 @@
  "jobs": 3,
  "notes": [],
  "graph": {
-  "nodes": 37,
-  "relationships": 64
+  "nodes": 43,
+  "relationships": 77
  },
  "footholds": [
   "Maintainer of docker/build-push-action",
@@ -16,13 +16,45 @@
   {
    "foothold_key": "maintainer:docker/build-push-action",
    "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "package:PDGamerSG/Monorepo-DevOps-Project:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-001",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "cd_ws.yml#build",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 19,
+     "excerpt": "docker/build-push-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 19,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
    "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DATABASE_URL",
    "jewel": "secret DATABASE_URL",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-001",
+   "id": "R-002",
    "route": [
     "Maintainer of docker/build-push-action",
     "cd_frontend.yml#build",
@@ -54,7 +86,7 @@
    "hops": 2,
    "routes": 3,
    "verdict": "reachable",
-   "id": "R-002",
+   "id": "R-003",
    "route": [
     "Maintainer of docker/build-push-action",
     "cd_ws.yml#build",
@@ -86,7 +118,7 @@
    "hops": 2,
    "routes": 3,
    "verdict": "reachable",
-   "id": "R-003",
+   "id": "R-004",
    "route": [
     "Maintainer of docker/build-push-action",
     "cd_ws.yml#build",
@@ -118,7 +150,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-004",
+   "id": "R-005",
    "route": [
     "Maintainer of docker/build-push-action",
     "cd_ws.yml#build",
@@ -144,13 +176,45 @@
   {
    "foothold_key": "maintainer:docker/login-action",
    "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "package:PDGamerSG/Monorepo-DevOps-Project:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-006",
+   "route": [
+    "Maintainer of docker/login-action",
+    "cd_ws.yml#build",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 13,
+     "excerpt": "docker/login-action@v2 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/cd_ws.yml",
+     "line": 19,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
    "jewel_key": "secret:PDGamerSG/Monorepo-DevOps-Project:DATABASE_URL",
    "jewel": "secret DATABASE_URL",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-005",
+   "id": "R-007",
    "route": [
     "Maintainer of docker/login-action",
     "cd_frontend.yml#build",
@@ -182,7 +246,7 @@
    "hops": 2,
    "routes": 3,
    "verdict": "reachable",
-   "id": "R-006",
+   "id": "R-008",
    "route": [
     "Maintainer of docker/login-action",
     "cd_ws.yml#build",
@@ -214,7 +278,7 @@
    "hops": 2,
    "routes": 3,
    "verdict": "reachable",
-   "id": "R-007",
+   "id": "R-009",
    "route": [
     "Maintainer of docker/login-action",
     "cd_ws.yml#build",
@@ -246,7 +310,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-008",
+   "id": "R-010",
    "route": [
     "Maintainer of docker/login-action",
     "cd_ws.yml#build",
@@ -362,19 +426,19 @@
      "kind": "Job",
      "node": "cd_backend.yml#build",
      "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_backend.yml#build",
-     "routes": 6
+     "routes": 8
     },
     {
      "kind": "Job",
      "node": "cd_frontend.yml#build",
      "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_frontend.yml#build",
-     "routes": 6
+     "routes": 8
     },
     {
      "kind": "Job",
      "node": "cd_ws.yml#build",
      "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_ws.yml#build",
-     "routes": 6
+     "routes": 8
     }
    ]
   },
@@ -387,42 +451,49 @@
      "src": "Maintainer of docker/build-push-action",
      "dst": "cd_backend.yml#build",
      "edge": "can_run_code_in:31306d454aec59e0",
-     "routes": 3
+     "routes": 4
     },
     {
      "type": "CAN_RUN_CODE_IN",
      "src": "Maintainer of docker/build-push-action",
      "dst": "cd_frontend.yml#build",
      "edge": "can_run_code_in:fca2933d83663501",
-     "routes": 3
+     "routes": 4
     },
     {
      "type": "CAN_RUN_CODE_IN",
      "src": "Maintainer of docker/build-push-action",
      "dst": "cd_ws.yml#build",
      "edge": "can_run_code_in:1d9594ac3f4b262f",
-     "routes": 3
+     "routes": 4
     },
     {
      "type": "CAN_RUN_CODE_IN",
      "src": "Maintainer of docker/login-action",
      "dst": "cd_backend.yml#build",
      "edge": "can_run_code_in:87ac5270a307b5c4",
-     "routes": 3
+     "routes": 4
     },
     {
      "type": "CAN_RUN_CODE_IN",
      "src": "Maintainer of docker/login-action",
      "dst": "cd_frontend.yml#build",
      "edge": "can_run_code_in:a47b9b9a3d253c50",
-     "routes": 3
+     "routes": 4
     },
     {
      "type": "CAN_RUN_CODE_IN",
      "src": "Maintainer of docker/login-action",
      "dst": "cd_ws.yml#build",
      "edge": "can_run_code_in:85dfe50b55aab8a3",
-     "routes": 3
+     "routes": 4
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_backend.yml#build",
+     "dst": "packages published to a container registry",
+     "edge": "allowed:3508b2eb97929d46",
+     "routes": 2
     },
     {
      "type": "ALLOWED",
@@ -443,6 +514,13 @@
      "src": "cd_backend.yml#build",
      "dst": "secret SSH_PRIVATE_KEY",
      "edge": "allowed:d32e95e444c0b07a",
+     "routes": 2
+    },
+    {
+     "type": "ALLOWED",
+     "src": "cd_frontend.yml#build",
+     "dst": "packages published to a container registry",
+     "edge": "allowed:115f1b59e4d24c72",
      "routes": 2
     },
     {
@@ -469,22 +547,8 @@
     {
      "type": "ALLOWED",
      "src": "cd_ws.yml#build",
-     "dst": "secret DOCKERHUB_TOKEN",
-     "edge": "allowed:65591f2aa3d3cd96",
-     "routes": 2
-    },
-    {
-     "type": "ALLOWED",
-     "src": "cd_ws.yml#build",
-     "dst": "secret DOCKERHUB_USERNAME",
-     "edge": "allowed:e81eee546ba730df",
-     "routes": 2
-    },
-    {
-     "type": "ALLOWED",
-     "src": "cd_ws.yml#build",
-     "dst": "secret SSH_PRIVATE_KEY",
-     "edge": "allowed:b625c2786fd4c51b",
+     "dst": "packages published to a container registry",
+     "edge": "allowed:432002ee6b88898e",
      "routes": 2
     }
    ]
@@ -496,22 +560,22 @@
     {
      "foothold": "Maintainer of docker/build-push-action",
      "key": "maintainer:docker/build-push-action",
-     "crown_jewels": 4,
-     "paths": 4,
-     "reachable": 4,
+     "crown_jewels": 5,
+     "paths": 5,
+     "reachable": 5,
      "shortest_hops": 2,
-     "routes": 9,
+     "routes": 12,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
     {
      "foothold": "Maintainer of docker/login-action",
      "key": "maintainer:docker/login-action",
-     "crown_jewels": 4,
-     "paths": 4,
-     "reachable": 4,
+     "crown_jewels": 5,
+     "paths": 5,
+     "reachable": 5,
      "shortest_hops": 2,
-     "routes": 9,
+     "routes": 12,
      "with_tested_fix": 0,
      "accepted_risk": 0
     }
@@ -520,9 +584,16 @@
   "who-can-reach": {
    "question": "Who and what can reach this crown jewel?",
    "params": {
-    "jewel": "secret:PDGamerSG/Monorepo-DevOps-Project:DATABASE_URL"
+    "jewel": "package:PDGamerSG/Monorepo-DevOps-Project:a container registry"
    },
    "rows": [
+    {
+     "kind": "Job",
+     "node": "cd_backend.yml#build",
+     "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_backend.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
     {
      "kind": "Job",
      "node": "cd_frontend.yml#build",
@@ -531,25 +602,32 @@
      "routes": 1
     },
     {
+     "kind": "Job",
+     "node": "cd_ws.yml#build",
+     "key": "PDGamerSG/Monorepo-DevOps-Project:.github/workflows/cd_ws.yml#build",
+     "hops": 1,
+     "routes": 1
+    },
+    {
      "kind": "Identity",
      "node": "Maintainer of docker/build-push-action",
      "key": "maintainer:docker/build-push-action",
      "hops": 2,
-     "routes": 1
+     "routes": 3
     },
     {
      "kind": "Identity",
      "node": "Maintainer of docker/login-action",
      "key": "maintainer:docker/login-action",
      "hops": 2,
-     "routes": 1
+     "routes": 3
     }
    ]
   }
  },
  "summary": {
-  "routes": 8,
-  "reachable": 8,
+  "routes": 10,
+  "reachable": 10,
   "from_anyone": 0,
   "high": 0,
   "medium": 6,

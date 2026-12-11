@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { warningsByType } from "@/lib/briefing";
+import { CHECK_LABEL } from "@/lib/queue";
 import type { RepoIndexRow, RepoResult } from "@/lib/repos";
 import { asObjects, type Fallback } from "@/pages/dashboard/panels";
 import {
@@ -79,5 +80,11 @@ describe("the saved scans' answers", () => {
     const items = warningItems(w);
     expect(items[0].text).toMatch(/\(high\)$/);
     expect(items[0].evidence?.[0].href).toMatch(/^https:\/\/github.com\//);
+  });
+});
+
+describe("warning text", () => {
+  it("explains every check the queue labels", () => {
+    expect(Object.keys(WARNING_WHY).sort()).toEqual(Object.keys(CHECK_LABEL).sort());
   });
 });

@@ -5,12 +5,22 @@
  "jobs": 9,
  "notes": [],
  "graph": {
-  "nodes": 20,
-  "relationships": 14
+  "nodes": 22,
+  "relationships": 17
  },
  "footholds": [],
  "findings": [],
- "checks": [],
+ "checks": [
+  {
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to PyPI with a long-lived token",
+   "job": "patch-release.yml#release",
+   "file": ".github/workflows/patch-release.yml",
+   "line": 327,
+   "detail": "PyPI accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
+  }
+ ],
  "queries": {
   "choke-points": {
    "question": "Which nodes do the most routes pass through?",
@@ -34,7 +44,7 @@
   "from_anyone": 0,
   "high": 0,
   "medium": 0,
-  "low": 0
+  "low": 1
  },
  "default_branch": "main",
  "fork": true,

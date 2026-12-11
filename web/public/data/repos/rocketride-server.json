@@ -5,630 +5,172 @@
  "jobs": 66,
  "notes": [],
  "graph": {
-  "nodes": 224,
-  "relationships": 350
+  "nodes": 219,
+  "relationships": 347
  },
- "footholds": [
-  "Any GitHub user"
- ],
- "findings": [
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "token:PDGamerSG/rocketride-server:contents",
-   "jewel": "GITHUB_TOKEN contents: write",
-   "kind": "token",
-   "hops": 2,
-   "routes": 2,
-   "verdict": "reachable",
-   "id": "R-001",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "GITHUB_TOKEN contents: write"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 49,
-     "excerpt": "contents: write"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "token:PDGamerSG/rocketride-server:packages",
-   "jewel": "GITHUB_TOKEN packages: write",
-   "kind": "token",
-   "hops": 2,
-   "routes": 2,
-   "verdict": "reachable",
-   "id": "R-002",
-   "route": [
-    "Any GitHub user",
-    "_docker.yaml#docker",
-    "GITHUB_TOKEN packages: write"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_docker.yaml",
-     "line": 45,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_docker.yaml",
-     "line": 39,
-     "excerpt": "packages: write"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:GPG_SIGNING_KEY",
-   "jewel": "secret GPG_SIGNING_KEY",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-003",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret GPG_SIGNING_KEY"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.GPG_SIGNING_KEY"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:GPG_SIGNING_PASSPHRASE",
-   "jewel": "secret GPG_SIGNING_PASSPHRASE",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-004",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret GPG_SIGNING_PASSPHRASE"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.GPG_SIGNING_PASSPHRASE"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:OVSX_PAT",
-   "jewel": "secret OVSX_PAT",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-005",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret OVSX_PAT"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.OVSX_PAT"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:PYPI_TOKEN",
-   "jewel": "secret PYPI_TOKEN",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-006",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret PYPI_TOKEN"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.PYPI_TOKEN"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:RELEASE_BOT_APP_ID",
-   "jewel": "secret RELEASE_BOT_APP_ID",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-007",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret RELEASE_BOT_APP_ID"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.RELEASE_BOT_APP_ID"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:RELEASE_BOT_PRIVATE_KEY",
-   "jewel": "secret RELEASE_BOT_PRIVATE_KEY",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-008",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret RELEASE_BOT_PRIVATE_KEY"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.RELEASE_BOT_PRIVATE_KEY"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  },
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/rocketride-server:VSCE_PAT",
-   "jewel": "secret VSCE_PAT",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-009",
-   "route": [
-    "Any GitHub user",
-    "_release.yaml#release",
-    "secret VSCE_PAT"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 82,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/_release.yaml",
-     "line": 45,
-     "excerpt": "uses secrets.VSCE_PAT"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  }
- ],
+ "footholds": [],
+ "findings": [],
  "checks": [
   {
-   "id": "outsider-reaches",
-   "severity": "high",
-   "title": "Outsider-started job holds write token",
-   "job": "_build.yaml#build",
-   "file": ".github/workflows/_build.yaml",
-   "line": 65,
-   "detail": "a route from any GitHub user to what this job holds"
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "ci.yml#build",
+   "file": ".github/workflows/ci.yml",
+   "line": 164,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
-   "id": "outsider-runs-code",
-   "severity": "high",
-   "title": "An outsider can run code in this job",
-   "job": "_build.yaml#build",
-   "file": ".github/workflows/_build.yaml",
-   "line": 97,
-   "detail": "workflow_run checks out the triggering run's head commit"
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "ci.yml#discord-notify",
+   "file": ".github/workflows/ci.yml",
+   "line": 443,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
-   "id": "outsider-reaches",
-   "severity": "high",
-   "title": "Outsider-started job holds write token",
-   "job": "_docker.yaml#docker",
-   "file": ".github/workflows/_docker.yaml",
-   "line": 36,
-   "detail": "a route from any GitHub user to what this job holds"
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "experimental-release.yaml#build",
+   "file": ".github/workflows/experimental-release.yaml",
+   "line": 70,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
-   "id": "outsider-runs-code",
-   "severity": "high",
-   "title": "An outsider can run code in this job",
-   "job": "_docker.yaml#docker",
-   "file": ".github/workflows/_docker.yaml",
-   "line": 45,
-   "detail": "workflow_run checks out the triggering run's head commit"
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "experimental-release.yaml#docker",
+   "file": ".github/workflows/experimental-release.yaml",
+   "line": 225,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
-   "id": "outsider-runs-code",
-   "severity": "high",
-   "title": "An outsider can run code in this job",
-   "job": "_init.yaml#init",
-   "file": ".github/workflows/_init.yaml",
-   "line": 60,
-   "detail": "workflow_run checks out the triggering run's head commit"
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "pr-checks.yml#discord-notify",
+   "file": ".github/workflows/pr-checks.yml",
+   "line": 35,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
-   "id": "outsider-reaches",
-   "severity": "high",
-   "title": "Outsider-started job holds secret GPG_SIGNING_KEY, secret GPG_SIGNING_PASSPHRASE, secret OVSX_PAT, secret PYPI_TOKEN, secret RELEASE_BOT_APP_ID, secret RELEASE_BOT_PRIVATE_KEY, secret VSCE_PAT, write token",
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "prerelease.yaml#build",
+   "file": ".github/workflows/prerelease.yaml",
+   "line": 98,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "prerelease.yaml#prerelease",
+   "file": ".github/workflows/prerelease.yaml",
+   "line": 150,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "prerelease.yaml#docker",
+   "file": ".github/workflows/prerelease.yaml",
+   "line": 169,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "release.yaml#build",
+   "file": ".github/workflows/release.yaml",
+   "line": 37,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "release.yaml#release",
+   "file": ".github/workflows/release.yaml",
+   "line": 53,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "release.yaml#docker",
+   "file": ".github/workflows/release.yaml",
+   "line": 74,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to npm with a long-lived token",
    "job": "_release.yaml#release",
    "file": ".github/workflows/_release.yaml",
-   "line": 45,
-   "detail": "a route from any GitHub user to what this job holds"
+   "line": 196,
+   "detail": "npm accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
   },
   {
-   "id": "outsider-runs-code",
-   "severity": "high",
-   "title": "An outsider can run code in this job",
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to PyPI with a long-lived token",
    "job": "_release.yaml#release",
    "file": ".github/workflows/_release.yaml",
-   "line": 82,
-   "detail": "workflow_run checks out the triggering run's head commit"
+   "line": 231,
+   "detail": "PyPI accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
   },
   {
-   "id": "outsider-reaches",
-   "severity": "high",
-   "title": "Outsider-started job holds write token",
-   "job": "prerelease.yaml#cleanup-prereleases",
-   "file": ".github/workflows/prerelease.yaml",
-   "line": 100,
-   "detail": "a route from any GitHub user to what this job holds"
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to PyPI with a long-lived token",
+   "job": "_release.yaml#release",
+   "file": ".github/workflows/_release.yaml",
+   "line": 252,
+   "detail": "PyPI accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
   },
   {
-   "id": "outsider-runs-code",
-   "severity": "high",
-   "title": "An outsider can run code in this job",
-   "job": "prerelease.yaml#cleanup-prereleases",
-   "file": ".github/workflows/prerelease.yaml",
-   "line": 107,
-   "detail": "workflow_run checks out the triggering run's head commit"
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to npm with a long-lived token",
+   "job": "n8n-nodes-release.yml#publish",
+   "file": ".github/workflows/n8n-nodes-release.yml",
+   "line": 91,
+   "detail": "npm accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
   }
  ],
  "queries": {
   "choke-points": {
    "question": "Which nodes do the most routes pass through?",
    "params": {},
-   "rows": [
-    {
-     "kind": "Job",
-     "node": "_release.yaml#release",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#prerelease>.github/workflows/_release.yaml#release",
-     "routes": 8
-    },
-    {
-     "kind": "Job",
-     "node": "_build.yaml#build",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#build>.github/workflows/_build.yaml#build",
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "_docker.yaml#docker",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#docker>.github/workflows/_docker.yaml#docker",
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "prerelease.yaml#cleanup-prereleases",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#cleanup-prereleases",
-     "routes": 1
-    }
-   ]
+   "rows": []
   },
   "choke-edges": {
    "question": "Which single facts carry the most routes?",
    "params": {},
-   "rows": [
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Any GitHub user",
-     "dst": "_release.yaml#release",
-     "edge": "can_run_code_in:d4eae8ad5f7aa017",
-     "routes": 8
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_build.yaml#build",
-     "dst": "GITHUB_TOKEN packages: write",
-     "edge": "allowed:da9eadd65b1aa6d4",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_docker.yaml#docker",
-     "dst": "GITHUB_TOKEN packages: write",
-     "edge": "allowed:ab55d0dc946419ea",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "GITHUB_TOKEN contents: write",
-     "edge": "allowed:7a7b3e8b3eedfcbc",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret GPG_SIGNING_KEY",
-     "edge": "allowed:02b4087591bc0d5f",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret GPG_SIGNING_PASSPHRASE",
-     "edge": "allowed:181961145453215e",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret OVSX_PAT",
-     "edge": "allowed:f0b80f5d37c560e8",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret PYPI_TOKEN",
-     "edge": "allowed:33d297115169595b",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret RELEASE_BOT_APP_ID",
-     "edge": "allowed:e5108b8ab5d09772",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret RELEASE_BOT_PRIVATE_KEY",
-     "edge": "allowed:11e5999bbc9eafc9",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "_release.yaml#release",
-     "dst": "secret VSCE_PAT",
-     "edge": "allowed:92c12a25e768d353",
-     "routes": 1
-    },
-    {
-     "type": "ALLOWED",
-     "src": "prerelease.yaml#cleanup-prereleases",
-     "dst": "GITHUB_TOKEN contents: write",
-     "edge": "allowed:4e41184d3c2fbf59",
-     "routes": 1
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Any GitHub user",
-     "dst": "_build.yaml#build",
-     "edge": "can_run_code_in:5f2a9bfd50132584",
-     "routes": 1
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Any GitHub user",
-     "dst": "_docker.yaml#docker",
-     "edge": "can_run_code_in:9b815c6c5a6c0100",
-     "routes": 1
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Any GitHub user",
-     "dst": "prerelease.yaml#cleanup-prereleases",
-     "edge": "can_run_code_in:d1e328de0e6f453e",
-     "routes": 1
-    }
-   ]
+   "rows": []
   },
   "exposure": {
    "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
    "params": {},
-   "rows": [
-    {
-     "foothold": "Any GitHub user",
-     "key": "github:anyone",
-     "crown_jewels": 9,
-     "paths": 9,
-     "reachable": 9,
-     "shortest_hops": 2,
-     "routes": 11,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    }
-   ]
-  },
-  "who-can-reach": {
-   "question": "Who and what can reach this crown jewel?",
-   "params": {
-    "jewel": "token:PDGamerSG/rocketride-server:contents"
-   },
-   "rows": [
-    {
-     "kind": "Job",
-     "node": "_release.yaml#release",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#prerelease>.github/workflows/_release.yaml#release",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "_release.yaml#release",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/release.yaml#release>.github/workflows/_release.yaml#release",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "experimental-release.yaml#release",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/experimental-release.yaml#release",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "prerelease.yaml#cleanup-prereleases",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#cleanup-prereleases",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "prerelease.yaml#prerelease",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/prerelease.yaml#prerelease",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "release-backmerge.yml#backmerge",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/release-backmerge.yml#backmerge",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "release.yaml#release",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/release.yaml#release",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "stale.yml#stale",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/stale.yml#stale",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Job",
-     "node": "sync-models.yml#sync",
-     "key": "PDGamerSG/rocketride-server:.github/workflows/sync-models.yml#sync",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Identity",
-     "node": "Any GitHub user",
-     "key": "github:anyone",
-     "hops": 2,
-     "routes": 2
-    }
-   ]
+   "rows": []
   }
  },
  "summary": {
-  "routes": 9,
-  "reachable": 9,
-  "from_anyone": 9,
-  "high": 9,
-  "medium": 0,
-  "low": 0
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 11,
+  "low": 4
  },
  "default_branch": "develop",
  "fork": true,

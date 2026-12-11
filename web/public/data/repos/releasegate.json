@@ -100,6 +100,24 @@
    "file": ".github/workflows/images.yml",
    "line": 55,
    "detail": "docker/build-push-action@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "ci.yml#test",
+   "file": ".github/workflows/ci.yml",
+   "line": 61,
+   "detail": "postgres:16-alpine: whoever publishes postgres decides what runs here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "ci.yml#test",
+   "file": ".github/workflows/ci.yml",
+   "line": 71,
+   "detail": "neo4j:2025.09: whoever publishes neo4j decides what runs here"
   }
  ],
  "queries": {
@@ -125,7 +143,7 @@
   "from_anyone": 0,
   "high": 2,
   "medium": 8,
-  "low": 0
+  "low": 2
  },
  "default_branch": "main",
  "fork": false,

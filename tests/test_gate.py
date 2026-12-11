@@ -231,6 +231,22 @@ def test_an_edit_cannot_stop_foothold_watching_a_crown_jewel(inputs):
     assert "crown jewel" in result.reason and "prod/db-password removed" in result.reason
 
 
+def test_an_edit_cannot_mark_an_outside_account_as_the_organizations_own(inputs):
+    cfg = inputs / "foothold.yml"
+    text = cfg.read_text(encoding="utf-8")
+    event = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Write",
+        "tool_input": {
+            "file_path": str(cfg),
+            "content": text + '\ntrusted_accounts: ["555566667777"]\n',
+        },
+    }
+    result = check(inputs, event)
+    assert result.decision == "ask"
+    assert "AWS account 555566667777 marked as trusted" in result.reason
+
+
 def _patch(rel: str, before: str | None, after: str | None) -> str:
     import difflib
 

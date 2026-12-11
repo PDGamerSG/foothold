@@ -146,6 +146,25 @@ BUILT_IN: tuple[Policy, ...] = (
         refs=("OWASP LLM01:2025 Prompt Injection",),
     ),
     Policy(
+        "agent-lethal-trifecta",
+        "No AI agent reads text anyone can write, holds a credential and can send data out",
+        "high",
+        "With all three on one agent, injected text can make it copy private data to where "
+        "outsiders read it, with no further access; remove one of the three.",
+        "MATCH (a:Agent)-[:CONNECTS_TO]->(r:McpServer {reads_untrusted: true}) "
+        "MATCH (a)-[:CONNECTS_TO]->(o:McpServer {sends_out: true}) "
+        "MATCH (a)-[:CONNECTS_TO]->(:McpServer)-[:HOLDS]->(c:Credential) "
+        "WITH a, collect(DISTINCT r.name) AS reads, collect(DISTINCT o.name) AS sends, "
+        "collect(DISTINCT coalesce(c.name, c.key)) AS holds "
+        "RETURN a.name AS subject, holds[0] AS target, "
+        "'reads ' + reads[0] + '; sends out through ' + sends[0] AS detail ORDER BY subject",
+        needs="McpServer",
+        refs=(
+            "OWASP LLM01:2025 Prompt Injection",
+            "OWASP LLM02:2025 Sensitive Information Disclosure",
+        ),
+    ),
+    Policy(
         "route-without-tested-fix",
         "Every open route has a tested fix that keeps every intended flow",
         "medium",

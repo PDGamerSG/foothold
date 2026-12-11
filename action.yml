@@ -277,7 +277,7 @@ runs:
           failed=1
         fi
         if [[ "$FAIL_ON_NEW" == true && "${DECLARATIONS:-0}" != 0 ]]; then
-          echo "::error::Foothold: this change removes a crown jewel, identity or credential and also changes configuration. Land the declaration change on its own."
+          echo "::error::Foothold: this change narrows what Foothold checks (a crown jewel, identity or credential removed, an AWS account marked as trusted, or a policy removed or changed) and also changes configuration. Land the declaration change on its own."
           failed=1
         fi
         if [[ "$FAIL_ON_SCOPE_LOSS" == true && "$SCOPE_REGRESSION" != false ]]; then

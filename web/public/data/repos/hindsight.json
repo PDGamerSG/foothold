@@ -5,8 +5,8 @@
  "jobs": 113,
  "notes": [],
  "graph": {
-  "nodes": 373,
-  "relationships": 611
+  "nodes": 407,
+  "relationships": 681
  },
  "footholds": [
   "Maintainer of astral-sh/setup-uv",
@@ -22,7 +22,8 @@
   "Maintainer of pypa/gh-action-pypi-publish",
   "Maintainer of sigstore/cosign-installer",
   "Maintainer of softprops/action-gh-release",
-  "Maintainer of taiki-e/install-action"
+  "Maintainer of taiki-e/install-action",
+  "Publisher of container-registry.oracle.com/database/free"
  ],
  "findings": [
   {
@@ -92,13 +93,77 @@
   {
    "foothold_key": "maintainer:astral-sh/setup-uv",
    "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "package:PDGamerSG/hindsight:PyPI",
+   "jewel": "packages published to PyPI",
+   "kind": "package",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-003",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "release.yml#release-python-packages",
+    "packages published to PyPI"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 19,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 87,
+     "excerpt": "publishes to PyPI"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
+   "jewel_key": "package:PDGamerSG/hindsight:npm",
+   "jewel": "packages published to npm",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-004",
+   "route": [
+    "Maintainer of astral-sh/setup-uv",
+    "release-integration.yml#publish",
+    "packages published to npm"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 54,
+     "excerpt": "astral-sh/setup-uv@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 192,
+     "excerpt": "publishes to npm"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:astral-sh/setup-uv",
+   "foothold": "Maintainer of astral-sh/setup-uv",
    "jewel_key": "secret:PDGamerSG/hindsight:AWS_ACCESS_KEY_ID",
    "jewel": "secret AWS_ACCESS_KEY_ID",
    "kind": "secret",
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-003",
+   "id": "R-005",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-api-llm-acceptance",
@@ -130,7 +195,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-004",
+   "id": "R-006",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-api-llm-acceptance",
@@ -162,7 +227,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-005",
+   "id": "R-007",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-api-llm-acceptance",
@@ -194,7 +259,7 @@
    "hops": 2,
    "routes": 3,
    "verdict": "reachable",
-   "id": "R-006",
+   "id": "R-008",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-pip-slim",
@@ -226,7 +291,7 @@
    "hops": 2,
    "routes": 24,
    "verdict": "reachable",
-   "id": "R-007",
+   "id": "R-009",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "windows-smoke.yml#windows-client-smoke",
@@ -258,7 +323,7 @@
    "hops": 2,
    "routes": 5,
    "verdict": "reachable",
-   "id": "R-008",
+   "id": "R-010",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-api-oracle",
@@ -290,7 +355,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-009",
+   "id": "R-011",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-api-llm-acceptance",
@@ -322,7 +387,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-010",
+   "id": "R-012",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "release-integration.yml#publish",
@@ -354,7 +419,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-011",
+   "id": "R-013",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "release-integration.yml#publish",
@@ -386,7 +451,7 @@
    "hops": 2,
    "routes": 4,
    "verdict": "reachable",
-   "id": "R-012",
+   "id": "R-014",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "test.yml#test-hermes-compat",
@@ -418,7 +483,7 @@
    "hops": 2,
    "routes": 4,
    "verdict": "reachable",
-   "id": "R-013",
+   "id": "R-015",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "perf-test.yml#system-evals",
@@ -450,7 +515,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-014",
+   "id": "R-016",
    "route": [
     "Maintainer of astral-sh/setup-uv",
     "deploy-docs.yml#build",
@@ -482,7 +547,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-015",
+   "id": "R-017",
    "route": [
     "Maintainer of azure/setup-helm",
     "release.yml#release-helm-chart",
@@ -514,7 +579,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-016",
+   "id": "R-018",
    "route": [
     "Maintainer of denoland/setup-deno",
     "test.yml#test-typescript-client-deno",
@@ -546,7 +611,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-017",
+   "id": "R-019",
    "route": [
     "Maintainer of docker/build-push-action",
     "release.yml#release-docker-images",
@@ -572,13 +637,45 @@
   {
    "foothold_key": "maintainer:docker/build-push-action",
    "foothold": "Maintainer of docker/build-push-action",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-020",
+   "route": [
+    "Maintainer of docker/build-push-action",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "docker/build-push-action@v7 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/build-push-action",
+   "foothold": "Maintainer of docker/build-push-action",
    "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
    "jewel": "secret COHERE_API_KEY",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-018",
+   "id": "R-021",
    "route": [
     "Maintainer of docker/build-push-action",
     "test.yml#build-docker-images",
@@ -610,7 +707,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-019",
+   "id": "R-022",
    "route": [
     "Maintainer of docker/build-push-action",
     "test.yml#build-docker-images",
@@ -642,7 +739,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-020",
+   "id": "R-023",
    "route": [
     "Maintainer of docker/login-action",
     "sign-images.yml#sign",
@@ -666,6 +763,38 @@
    ]
   },
   {
+   "foothold_key": "maintainer:docker/login-action",
+   "foothold": "Maintainer of docker/login-action",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-024",
+   "route": [
+    "Maintainer of docker/login-action",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 437,
+     "excerpt": "docker/login-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
    "foothold_key": "maintainer:docker/metadata-action",
    "foothold": "Maintainer of docker/metadata-action",
    "jewel_key": "token:PDGamerSG/hindsight:packages",
@@ -674,7 +803,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-021",
+   "id": "R-025",
    "route": [
     "Maintainer of docker/metadata-action",
     "release.yml#release-docker-images",
@@ -698,6 +827,38 @@
    ]
   },
   {
+   "foothold_key": "maintainer:docker/metadata-action",
+   "foothold": "Maintainer of docker/metadata-action",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-026",
+   "route": [
+    "Maintainer of docker/metadata-action",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 449,
+     "excerpt": "docker/metadata-action@v6 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
    "foothold_key": "maintainer:docker/setup-buildx-action",
    "foothold": "Maintainer of docker/setup-buildx-action",
    "jewel_key": "token:PDGamerSG/hindsight:packages",
@@ -706,7 +867,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-022",
+   "id": "R-027",
    "route": [
     "Maintainer of docker/setup-buildx-action",
     "sign-images.yml#sign",
@@ -732,13 +893,45 @@
   {
    "foothold_key": "maintainer:docker/setup-buildx-action",
    "foothold": "Maintainer of docker/setup-buildx-action",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-028",
+   "route": [
+    "Maintainer of docker/setup-buildx-action",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 434,
+     "excerpt": "docker/setup-buildx-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:docker/setup-buildx-action",
+   "foothold": "Maintainer of docker/setup-buildx-action",
    "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
    "jewel": "secret COHERE_API_KEY",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-023",
+   "id": "R-029",
    "route": [
     "Maintainer of docker/setup-buildx-action",
     "test.yml#build-docker-images",
@@ -770,7 +963,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-024",
+   "id": "R-030",
    "route": [
     "Maintainer of docker/setup-buildx-action",
     "test.yml#build-docker-images",
@@ -802,7 +995,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-025",
+   "id": "R-031",
    "route": [
     "Maintainer of docker/setup-qemu-action",
     "release.yml#release-docker-images",
@@ -826,6 +1019,38 @@
    ]
   },
   {
+   "foothold_key": "maintainer:docker/setup-qemu-action",
+   "foothold": "Maintainer of docker/setup-qemu-action",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-032",
+   "route": [
+    "Maintainer of docker/setup-qemu-action",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 431,
+     "excerpt": "docker/setup-qemu-action@v4 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
    "foothold_key": "maintainer:dtolnay/rust-toolchain",
    "foothold": "Maintainer of dtolnay/rust-toolchain",
    "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
@@ -834,7 +1059,7 @@
    "hops": 2,
    "routes": 4,
    "verdict": "reachable",
-   "id": "R-026",
+   "id": "R-033",
    "route": [
     "Maintainer of dtolnay/rust-toolchain",
     "test.yml#test-doc-examples",
@@ -866,7 +1091,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-027",
+   "id": "R-034",
    "route": [
     "Maintainer of jlumbroso/free-disk-space",
     "release.yml#release-docker-images",
@@ -892,13 +1117,45 @@
   {
    "foothold_key": "maintainer:jlumbroso/free-disk-space",
    "foothold": "Maintainer of jlumbroso/free-disk-space",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-035",
+   "route": [
+    "Maintainer of jlumbroso/free-disk-space",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 420,
+     "excerpt": "jlumbroso/free-disk-space@main is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:jlumbroso/free-disk-space",
+   "foothold": "Maintainer of jlumbroso/free-disk-space",
    "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
    "jewel": "secret COHERE_API_KEY",
    "kind": "secret",
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-028",
+   "id": "R-036",
    "route": [
     "Maintainer of jlumbroso/free-disk-space",
     "test.yml#test-api-oracle",
@@ -930,7 +1187,7 @@
    "hops": 2,
    "routes": 4,
    "verdict": "reachable",
-   "id": "R-029",
+   "id": "R-037",
    "route": [
     "Maintainer of jlumbroso/free-disk-space",
     "test.yml#test-typescript-client-oracle",
@@ -962,7 +1219,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-030",
+   "id": "R-038",
    "route": [
     "Maintainer of jlumbroso/free-disk-space",
     "test.yml#test-api-oracle",
@@ -994,7 +1251,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-031",
+   "id": "R-039",
    "route": [
     "Maintainer of jlumbroso/free-disk-space",
     "test.yml#test-api-oracle",
@@ -1026,7 +1283,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-032",
+   "id": "R-040",
    "route": [
     "Maintainer of pypa/gh-action-pypi-publish",
     "release-integration.yml#publish",
@@ -1052,13 +1309,77 @@
   {
    "foothold_key": "maintainer:pypa/gh-action-pypi-publish",
    "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+   "jewel_key": "package:PDGamerSG/hindsight:PyPI",
+   "jewel": "packages published to PyPI",
+   "kind": "package",
+   "hops": 2,
+   "routes": 2,
+   "verdict": "reachable",
+   "id": "R-041",
+   "route": [
+    "Maintainer of pypa/gh-action-pypi-publish",
+    "release.yml#release-python-packages",
+    "packages published to PyPI"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 87,
+     "excerpt": "pypa/gh-action-pypi-publish@release/v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 87,
+     "excerpt": "publishes to PyPI"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:pypa/gh-action-pypi-publish",
+   "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+   "jewel_key": "package:PDGamerSG/hindsight:npm",
+   "jewel": "packages published to npm",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-042",
+   "route": [
+    "Maintainer of pypa/gh-action-pypi-publish",
+    "release-integration.yml#publish",
+    "packages published to npm"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 71,
+     "excerpt": "pypa/gh-action-pypi-publish@release/v1 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release-integration.yml",
+     "line": 192,
+     "excerpt": "publishes to npm"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "maintainer:pypa/gh-action-pypi-publish",
+   "foothold": "Maintainer of pypa/gh-action-pypi-publish",
    "jewel_key": "secret:PDGamerSG/hindsight:NPM_TOKEN",
    "jewel": "secret NPM_TOKEN",
    "kind": "secret",
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-033",
+   "id": "R-043",
    "route": [
     "Maintainer of pypa/gh-action-pypi-publish",
     "release-integration.yml#publish",
@@ -1090,7 +1411,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-034",
+   "id": "R-044",
    "route": [
     "Maintainer of pypa/gh-action-pypi-publish",
     "release-integration.yml#publish",
@@ -1122,7 +1443,7 @@
    "hops": 2,
    "routes": 2,
    "verdict": "reachable",
-   "id": "R-035",
+   "id": "R-045",
    "route": [
     "Maintainer of sigstore/cosign-installer",
     "sign-images.yml#sign",
@@ -1146,6 +1467,38 @@
    ]
   },
   {
+   "foothold_key": "maintainer:sigstore/cosign-installer",
+   "foothold": "Maintainer of sigstore/cosign-installer",
+   "jewel_key": "package:PDGamerSG/hindsight:a container registry",
+   "jewel": "packages published to a container registry",
+   "kind": "package",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-046",
+   "route": [
+    "Maintainer of sigstore/cosign-installer",
+    "release.yml#release-docker-images",
+    "packages published to a container registry"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 497,
+     "excerpt": "sigstore/cosign-installer@v3 is used by tag, not a commit SHA"
+    },
+    {
+     "file": ".github/workflows/release.yml",
+     "line": 485,
+     "excerpt": "publishes to a container registry"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
    "foothold_key": "maintainer:softprops/action-gh-release",
    "foothold": "Maintainer of softprops/action-gh-release",
    "jewel_key": "token:PDGamerSG/hindsight:contents",
@@ -1154,7 +1507,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-036",
+   "id": "R-047",
    "route": [
     "Maintainer of softprops/action-gh-release",
     "release.yml#create-github-release",
@@ -1186,7 +1539,7 @@
    "hops": 2,
    "routes": 1,
    "verdict": "reachable",
-   "id": "R-037",
+   "id": "R-048",
    "route": [
     "Maintainer of taiki-e/install-action",
     "test.yml#test-rust-cli",
@@ -1202,6 +1555,134 @@
      "file": ".github/workflows/test.yml",
      "line": 1384,
      "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "publisher:container-registry.oracle.com/database/free",
+   "foothold": "Publisher of container-registry.oracle.com/database/free",
+   "jewel_key": "secret:PDGamerSG/hindsight:COHERE_API_KEY",
+   "jewel": "secret COHERE_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-049",
+   "route": [
+    "Publisher of container-registry.oracle.com/database/free",
+    "test.yml#test-api-oracle",
+    "secret COHERE_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2074,
+     "excerpt": "container-registry.oracle.com/database/free:latest is used by tag, not a digest"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.COHERE_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "publisher:container-registry.oracle.com/database/free",
+   "foothold": "Publisher of container-registry.oracle.com/database/free",
+   "jewel_key": "secret:PDGamerSG/hindsight:GCP_VERTEXAI_CREDENTIALS",
+   "jewel": "secret GCP_VERTEXAI_CREDENTIALS",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 3,
+   "verdict": "reachable",
+   "id": "R-050",
+   "route": [
+    "Publisher of container-registry.oracle.com/database/free",
+    "test.yml#test-typescript-client-oracle",
+    "secret GCP_VERTEXAI_CREDENTIALS"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2636,
+     "excerpt": "container-registry.oracle.com/database/free:latest is used by tag, not a digest"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2615,
+     "excerpt": "uses secrets.GCP_VERTEXAI_CREDENTIALS"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "publisher:container-registry.oracle.com/database/free",
+   "foothold": "Publisher of container-registry.oracle.com/database/free",
+   "jewel_key": "secret:PDGamerSG/hindsight:GEMINI_API_KEY",
+   "jewel": "secret GEMINI_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-051",
+   "route": [
+    "Publisher of container-registry.oracle.com/database/free",
+    "test.yml#test-api-oracle",
+    "secret GEMINI_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2074,
+     "excerpt": "container-registry.oracle.com/database/free:latest is used by tag, not a digest"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.GEMINI_API_KEY"
+    }
+   ],
+   "hop_types": [
+    "CAN_RUN_CODE_IN",
+    "ALLOWED"
+   ]
+  },
+  {
+   "foothold_key": "publisher:container-registry.oracle.com/database/free",
+   "foothold": "Publisher of container-registry.oracle.com/database/free",
+   "jewel_key": "secret:PDGamerSG/hindsight:OPENAI_API_KEY",
+   "jewel": "secret OPENAI_API_KEY",
+   "kind": "secret",
+   "hops": 2,
+   "routes": 1,
+   "verdict": "reachable",
+   "id": "R-052",
+   "route": [
+    "Publisher of container-registry.oracle.com/database/free",
+    "test.yml#test-api-oracle",
+    "secret OPENAI_API_KEY"
+   ],
+   "evidence": [
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2074,
+     "excerpt": "container-registry.oracle.com/database/free:latest is used by tag, not a digest"
+    },
+    {
+     "file": ".github/workflows/test.yml",
+     "line": 2049,
+     "excerpt": "uses secrets.OPENAI_API_KEY"
     }
    ],
    "hop_types": [
@@ -1707,6 +2188,15 @@
    "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
   },
   {
+   "id": "unpinned-image",
+   "severity": "medium",
+   "title": "Container image not pinned by digest",
+   "job": "test.yml#test-api-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2074,
+   "detail": "container-registry.oracle.com/database/free:latest: whoever publishes container-registry.oracle.com/database/free decides what runs here"
+  },
+  {
    "id": "unpinned-action",
    "severity": "medium",
    "title": "Third-party action used by tag",
@@ -1743,6 +2233,15 @@
    "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
   },
   {
+   "id": "unpinned-image",
+   "severity": "medium",
+   "title": "Container image not pinned by digest",
+   "job": "test.yml#test-python-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2455,
+   "detail": "container-registry.oracle.com/database/free:latest: whoever publishes container-registry.oracle.com/database/free decides what runs here"
+  },
+  {
    "id": "unpinned-action",
    "severity": "medium",
    "title": "Third-party action used by tag",
@@ -1759,6 +2258,15 @@
    "file": ".github/workflows/test.yml",
    "line": 2526,
    "detail": "astral-sh/setup-uv@v7: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "medium",
+   "title": "Container image not pinned by digest",
+   "job": "test.yml#test-typescript-client-oracle",
+   "file": ".github/workflows/test.yml",
+   "line": 2636,
+   "detail": "container-registry.oracle.com/database/free:latest: whoever publishes container-registry.oracle.com/database/free decides what runs here"
   },
   {
    "id": "unpinned-action",
@@ -2274,6 +2782,15 @@
    "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
   },
   {
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to npm with a long-lived token",
+   "job": "release-integration.yml#publish",
+   "file": ".github/workflows/release-integration.yml",
+   "line": 192,
+   "detail": "npm accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
+  },
+  {
    "id": "no-permissions",
    "severity": "low",
    "title": "No permissions block",
@@ -2281,6 +2798,15 @@
    "file": ".github/workflows/release.yml",
    "line": 136,
    "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to npm with a long-lived token",
+   "job": "release.yml#release-typescript-client",
+   "file": ".github/workflows/release.yml",
+   "line": 159,
+   "detail": "npm accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
   },
   {
    "id": "no-permissions",
@@ -2292,6 +2818,15 @@
    "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
   },
   {
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to npm with a long-lived token",
+   "job": "release.yml#release-hindsight-all-npm",
+   "file": ".github/workflows/release.yml",
+   "line": 208,
+   "detail": "npm accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
+  },
+  {
    "id": "no-permissions",
    "severity": "low",
    "title": "No permissions block",
@@ -2299,6 +2834,15 @@
    "file": ".github/workflows/release.yml",
    "line": 234,
    "detail": "the GITHUB_TOKEN gets the repository default, which may be write-all"
+  },
+  {
+   "id": "use-trusted-publishing",
+   "severity": "low",
+   "title": "Publishes to npm with a long-lived token",
+   "job": "release.yml#release-control-plane",
+   "file": ".github/workflows/release.yml",
+   "line": 270,
+   "detail": "npm accepts OIDC trusted publishing, which leaves no token in the repository's secrets to steal"
   },
   {
    "id": "no-permissions",
@@ -3127,15 +3671,21 @@
    "rows": [
     {
      "kind": "Job",
-     "node": "test.yml#test-api-oracle",
-     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-oracle",
-     "routes": 8
+     "node": "release.yml#release-docker-images",
+     "key": "PDGamerSG/hindsight:.github/workflows/release.yml#release-docker-images",
+     "routes": 14
     },
     {
      "kind": "Job",
-     "node": "release.yml#release-docker-images",
-     "key": "PDGamerSG/hindsight:.github/workflows/release.yml#release-docker-images",
-     "routes": 7
+     "node": "test.yml#test-api-oracle",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-oracle",
+     "routes": 12
+    },
+    {
+     "kind": "Job",
+     "node": "release-integration.yml#publish",
+     "key": "PDGamerSG/hindsight:.github/workflows/release-integration.yml#publish",
+     "routes": 10
     },
     {
      "kind": "Job",
@@ -3148,12 +3698,6 @@
      "node": "test.yml#test-api-llm-acceptance",
      "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-llm-acceptance",
      "routes": 7
-    },
-    {
-     "kind": "Job",
-     "node": "release-integration.yml#publish",
-     "key": "PDGamerSG/hindsight:.github/workflows/release-integration.yml#publish",
-     "routes": 6
     },
     {
      "kind": "Job",
@@ -3175,8 +3719,20 @@
     },
     {
      "kind": "Job",
+     "node": "test.yml#test-python-client-oracle",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-python-client-oracle",
+     "routes": 3
+    },
+    {
+     "kind": "Job",
      "node": "test.yml#test-rust-cli",
      "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-rust-cli",
+     "routes": 3
+    },
+    {
+     "kind": "Job",
+     "node": "test.yml#test-typescript-client-oracle",
+     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-typescript-client-oracle",
      "routes": 3
     },
     {
@@ -3199,20 +3755,8 @@
     },
     {
      "kind": "Job",
-     "node": "test.yml#test-api-llm-core",
-     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-api-llm-core",
-     "routes": 2
-    },
-    {
-     "kind": "Job",
-     "node": "test.yml#test-doc-examples",
-     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-doc-examples",
-     "routes": 2
-    },
-    {
-     "kind": "Job",
-     "node": "test.yml#test-embed-windows",
-     "key": "PDGamerSG/hindsight:.github/workflows/test.yml#test-embed-windows",
+     "node": "release.yml#release-python-packages",
+     "key": "PDGamerSG/hindsight:.github/workflows/release.yml#release-python-packages",
      "routes": 2
     }
    ]
@@ -3226,6 +3770,13 @@
      "src": "release.yml#release-docker-images",
      "dst": "GITHUB_TOKEN packages: write",
      "edge": "allowed:4f551059b8404665",
+     "routes": 7
+    },
+    {
+     "type": "ALLOWED",
+     "src": "release.yml#release-docker-images",
+     "dst": "packages published to a container registry",
+     "edge": "allowed:f222cf6c5d27b2bb",
      "routes": 7
     },
     {
@@ -3245,6 +3796,20 @@
     {
      "type": "CAN_RUN_CODE_IN",
      "src": "Maintainer of astral-sh/setup-uv",
+     "dst": "release-integration.yml#publish",
+     "edge": "can_run_code_in:8a8d8490e3af7bcd",
+     "routes": 5
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of pypa/gh-action-pypi-publish",
+     "dst": "release-integration.yml#publish",
+     "edge": "can_run_code_in:4612bed2caa3d35c",
+     "routes": 5
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Maintainer of astral-sh/setup-uv",
      "dst": "test.yml#test-api-oracle",
      "edge": "can_run_code_in:9190da4ca34cc3dc",
      "routes": 4
@@ -3254,6 +3819,13 @@
      "src": "Maintainer of jlumbroso/free-disk-space",
      "dst": "test.yml#test-api-oracle",
      "edge": "can_run_code_in:2e4c0014d7e3439c",
+     "routes": 4
+    },
+    {
+     "type": "CAN_RUN_CODE_IN",
+     "src": "Publisher of container-registry.oracle.com/database/free",
+     "dst": "test.yml#test-api-oracle",
+     "edge": "can_run_code_in:b2f005cdc5a258bf",
      "routes": 4
     },
     {
@@ -3279,52 +3851,24 @@
     },
     {
      "type": "ALLOWED",
-     "src": "test.yml#test-rust-cli",
+     "src": "test.yml#test-api-oracle",
+     "dst": "secret COHERE_API_KEY",
+     "edge": "allowed:c497cc2e288bca7b",
+     "routes": 3
+    },
+    {
+     "type": "ALLOWED",
+     "src": "test.yml#test-api-oracle",
      "dst": "secret GCP_VERTEXAI_CREDENTIALS",
-     "edge": "allowed:c8f29a019008d809",
-     "routes": 3
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Maintainer of astral-sh/setup-uv",
-     "dst": "perf-test.yml#amb",
-     "edge": "can_run_code_in:df9aa00f6ecae9ae",
-     "routes": 3
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Maintainer of astral-sh/setup-uv",
-     "dst": "release-integration.yml#publish",
-     "edge": "can_run_code_in:8a8d8490e3af7bcd",
-     "routes": 3
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Maintainer of pypa/gh-action-pypi-publish",
-     "dst": "release-integration.yml#publish",
-     "edge": "can_run_code_in:4612bed2caa3d35c",
+     "edge": "allowed:11fdf88e58a33581",
      "routes": 3
     },
     {
      "type": "ALLOWED",
-     "src": "release-integration.yml#publish",
-     "dst": "GITHUB_TOKEN attestations: write",
-     "edge": "allowed:09cb9c6f8193c6bc",
-     "routes": 2
-    },
-    {
-     "type": "ALLOWED",
-     "src": "release-integration.yml#publish",
-     "dst": "secret NPM_TOKEN",
-     "edge": "allowed:44206da7c794ebfb",
-     "routes": 2
-    },
-    {
-     "type": "ALLOWED",
-     "src": "release-integration.yml#publish",
-     "dst": "secret OBSIDIAN_DIST_TOKEN",
-     "edge": "allowed:01029f611b489132",
-     "routes": 2
+     "src": "test.yml#test-api-oracle",
+     "dst": "secret GEMINI_API_KEY",
+     "edge": "allowed:d1711b6970766770",
+     "routes": 3
     }
    ]
   },
@@ -3335,55 +3879,110 @@
     {
      "foothold": "Maintainer of astral-sh/setup-uv",
      "key": "maintainer:astral-sh/setup-uv",
-     "crown_jewels": 14,
-     "paths": 14,
-     "reachable": 14,
+     "crown_jewels": 16,
+     "paths": 16,
+     "reachable": 16,
      "shortest_hops": 2,
-     "routes": 52,
+     "routes": 55,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
     {
      "foothold": "Maintainer of jlumbroso/free-disk-space",
      "key": "maintainer:jlumbroso/free-disk-space",
-     "crown_jewels": 5,
-     "paths": 5,
-     "reachable": 5,
+     "crown_jewels": 6,
+     "paths": 6,
+     "reachable": 6,
      "shortest_hops": 2,
-     "routes": 9,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    },
-    {
-     "foothold": "Maintainer of docker/setup-buildx-action",
-     "key": "maintainer:docker/setup-buildx-action",
-     "crown_jewels": 3,
-     "paths": 3,
-     "reachable": 3,
-     "shortest_hops": 2,
-     "routes": 4,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    },
-    {
-     "foothold": "Maintainer of docker/build-push-action",
-     "key": "maintainer:docker/build-push-action",
-     "crown_jewels": 3,
-     "paths": 3,
-     "reachable": 3,
-     "shortest_hops": 2,
-     "routes": 3,
+     "routes": 10,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
     {
      "foothold": "Maintainer of pypa/gh-action-pypi-publish",
      "key": "maintainer:pypa/gh-action-pypi-publish",
-     "crown_jewels": 3,
-     "paths": 3,
-     "reachable": 3,
+     "crown_jewels": 5,
+     "paths": 5,
+     "reachable": 5,
+     "shortest_hops": 2,
+     "routes": 6,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Publisher of container-registry.oracle.com/database/free",
+     "key": "publisher:container-registry.oracle.com/database/free",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 6,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/setup-buildx-action",
+     "key": "maintainer:docker/setup-buildx-action",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 5,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/build-push-action",
+     "key": "maintainer:docker/build-push-action",
+     "crown_jewels": 4,
+     "paths": 4,
+     "reachable": 4,
+     "shortest_hops": 2,
+     "routes": 4,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/login-action",
+     "key": "maintainer:docker/login-action",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
      "shortest_hops": 2,
      "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of sigstore/cosign-installer",
+     "key": "maintainer:sigstore/cosign-installer",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 3,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/metadata-action",
+     "key": "maintainer:docker/metadata-action",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
+     "with_tested_fix": 0,
+     "accepted_risk": 0
+    },
+    {
+     "foothold": "Maintainer of docker/setup-qemu-action",
+     "key": "maintainer:docker/setup-qemu-action",
+     "crown_jewels": 2,
+     "paths": 2,
+     "reachable": 2,
+     "shortest_hops": 2,
+     "routes": 2,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
@@ -3395,28 +3994,6 @@
      "reachable": 1,
      "shortest_hops": 2,
      "routes": 4,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    },
-    {
-     "foothold": "Maintainer of docker/login-action",
-     "key": "maintainer:docker/login-action",
-     "crown_jewels": 1,
-     "paths": 1,
-     "reachable": 1,
-     "shortest_hops": 2,
-     "routes": 2,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    },
-    {
-     "foothold": "Maintainer of sigstore/cosign-installer",
-     "key": "maintainer:sigstore/cosign-installer",
-     "crown_jewels": 1,
-     "paths": 1,
-     "reachable": 1,
-     "shortest_hops": 2,
-     "routes": 2,
      "with_tested_fix": 0,
      "accepted_risk": 0
     },
@@ -3434,28 +4011,6 @@
     {
      "foothold": "Maintainer of denoland/setup-deno",
      "key": "maintainer:denoland/setup-deno",
-     "crown_jewels": 1,
-     "paths": 1,
-     "reachable": 1,
-     "shortest_hops": 2,
-     "routes": 1,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    },
-    {
-     "foothold": "Maintainer of docker/metadata-action",
-     "key": "maintainer:docker/metadata-action",
-     "crown_jewels": 1,
-     "paths": 1,
-     "reachable": 1,
-     "shortest_hops": 2,
-     "routes": 1,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    },
-    {
-     "foothold": "Maintainer of docker/setup-qemu-action",
-     "key": "maintainer:docker/setup-qemu-action",
      "crown_jewels": 1,
      "paths": 1,
      "reachable": 1,
@@ -3519,12 +4074,12 @@
   }
  },
  "summary": {
-  "routes": 37,
-  "reachable": 37,
+  "routes": 52,
+  "reachable": 52,
   "from_anyone": 0,
   "high": 2,
-  "medium": 112,
-  "low": 98
+  "medium": 115,
+  "low": 102
  },
  "default_branch": "main",
  "fork": true,

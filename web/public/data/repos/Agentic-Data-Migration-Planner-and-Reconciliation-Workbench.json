@@ -95,6 +95,15 @@
    "file": ".github/workflows/deploy-db.yml",
    "line": 18,
    "detail": "pnpm/action-setup@v4: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "ci.yml#verify",
+   "file": ".github/workflows/ci.yml",
+   "line": 16,
+   "detail": "postgres:17-alpine: whoever publishes postgres decides what runs here"
   }
  ],
  "queries": {
@@ -183,7 +192,7 @@
   "from_anyone": 0,
   "high": 0,
   "medium": 2,
-  "low": 0
+  "low": 1
  },
  "default_branch": "main",
  "fork": false,

@@ -5,65 +5,12 @@
  "jobs": 4,
  "notes": [],
  "graph": {
-  "nodes": 11,
-  "relationships": 9
+  "nodes": 9,
+  "relationships": 4
  },
- "footholds": [
-  "Any GitHub user"
- ],
- "findings": [
-  {
-   "foothold_key": "github:anyone",
-   "foothold": "Any GitHub user",
-   "jewel_key": "secret:PDGamerSG/interface-wars:RENDER_DEPLOY_HOOK",
-   "jewel": "secret RENDER_DEPLOY_HOOK",
-   "kind": "secret",
-   "hops": 2,
-   "routes": 1,
-   "verdict": "reachable",
-   "id": "R-001",
-   "route": [
-    "Any GitHub user",
-    "deploy.yml#deploy",
-    "secret RENDER_DEPLOY_HOOK"
-   ],
-   "evidence": [
-    {
-     "file": ".github/workflows/deploy.yml",
-     "line": 32,
-     "excerpt": "workflow_run checks out the triggering run's head commit"
-    },
-    {
-     "file": ".github/workflows/deploy.yml",
-     "line": 21,
-     "excerpt": "uses secrets.RENDER_DEPLOY_HOOK"
-    }
-   ],
-   "hop_types": [
-    "CAN_RUN_CODE_IN",
-    "ALLOWED"
-   ]
-  }
- ],
+ "footholds": [],
+ "findings": [],
  "checks": [
-  {
-   "id": "outsider-reaches",
-   "severity": "high",
-   "title": "Outsider-started job holds secret RENDER_DEPLOY_HOOK",
-   "job": "deploy.yml#deploy",
-   "file": ".github/workflows/deploy.yml",
-   "line": 21,
-   "detail": "a route from any GitHub user to what this job holds"
-  },
-  {
-   "id": "outsider-runs-code",
-   "severity": "high",
-   "title": "An outsider can run code in this job",
-   "job": "deploy.yml#deploy",
-   "file": ".github/workflows/deploy.yml",
-   "line": 32,
-   "detail": "workflow_run checks out the triggering run's head commit"
-  },
   {
    "id": "no-permissions",
    "severity": "low",
@@ -96,80 +43,24 @@
   "choke-points": {
    "question": "Which nodes do the most routes pass through?",
    "params": {},
-   "rows": [
-    {
-     "kind": "Job",
-     "node": "deploy.yml#deploy",
-     "key": "PDGamerSG/interface-wars:.github/workflows/deploy.yml#deploy",
-     "routes": 1
-    }
-   ]
+   "rows": []
   },
   "choke-edges": {
    "question": "Which single facts carry the most routes?",
    "params": {},
-   "rows": [
-    {
-     "type": "ALLOWED",
-     "src": "deploy.yml#deploy",
-     "dst": "secret RENDER_DEPLOY_HOOK",
-     "edge": "allowed:c12697780dc454b2",
-     "routes": 1
-    },
-    {
-     "type": "CAN_RUN_CODE_IN",
-     "src": "Any GitHub user",
-     "dst": "deploy.yml#deploy",
-     "edge": "can_run_code_in:a7f9bb56dbbf024e",
-     "routes": 1
-    }
-   ]
+   "rows": []
   },
   "exposure": {
    "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
    "params": {},
-   "rows": [
-    {
-     "foothold": "Any GitHub user",
-     "key": "github:anyone",
-     "crown_jewels": 1,
-     "paths": 1,
-     "reachable": 1,
-     "shortest_hops": 2,
-     "routes": 1,
-     "with_tested_fix": 0,
-     "accepted_risk": 0
-    }
-   ]
-  },
-  "who-can-reach": {
-   "question": "Who and what can reach this crown jewel?",
-   "params": {
-    "jewel": "secret:PDGamerSG/interface-wars:RENDER_DEPLOY_HOOK"
-   },
-   "rows": [
-    {
-     "kind": "Job",
-     "node": "deploy.yml#deploy",
-     "key": "PDGamerSG/interface-wars:.github/workflows/deploy.yml#deploy",
-     "hops": 1,
-     "routes": 1
-    },
-    {
-     "kind": "Identity",
-     "node": "Any GitHub user",
-     "key": "github:anyone",
-     "hops": 2,
-     "routes": 1
-    }
-   ]
+   "rows": []
   }
  },
  "summary": {
-  "routes": 1,
-  "reachable": 1,
-  "from_anyone": 1,
-  "high": 2,
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
   "medium": 0,
   "low": 3
  },
