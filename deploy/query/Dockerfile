@@ -9,7 +9,7 @@
 # Build from the repository root: docker build -f deploy/query/Dockerfile .
 
 FROM caddy:2.11.9 AS caddy
-FROM ghcr.io/astral-sh/uv:0.12.13 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.14 AS uv
 
 # relate 1.5.0 for Linux needs glibc 2.39 or newer; trixie has 2.41.
 FROM debian:trixie-slim
