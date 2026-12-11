@@ -62,7 +62,7 @@ uv run foothold rehearse stores/acme.rl            # 23 fixes, each rolled back;
 uv run foothold rehearse stores/acme.rl --disagreements -v
 ```
 
-On Acme the two agree on 10 of 23 fixes. The other 13 show why Foothold does not prove fixes by deleting edges. Scoping `iam:PassRole` removes several escalations, not only the hop it names, so the rescan closes four findings that the single-edge cut leaves open. Three fixes the rescan rejects as `no-effect` (checking out the base branch, passing the title through `env`, narrowing the OIDC subject) would look like fixes if only their hop were deleted. The [live dashboard](https://foothold.pallabdas.me/dashboard) has the same idea as a what-if panel: pick facts to cut and Relate recounts the routes with the cut as a filter inside the pattern, on the read-only store.
+On Acme the two agree on 10 of 24 fixes. The other 14 show why Foothold does not prove fixes by deleting edges. Scoping `iam:PassRole` removes several escalations, not only the hop it names, so the rescan closes four findings that the single-edge cut leaves open. Four fixes the rescan rejects as `no-effect` (checking out the base branch, making `actions/checkout` refuse fork pull request code, passing the title through `env`, narrowing the OIDC subject) would look like fixes if only their hop were deleted. The [live dashboard](https://foothold.pallabdas.me/dashboard) has the same idea as a what-if panel: pick facts to cut and Relate recounts the routes with the cut as a filter inside the pattern, on the read-only store.
 
 ## Scan any public repository
 
