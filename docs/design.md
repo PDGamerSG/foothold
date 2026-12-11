@@ -250,7 +250,7 @@ The agent has one job: choose between candidate fixes and explain the choice.
 
 ## 10. Command-line interface
 
-```
+```text
 foothold scan   <input-dir> [--out scan.rl]          build the graph
 foothold paths  <scan.rl> [--to <crown-jewel>]       list paths with verdicts
 foothold paths  <scan.rl> --sarif out.sarif          paths for GitHub code scanning

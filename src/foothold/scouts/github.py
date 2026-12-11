@@ -21,14 +21,32 @@ SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 FIRST_PARTY_OWNERS = {"actions", "github"}
 OIDC_ACTION = "aws-actions/configure-aws-credentials"
 GITHUB_OIDC_HOST = "token.actions.githubusercontent.com"
-UNTRUSTED_TRIGGERS = {"pull_request_target", "workflow_run", "issue_comment", "issues"}
+UNTRUSTED_TRIGGERS = {
+    "pull_request_target",
+    "workflow_run",
+    "issue_comment",
+    "issues",
+    "discussion",
+    "discussion_comment",
+}
 # Expressions whose value an outside contributor controls.
 INJECTABLE = re.compile(
     r"\$\{\{\s*github\.(head_ref|event\.(issue|pull_request|comment|review|review_comment|"
     r"discussion|head_commit|commits|pages)[^}]*?(title|body|message|name|label|ref|email|"
     r"head_ref)\b)[^}]*\}\}"
 )
-HEAD_CHECKOUT = re.compile(r"github\.(head_ref|event\.pull_request\.head\.(sha|ref))")
+HEAD_CHECKOUT = re.compile(
+    r"github\.(head_ref|event\.pull_request\.(head\.(sha|ref)|merge_commit_sha))"
+    r"|refs/pull/"
+)
+# A fork's repository as the checkout source.
+FORK_REPO = re.compile(r"github\.event\.pull_request\.head\.repo\.full_name")
+# A run: step that fetches pull request code itself.
+RUN_FETCH = re.compile(
+    r"\bgh\s+pr\s+checkout\b|\bgit\s+(fetch|pull)\b[^\n]*\b(pull/|refs/pull/)"
+    r"|\bgit\s+(checkout|switch)\b[^\n]*\$\{\{\s*github\.(head_ref|event\.pull_request\.head)"
+)
+SCRIPT_ACTION = "actions/github-script"
 # workflow_run: what the triggering run hands over. A fork controls these when the
 # triggering workflow runs on pull_request.
 WR_HEAD = re.compile(r"github\.event\.workflow_run\.head_(sha|branch)")
@@ -304,7 +322,9 @@ def _parse_workflow(
                     info.unpinned.append((uses, sptr + "/uses"))
                 if name == CHECKOUT and untrusted_trigger:
                     ref_val = str(with_.get("ref") or "")
-                    if HEAD_CHECKOUT.search(ref_val):
+                    if HEAD_CHECKOUT.search(ref_val) or FORK_REPO.search(
+                        str(with_.get("repository") or "")
+                    ):
                         reason = f"{'/'.join(triggers)} checks out the pull request head"
                         guard = checkout_guard(uses, with_, triggers)
                         if guard == "allowed":
@@ -318,6 +338,15 @@ def _parse_workflow(
                                     sptr,
                                 )
                             )
+                if name == SCRIPT_ACTION and untrusted_trigger:
+                    m = INJECTABLE.search(str(with_.get("script") or ""))
+                    if m:
+                        info.untrusted_reasons.append(
+                            (
+                                f"untrusted `{m.group(0)}` expanded inside github-script",
+                                sptr + "/with/script",
+                            )
+                        )
                 if name == OIDC_ACTION and with_.get("role-to-assume"):
                     info.roles.append((str(with_["role-to-assume"]), sptr + "/with/role-to-assume"))
             gate = _agent_gate(uses, with_, step, job, triggers)
@@ -333,6 +362,14 @@ def _parse_workflow(
                 if m:
                     info.untrusted_reasons.append(
                         (f"untrusted `{m.group(0)}` expanded inside run:", sptr + "/run")
+                    )
+                f = RUN_FETCH.search(run)
+                if f:
+                    info.untrusted_reasons.append(
+                        (
+                            f"`{f.group(0).strip()}` fetches the pull request head in run:",
+                            sptr + "/run",
+                        )
                     )
         jobs.append(info)
     return jobs
