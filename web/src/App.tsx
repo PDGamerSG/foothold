@@ -19,6 +19,7 @@ const TryPage = lazyPage(() => import("@/pages/try/TryPage"));
 const ConsolePage = lazyPage(() => import("@/pages/ConsolePage"));
 const ReposPage = lazyPage(() => import("@/pages/repos/ReposPage"));
 const RepoPage = lazyPage(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoPage })));
+const AddRepoPage = lazyPage(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.AddRepoPage })));
 const RepoScanPage = lazyPage(() => import("@/pages/repos/ReposPage").then((m) => ({ default: m.RepoScanPage })));
 const ReportPage = lazyPage(() => import("@/pages/FramedPage").then((m) => ({ default: m.ReportPage })));
 const FleetPage = lazyPage(() => import("@/pages/FramedPage").then((m) => ({ default: m.FleetPage })));
@@ -31,7 +32,7 @@ const EvaluationPage = lazyPage(() => import("@/pages/evaluation/EvaluationPage"
 const HistoryPage = lazyPage(() => import("@/pages/history/HistoryPage"));
 
 const PAGES = [
-  Landing, Explore, PlanPage, QueriesPage, HowItWorks, Dashboard, TryPage, ConsolePage, ReposPage, RepoPage, RepoScanPage,
+  Landing, Explore, PlanPage, QueriesPage, HowItWorks, Dashboard, TryPage, ConsolePage, ReposPage, RepoPage, AddRepoPage, RepoScanPage,
   ReportPage, FleetPage, TourPage, BriefingPage, QueuePage, AgentsPage, NodePage, EvaluationPage, HistoryPage,
 ];
 
@@ -101,6 +102,7 @@ export default function App() {
           <Route path="/dashboard" component={Dashboard} />
           <Route path="/console" component={ConsolePage} />
           <Route path="/repos" component={ReposPage} />
+          <Route path="/repos/add" component={AddRepoPage} />
           <Route path="/repos/scan" component={RepoScanPage} />
           <Route path="/repos/:name" component={RepoPage} />
           <Route path="/report" component={ReportPage} />

@@ -1,14 +1,16 @@
 import {
   BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
-  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
+  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, PlusIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset,
-  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, SidebarTrigger, useSidebar,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, SidebarProvider, SidebarRail,
+  SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar";
 import { runCypher } from "@/lib/live";
+import { scanHref, useMyRepos } from "@/lib/myRepos";
 import { useTheme } from "@/lib/theme";
 import { Logo } from "./Logo";
 import { REPO } from "./NavBar";
@@ -41,6 +43,7 @@ export const NAV: { label: string; items: Item[] }[] = [
   {
     label: "Your code",
     items: [
+      { href: "/repos/add", label: "Add your repository", icon: PlusIcon },
       { href: "/repos", label: "Repositories", icon: FolderGit2Icon },
       { href: "/agents", label: "Connect an agent", icon: BotIcon },
     ],
@@ -63,6 +66,34 @@ export const NAV: { label: string; items: Item[] }[] = [
     ],
   },
 ];
+
+/** The reader's own repositories, under "Add your repository": each opens its saved scan. */
+function MyRepoItems() {
+  const mine = useMyRepos();
+  const [loc] = useLocation();
+  const search = useSearch();
+  const current = loc === "/repos/scan" ? new URLSearchParams(search).get("repo")?.toLowerCase() : undefined;
+  if (mine.length === 0) return null;
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuSub>
+        {mine.map((m) => {
+          const active = current === m.repo.toLowerCase();
+          return (
+            <SidebarMenuSubItem key={m.repo}>
+              <SidebarMenuSubButton isActive={active} title={m.repo} render={<Link href={scanHref(m.repo)} aria-current={active ? "page" : undefined} />}>
+                <span className="truncate">{m.repo.split("/")[1]}</span>
+                {m.summary.high + m.summary.from_anyone > 0 && (
+                  <span aria-label={`${m.summary.high} high`} className="ml-auto size-1.5 shrink-0 rounded-full bg-rope" />
+                )}
+              </SidebarMenuSubButton>
+            </SidebarMenuSubItem>
+          );
+        })}
+      </SidebarMenuSub>
+    </SidebarMenuItem>
+  );
+}
 
 /** Whether the hosted Relate store answers, checked once per page load. */
 type StoreState = "checking" | "live" | "down";
@@ -157,7 +188,8 @@ function Nav() {
             <SidebarGroupContent>
               <SidebarMenu>
                 {g.items.map((it) => {
-                  const active = !it.external && (loc === it.href || (it.href !== "/" && loc.startsWith(`${it.href}/`)));
+                  const active = !it.external && (loc === it.href || (it.href !== "/" && it.href !== "/repos" && loc.startsWith(`${it.href}/`))
+                    || (it.href === "/repos" && /^\/repos\/(?!add$|scan$)/.test(loc)));
                   const Icon = it.icon;
                   return (
                     <SidebarMenuItem key={it.href}>
@@ -171,6 +203,7 @@ function Nav() {
                     </SidebarMenuItem>
                   );
                 })}
+                {g.label === "Your code" && <MyRepoItems />}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -187,12 +220,11 @@ function Nav() {
 }
 
 /**
- * The app's frame, rendered once around every route except the landing page: navigation in a collapsible sidebar
+ * The app's frame, rendered once around every route, the landing page included: navigation in a collapsible sidebar
  * on the left (a sheet on phones), the page on the right. Because it does not remount when the page changes, the
  * sidebar keeps its scroll position, its folded or open state, and nothing in it flashes. ⌘B or Ctrl+B folds it.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
-  const [loc] = useLocation();
   const [open, setOpenState] = useState(savedOpen);
   const [folded, setFolded] = useState<boolean | null>(null);
   const onOpenChange = useCallback((v: boolean) => {
@@ -201,7 +233,6 @@ export function AppFrame({ children }: { children: ReactNode }) {
     try { localStorage.setItem(OPEN_KEY, v ? "open" : "closed"); } catch { /* storage blocked */ }
   }, [folded]);
   const ctx = useMemo(() => ({ fold: setFolded }), []);
-  if (loc === "/") return <>{children}</>;
   return (
     <FrameContext.Provider value={ctx}>
       <SidebarProvider className="min-h-full" open={folded === null ? open : !folded} onOpenChange={onOpenChange}>

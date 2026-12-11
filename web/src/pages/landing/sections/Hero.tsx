@@ -22,6 +22,7 @@ export function Hero({ data }: { data: SiteData }) {
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/tour" className={buttonVariants({ size: "lg" })}>Start here: a 3-minute tour</Link>
         <Link href="/dashboard" className={buttonVariants({ variant: "outline", size: "lg" })}>Open the live dashboard</Link>
+        <Link href="/repos/add" className={buttonVariants({ variant: "outline", size: "lg" })}>Add your own repository</Link>
       </div>
       {/* Judges arrive here first: the three pages that show it running, without installing anything. */}
       <p className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1 text-body-s text-ink-3">

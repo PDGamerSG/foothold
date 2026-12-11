@@ -1,5 +1,6 @@
-import { ArrowRightIcon, SearchIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowRightIcon, FolderGit2Icon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AppShell } from "@/components/AppShell";
 import { ObsidianExport } from "@/components/ObsidianExport";
@@ -14,29 +15,116 @@ import {
 import type { Cell } from "@/lib/live";
 import { useLiveQuery } from "@/lib/useLiveQuery";
 import { cn } from "@/lib/utils";
+import { ago, removeMyRepo, saveMyRepo, savedScan, scanHref, useMyRepos, type MyRepo } from "@/lib/myRepos";
 import { SourceChip } from "@/pages/dashboard/LivePanel";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { RepoDetail, SeverityChip } from "./RepoDetail";
 
 /** Owner/name box that opens a live scan of any public repository. */
-export function ScanBox({ className }: { className?: string }) {
+export function ScanBox({ className, autoFocus = false }: { className?: string; autoFocus?: boolean }) {
   const [, navigate] = useLocation();
   const [text, setText] = useState("");
   const repo = parseRepo(text);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (autoFocus) input.current?.focus(); }, [autoFocus]);
   return (
     <form
       className={cn("flex flex-col gap-2 sm:flex-row", className)}
-      onSubmit={(e) => { e.preventDefault(); if (repo) navigate(`/repos/scan?repo=${encodeURIComponent(repo)}`); }}
+      onSubmit={(e) => { e.preventDefault(); if (repo) navigate(scanHref(repo, true)); }}
     >
       <div className="relative flex-1">
         <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-3" />
         <Input
-          value={text} onChange={(e) => setText(e.target.value)} aria-label="A public GitHub repository"
+          ref={input} value={text} onChange={(e) => setText(e.target.value)} aria-label="A public GitHub repository"
           placeholder="owner/name or https://github.com/owner/name" className="h-11 pl-9 text-body-m"
         />
       </div>
-      <Button type="submit" size="lg" disabled={!repo}>Scan this repository<ArrowRightIcon data-icon="inline-end" /></Button>
+      <Button type="submit" size="lg" disabled={!repo}>Add and scan<ArrowRightIcon data-icon="inline-end" /></Button>
     </form>
+  );
+}
+
+/** Public repositories worth a first try, for a reader without one of their own to hand. */
+const EXAMPLES = ["PDGamerSG/foothold", "vercel/next.js", "astral-sh/uv", "fastapi/fastapi"];
+
+/**
+ * The first thing on /repos and all of /repos/add: a box for the reader's own repository. Every scan is kept in this
+ * browser, listed in the sidebar under Your repositories, and opens again from its saved result.
+ */
+export function AddRepoCard({ autoFocus = false, className }: { autoFocus?: boolean; className?: string }) {
+  return (
+    <section id="add" aria-labelledby="add-title" className={cn("relative overflow-hidden rounded-lg border border-rope/50 bg-rope-tint/40 p-5 md:p-6", className)}>
+      <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-rope" />
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="add-title" className="flex items-center gap-2 text-heading-l text-snow"><PlusIcon aria-hidden className="size-5 text-rope" />Add your own repository</h2>
+          <p className="max-w-3xl text-body-m text-ink-2">
+            Paste any public GitHub repository. Foothold reads its workflow files, builds the graph in Relate and lists every
+            route from an outsider to what your jobs hold. It is saved in this browser under <span className="text-snow">Your repositories</span> in
+            the sidebar, so you can come back to it, scan it again after a fix, and download the brief or SARIF.
+          </p>
+        </div>
+        <ScanBox autoFocus={autoFocus} />
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body-s text-ink-3">
+          Or try:
+          {EXAMPLES.map((e) => (
+            <Link key={e} href={scanHref(e, true)} className="rounded-xs px-1.5 py-0.5 font-mono text-code text-ink-2 ring-1 ring-line-strong transition-colors hover:text-snow hover:ring-line-hover">{e}</Link>
+          ))}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function MyRepoRow({ m }: { m: MyRepo }) {
+  const s = m.summary;
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-3 md:grid-cols-[minmax(0,1fr)_repeat(3,5.5rem)_auto]">
+      <Link href={scanHref(m.repo)} className="min-w-0 rounded-xs hover:underline hover:decoration-line-hover hover:underline-offset-4">
+        <span className="block truncate text-heading-s text-snow">{m.repo}</span>
+        <span className="block truncate text-body-s text-ink-3">{m.workflows} workflows, {m.jobs} jobs · scanned {ago(m.scannedAt)}</span>
+      </Link>
+      <span className="hidden text-right font-display text-heading-m tabular-nums text-snow md:block">{s.routes}</span>
+      <span className={cn("hidden text-right font-display text-heading-m tabular-nums md:block", s.from_anyone ? "text-rope" : "text-ink-3")}>{s.from_anyone}</span>
+      <span className={cn("hidden text-right font-display text-heading-m tabular-nums md:block", s.high ? "text-rope" : "text-ink-3")}>{s.high}</span>
+      <span className="flex justify-end gap-1">
+        <Link href={scanHref(m.repo, true)} aria-label={`Scan ${m.repo} again`} title="Scan again" className={buttonVariants({ variant: "ghost", size: "icon-sm" })}><RefreshCwIcon /></Link>
+        <Button variant="ghost" size="icon-sm" aria-label={`Remove ${m.repo}`} title="Remove" onClick={() => removeMyRepo(m.repo)}><Trash2Icon /></Button>
+      </span>
+    </li>
+  );
+}
+
+/** The reader's saved repositories, or nothing when there are none yet. */
+export function MyReposSection() {
+  const mine = useMyRepos();
+  if (mine.length === 0) return null;
+  return (
+    <section aria-labelledby="mine" className="space-y-3">
+      <h2 id="mine" className="flex items-center gap-2 text-heading-m text-snow"><FolderGit2Icon aria-hidden className="size-4 text-rope" />Your repositories</h2>
+      <div className="surface rounded-lg p-2">
+        <div className="hidden grid-cols-[minmax(0,1fr)_repeat(3,5.5rem)_auto] gap-x-4 px-3 pt-2 pb-1 md:grid">
+          {["Repository", "Routes", "From anyone", "High", ""].map((h, i) => (
+            <span key={i} className={cn("label text-ink-3", i > 0 && "text-right", i === 4 && "w-16")}>{h}</span>
+          ))}
+        </div>
+        <ul className="divide-y divide-line">{mine.map((m) => <MyRepoRow key={m.repo} m={m} />)}</ul>
+      </div>
+      <p className="text-body-s text-ink-3">Kept in this browser only: another browser or a cleared one starts with an empty list.</p>
+    </section>
+  );
+}
+
+/** /repos/add: the add box on its own, opened from the sidebar. */
+export function AddRepoPage() {
+  return (
+    <AppShell title="Add a repository" actions={<Link href="/repos" className={buttonVariants({ variant: "ghost", size: "sm" })}>All repositories</Link>}>
+      <div className="mx-auto max-w-5xl space-y-8 px-6 py-10 md:px-10">
+        <AddRepoCard autoFocus />
+        <MyReposSection />
+      </div>
+      <Footer />
+    </AppShell>
   );
 }
 
@@ -151,17 +239,18 @@ export default function ReposPage() {
   return (
     <AppShell title="Repositories">
       <div className="mx-auto max-w-7xl space-y-8 px-6 py-12 md:px-10">
-        <header className="max-w-4xl space-y-4">
-          <Kicker label="Repositories" />
+        <AddRepoCard />
+        <MyReposSection />
+        <header className="max-w-4xl space-y-4 border-t border-line pt-8">
+          <Kicker label="Example account" />
           <h1 className="font-display text-display-m text-snow md:text-display-l">Who can reach what your CI holds?</h1>
           <p className="text-body-l text-ink-2">
             Foothold reads each public repository's GitHub Actions workflows into a Relate graph and finds every route from
             someone outside (any GitHub user, the maintainer of an action used by tag, an AI agent anyone can instruct) to what a
             job holds: secrets, a write token, a cloud role, a self-hosted runner. Below are {data ? `the ${data.repos.length}` : "the"} public
             repositories of {data ? <a className="text-snow underline decoration-line-hover underline-offset-4" href={`https://github.com/${data.owner}`}>{data.owner}</a> : "this account"} that
-            have workflows. Scan any other public repository too.
+            have workflows. Add your own repository above to scan it the same way.
           </p>
-          <ScanBox />
         </header>
         {error && <p className="text-body-s text-rope">{error}</p>}
         {data && (
@@ -221,17 +310,34 @@ export function RepoPage() {
 
 /** A live scan of any public repository through the hosted foothold api. */
 export function RepoScanPage() {
-  const repo = parseRepo(new URLSearchParams(useSearch()).get("repo") ?? "");
+  const params = new URLSearchParams(useSearch());
+  const repo = parseRepo(params.get("repo") ?? "");
+  const fresh = params.get("fresh") === "1";
+  const [, navigate] = useLocation();
+  const mine = useMyRepos();
+  const entry = repo ? mine.find((m) => m.repo.toLowerCase() === repo.toLowerCase()) : undefined;
   const [state, setState] = useState<
-    { s: "running" } | { s: "done"; r: RepoResult; ms: number } | { s: "saved"; r: RepoResult; why: string } | { s: "error"; code: string; message: string }
+    | { s: "running" } | { s: "done"; r: RepoResult; ms: number } | { s: "mine"; r: RepoResult }
+    | { s: "saved"; r: RepoResult; why: string } | { s: "error"; code: string; message: string }
   >({ s: "running" });
   useEffect(() => {
     if (!repo) return;
+    // One of the reader's repositories opens from its saved scan; "Scan again" asks for a fresh one.
+    const kept = fresh ? null : savedScan(repo);
+    if (kept) { setState({ s: "mine", r: kept }); return; }
     let live = true;
     setState({ s: "running" });
     const t0 = performance.now();
     scanRepoLive(repo).then(
-      (r) => live && setState({ s: "done", r, ms: performance.now() - t0 }),
+      (r) => {
+        if (!live) return;
+        const added = !mine.some((m) => m.repo.toLowerCase() === r.repo.toLowerCase());
+        saveMyRepo(r);
+        setState({ s: "done", r, ms: performance.now() - t0 });
+        toast(added ? `${r.repo} added to Your repositories` : `${r.repo} scanned again and saved`, {
+          action: added ? { label: "Undo", onClick: () => removeMyRepo(r.repo) } : undefined,
+        });
+      },
       async (e: unknown) => {
         const code = e instanceof RepoScanFailed ? e.code : "error";
         const message = e instanceof Error ? e.message : String(e);
@@ -250,9 +356,11 @@ export function RepoScanPage() {
       },
     );
     return () => { live = false; };
-  }, [repo]);
+    // `mine` is read once per scan, not a reason to scan again.
+  }, [repo, fresh]);
+  const shown = state.s === "done" || state.s === "mine" ? state.r : null;
   return (
-    <AppShell title="Scan a repository" actions={<Link href="/repos" className={buttonVariants({ variant: "ghost", size: "sm" })}>All repositories</Link>}>
+    <AppShell title={repo ? `Your repositories / ${repo}` : "Scan a repository"} actions={<Link href="/repos" className={buttonVariants({ variant: "ghost", size: "sm" })}>All repositories</Link>}>
       <div className="mx-auto max-w-7xl space-y-6 px-6 py-10 md:px-10">
         <ScanBox />
         {!repo && <p className="text-body-s text-ink-3">Give a public repository as owner/name.</p>}
@@ -278,8 +386,24 @@ export function RepoScanPage() {
             <RepoDetail r={state.r} source="Saved scan from scripts/export_repos.py" />
           </>
         )}
+        {repo && shown && (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-raised p-2 pl-3">
+            <p className="mr-auto text-body-s text-ink-2">
+              {entry
+                ? <>Saved in <span className="text-snow">Your repositories</span> · scanned {ago(entry.scannedAt)}</>
+                : "Not in Your repositories"}
+            </p>
+            <Link href={scanHref(repo, true)} className={buttonVariants({ variant: "outline", size: "sm" })}><RefreshCwIcon data-icon="inline-start" />Scan again</Link>
+            {entry
+              ? <Button variant="ghost" size="sm" onClick={() => { removeMyRepo(repo); navigate("/repos"); }}><Trash2Icon data-icon="inline-start" />Remove</Button>
+              : <Button variant="ghost" size="sm" onClick={() => saveMyRepo(shown)}><PlusIcon data-icon="inline-start" />Add to Your repositories</Button>}
+          </div>
+        )}
         {state.s === "done" && (
           <RepoDetail r={state.r} source={`Scanned just now${state.r.cached ? " (from the 10-minute cache)" : ""} in ${(state.ms / 1000).toFixed(1)} s by the hosted foothold api`} />
+        )}
+        {state.s === "mine" && (
+          <RepoDetail r={state.r} source={`Saved in this browser from a scan ${entry ? ago(entry.scannedAt) : "earlier"} by the hosted foothold api`} />
         )}
       </div>
       <Footer />
