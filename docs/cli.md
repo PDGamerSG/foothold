@@ -30,6 +30,11 @@ Every command runs with `uv run foothold ...` from a checkout after `uv sync` (s
 | `foothold explore <store> --endpoint URL [--viewer URL] [-o explore.html]` | Write a page that runs the named queries, or any Cypher, against a hosted read-only `relate serve` endpoint |
 | `foothold history add <store> --into h.rl --revision REV [--at TIME]` | Record one scan as a revision in an append-only history store |
 | `foothold history show <h.rl> [--finding ID] [--json]` | Open paths per revision, or when one finding was first seen, closed and reopened |
+| `foothold meetings link <store> <folder> --out <store>` | Add security call transcripts to a copy of a scan's store, each sentence linked to the nodes it names |
+| `foothold meetings show <store> <folder> [--json]` | Each sentence, what it names and what it claims |
+| `foothold meetings transcribe <clips...> --title T --date D [-o out.json]` | Write a transcript from recorded clips with Sarvam speech-to-text |
+| `foothold pulse <store> [--category C] [--markdown \| --json]` | Where the calls and the scan disagree: contradicted fixes, unrecorded acceptances, expiring exceptions, undiscussed routes |
+| `foothold speak <text> [--language hi-IN] [-o out.mp3]` | Read text aloud in one of 11 Indian languages with Sarvam |
 | `foothold mcp <store> [--input dir] [--print-config]` | Serve Foothold's read-only tools (paths, evidence, choke points, fixes, edit check) over MCP |
 | `foothold fleet publish <store> --project ALIAS --revision REV [--dry-run]` | Publish aggregate scan counts to Neo4j or preview the payload offline |
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
@@ -117,6 +122,30 @@ Single-file checks, named after the [zizmor](https://github.com/zizmorcore/zizmo
 | PV-004 fork pull request | any GitHub user to a `pull_request` job on a self-hosted runner | a fork's code runs on the runner once a first-time contributor is approved | `pr-runs-on-self-hosted` (high) |
 
 A job that publishes (`pypa/gh-action-pypi-publish`, `twine upload`, `uv publish`, `npm publish`, `cargo publish`, `gem push`, `docker push` or `docker/build-push-action` with `push: true`) adds a crown jewel, the packages it publishes, since every downstream user installs them.
+
+## Security calls and Pulse
+
+Teams decide a lot about access in calls, and those decisions rarely reach the configuration. `foothold meetings` reads call transcripts and links each sentence to the scanned nodes it names: people (by first name), credentials, jobs (`preview job`, `preview.yml`), roles, crown jewels (`db-password`, `customer data`), agents, MCP servers and finding ids. It reads what each sentence claims, in English or code-mixed Hinglish: `closed` ("hata diya", "fix ho gaya", "rotate kar diye"), `planned` ("next sprint mein fix karenge", "hata do") or `accepted` ("risk accept kar lete hain"). `link` writes the scan plus the calls into a new store:
+
+```bash
+uv run foothold meetings link stores/acme.rl fixtures/acme/meetings --out stores/acme-meetings.rl
+uv run foothold meetings show stores/acme.rl fixtures/acme/meetings   # each sentence and what it names
+uv run foothold pulse stores/acme-meetings.rl                        # exits 1 when a risk is high
+uv run foothold pulse stores/acme-meetings.rl --markdown > pulse.md  # a review brief with quotes and file:line
+```
+
+The new nodes and relationships are `(:Meeting)<-[:SAID_IN]-(:Utterance)`, `(:Utterance)-[:SPOKEN_BY]->(:Identity)`, `-[:MENTIONS]->` any scanned node, `-[:CLAIMS_CLOSED]->` the hop a sentence says was fixed, and `-[:DISCUSSES]->(:Finding)` for every route whose hops the sentence names. None of them is an attack relationship, so the routes are the same as in the plain scan. Pulse asks four questions, each one Cypher query (`src/foothold/pulse.py`); no model ranks anything:
+
+| Category | Question | Acme |
+|---|---|---|
+| `contradiction` | A sentence says a hop was fixed, and a reachable route still runs through it | Priya said the gha-preview PassRole fix was done (4 routes still open); the build box keys were rotated, which keeps the same rights (2 routes) |
+| `unrecorded_acceptance` | A call accepted a route's risk and no exception in `foothold.yml` records it | Lena accepted the changed-files maintainer routes in the incident drill |
+| `expiring` | An exception ends within a year of the latest call (`--as-of` to change the date) | Lena's exception ends 2027-06-30 |
+| `undiscussed` | A reachable route that no call mentions and nobody accepted | Priya's own laptop routes |
+
+A transcript is JSON: `{"title", "date", "language", "attendees", "audio", "utterances": [{"speaker", "start", "text"}]}`. `foothold meetings transcribe clip1.wav clip2.wav --speaker Arjun --speaker Priya --title ... --date ...` writes one from recorded clips (at most 30 seconds each) with Sarvam's speech-to-text in code-mixed mode, which keeps identifiers such as `gha-preview` in English. It needs `SARVAM_API_KEY`.
+
+`foothold speak "text" --language ta-IN -o answer.mp3` translates English text and reads it aloud with Sarvam (11 languages: `en-IN`, `hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`). The HTTP API offers the same as `POST /api/v1/speak`; the web app's Listen buttons use it. Audio is returned, never stored.
 
 ## History across revisions
 

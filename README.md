@@ -27,6 +27,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Any public repository | Scans one public repository's workflows for routes from any GitHub user, action maintainer or image publisher to the secrets, tokens, cloud roles, runners and published packages its jobs hold, joins jobs through shared caches, pushes and runners, and lists 15 single-file workflow checks |
 | Graph questions | Choke points, blast radius, who can reach a resource, an access review and any read-only Cypher, from the command line, a live dashboard, an HTTP API or MCP. Exports the attack graph for BloodHound (OpenGraph), Gephi or yEd (GraphML), or Neo4j and Aura (an idempotent Cypher script) |
 | History | Records each scan as a revision and shows when every route was first seen, closed and reopened. A pull request that reopens a closed route says so |
+| Security calls and Pulse | Links call transcripts (Hindi, English or code-mixed Hinglish, transcribed with Sarvam) to the jobs, roles, credentials and people they name. Pulse then checks what was said against the scan: a fix someone called done that the graph still routes through, a risk accepted in a call that no exception records, an exception close to its expiry, and routes nobody has discussed. Each answer is one Cypher query, with the quote and the file and line behind it. Any answer or briefing can be read aloud in 11 Indian languages |
 | Guardrail policies | Checks rules a team agrees on, each a read-only Cypher query whose rows are violations: ten built in, more in `foothold.yml` (`foothold check`, the Action and the dashboard) |
 
 ## For judges
@@ -36,6 +37,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Page | What it shows |
 | --- | --- |
 | [Live dashboard](https://foothold.pallabdas.me/dashboard) | Every panel is one Cypher query on the hosted Relate store, in four numbered parts, with the words explained. Ask the graph in plain words. |
+| [Pulse](https://foothold.pallabdas.me/pulse) and [Meetings](https://foothold.pallabdas.me/meetings) | Two Acme security calls in Hinglish, linked to the graph. Pulse shows where the calls and the scan disagree, as a downloadable brief. |
 | [Briefing](https://foothold.pallabdas.me/briefing) | A one-page security briefing for the Acme example or your repositories, downloadable as Markdown. |
 | [Explore routes](https://foothold.pallabdas.me/explore) | Every route in 3D, flat or as a table, with the file and line behind each hop. |
 | [Try a pull request](https://foothold.pallabdas.me/try) | Run the pre-merge check on your repositories, an example change or your own edit. |

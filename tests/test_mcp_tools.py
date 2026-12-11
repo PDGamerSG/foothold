@@ -151,6 +151,7 @@ def test_server_lists_its_tools_over_stdio():
         "who_can_reach",
         "tested_fixes",
         "check_policies",
+        "pulse",
         "run_cypher",
         "check_edit",
         "check_patch",

@@ -1,0 +1,15 @@
+{
+  "title": "Incident drill: leaked build box keys",
+  "date": "2026-12-03",
+  "language": "Hinglish (Hindi and English, code-mixed)",
+  "attendees": ["Arjun", "Priya", "Lena"],
+  "audio": "/audio/2026-12-03-incident-drill.mp3",
+  "utterances": [
+    {"speaker": "Arjun", "start": "00:00:03", "text": "Drill scenario yeh hai: build box ki runner-aws-keys leak ho gayi. ci-legacy user se kya kya milta hai?"},
+    {"speaker": "Priya", "start": "00:00:12", "text": "ci-legacy se customer data bhi milta hai aur db-password bhi, dono reachable hain."},
+    {"speaker": "Arjun", "start": "00:00:21", "text": "runner-aws-keys rotate kar diye hain drill ke baad, toh woh closed hai."},
+    {"speaker": "Lena", "start": "00:00:29", "text": "changed-files action ka risk abhi accept kar lete hain, usko SHA pe pin karne mein time lagega."},
+    {"speaker": "Arjun", "start": "00:00:39", "text": "Theek hai. Aur aws-helper MCP server ko lena-claude-code se hata do."},
+    {"speaker": "Priya", "start": "00:00:47", "text": "Main kal tak kar dungi."}
+  ]
+}

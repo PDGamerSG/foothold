@@ -1,0 +1,16 @@
+{
+  "title": "Weekly security review",
+  "date": "2026-11-24",
+  "language": "Hinglish (Hindi and English, code-mixed)",
+  "attendees": ["Arjun", "Priya", "Sam", "Lena"],
+  "audio": "/audio/2026-11-24-security-review.mp3",
+  "utterances": [
+    {"speaker": "Arjun", "start": "00:00:04", "text": "Chalo shuru karte hain. Pehla item gha-preview role ka hai, jo preview job se assume hota hai."},
+    {"speaker": "Priya", "start": "00:00:13", "text": "Haan, gha-preview ka PassRole star wala permission maine hata diya, woh fix ho gaya hai."},
+    {"speaker": "Arjun", "start": "00:00:22", "text": "Good. Ab Sam ka sam-github token. Contractor hai, aur acme/web pe push kar sakta hai."},
+    {"speaker": "Sam", "start": "00:00:31", "text": "Mera token sirf feature branches pe push karta hai, lekin preview job feature branch pe bhi chalta hai."},
+    {"speaker": "Arjun", "start": "00:00:41", "text": "Matlab Sam se db-password tak route ban raha hai. Isko next sprint mein fix karenge."},
+    {"speaker": "Arjun", "start": "00:00:50", "text": "Lena ke acme-prod-customer-data reads ka exception data-platform-leads ne approve kiya hai, June tak accept hai."},
+    {"speaker": "Lena", "start": "00:01:00", "text": "Haan, quarterly access review mein main usko phir se check karungi."}
+  ]
+}

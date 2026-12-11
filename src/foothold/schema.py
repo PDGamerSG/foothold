@@ -25,11 +25,20 @@ LABELS: frozenset[str] = frozenset(
         "Agent",
         "McpServer",
         "Exception",
+        # security calls, linked to the graph (stores/acme-meetings.rl)
+        "Meeting",
+        "Utterance",
     }
 )
 
 RELATIONSHIPS: frozenset[str] = frozenset(
     {
+        # meetings: never part of an attack route
+        "SAID_IN",
+        "SPOKEN_BY",
+        "MENTIONS",
+        "CLAIMS_CLOSED",
+        "DISCUSSES",
         # observed facts
         "HOLDS",
         "AUTHENTICATES_AS",

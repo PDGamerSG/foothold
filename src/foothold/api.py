@@ -641,6 +641,77 @@ CHECK_ENDPOINTS: list[Endpoint] = [
 ]
 
 
+# --- Listen: read text aloud in an Indian language (Sarvam; needs SARVAM_API_KEY) ----------
+
+SPEAK_CACHE: OrderedDict[str, dict] = OrderedDict()
+SPEAK_CACHE_SIZE = 64
+
+
+async def h_speak_languages(request: Request, ctx: Context) -> dict:
+    from foothold import sarvam
+
+    return {"languages": sarvam.LANGUAGES, "available": sarvam.api_key() is not None}
+
+
+async def h_speak(request: Request, ctx: Context) -> dict:
+    from foothold import sarvam
+
+    body = await _body(request)
+    text, language = body.get("text"), body.get("language", "hi-IN")
+    if not isinstance(text, str) or not text.strip():
+        raise ApiError(400, "bad_body", "text must be a non-empty string")
+    if len(text) > sarvam.SPEAK_MAX:
+        raise ApiError(413, "too_long", f"text is over {sarvam.SPEAK_MAX} characters")
+    if language not in sarvam.LANGUAGES:
+        raise ApiError(
+            400, "bad_language", f"language must be one of {', '.join(sarvam.LANGUAGES)}"
+        )
+    if sarvam.api_key() is None:
+        raise ApiError(503, "unavailable", "this server has no Sarvam key")
+    key = hashlib.sha256(f"{language}\x1f{text}".encode()).hexdigest()
+    if key in SPEAK_CACHE:
+        SPEAK_CACHE.move_to_end(key)
+        return SPEAK_CACHE[key]
+    try:
+        out = await _checked(ctx, sarvam.speak, text, language)
+    except sarvam.SarvamError as exc:
+        raise ApiError(502, "upstream", str(exc)) from None
+    except ValueError as exc:
+        raise ApiError(400, "bad_body", str(exc)) from None
+    SPEAK_CACHE[key] = out
+    while len(SPEAK_CACHE) > SPEAK_CACHE_SIZE:
+        SPEAK_CACHE.popitem(last=False)
+    return out
+
+
+SPEAK_BODY = {
+    "type": "object",
+    "required": ["text"],
+    "properties": {
+        "text": {"type": "string", "maxLength": 2400, "description": "English text to read"},
+        "language": {"type": "string", "default": "hi-IN", "description": "for example ta-IN"},
+    },
+}
+
+SPEAK_ENDPOINTS: list[Endpoint] = [
+    Endpoint(
+        "GET",
+        "/speak/languages",
+        "Languages Listen can read in, and whether this server has a Sarvam key",
+        h_speak_languages,
+        cache=False,
+    ),
+    Endpoint(
+        "POST",
+        "/speak",
+        "Translate English text and read it aloud (MP3, base64); the audio is not stored",
+        h_speak,
+        body=SPEAK_BODY,
+        cache=False,
+    ),
+]
+
+
 # --- Public GitHub repositories (with repo_scan; the only part that uses the network) ----
 
 
@@ -856,7 +927,7 @@ def create_app(
     if root is not None and not root.is_dir():
         raise FileNotFoundError(f"no input folder at {root}")
     worker = StoreWorker(store, history=history)
-    endpoints = list(ENDPOINTS) + (CHECK_ENDPOINTS if root is not None else [])
+    endpoints = list(ENDPOINTS) + (CHECK_ENDPOINTS if root is not None else []) + SPEAK_ENDPOINTS
     endpoints += REPO_ENDPOINTS if repos is not None else []
     ctx = Context(worker, endpoints, root, repos=repos)
     routes: list[Route | Mount] = [

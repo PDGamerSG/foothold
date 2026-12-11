@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  acmeEvidenceUrl, briefFilename, briefMarkdown, cypherBlock, mdEscape, mdLink, nodeHref, repoEvidenceUrl, repoHref, shortRepo,
+  acmeEvidenceUrl, briefFilename, briefMarkdown, briefSpeech, cypherBlock, mdEscape, mdLink, nodeHref, repoEvidenceUrl, repoHref, shortRepo,
   today, warningsByType, type Brief,
 } from "./briefing";
 import type { RepoCheck } from "./repos";
@@ -145,5 +145,16 @@ describe("warningsByType", () => {
   });
   it("is empty with no checks", () => {
     expect(warningsByType([{ repo: "o/c", sha: "", checks: [] }])).toEqual([]);
+  });
+});
+
+describe("briefSpeech", () => {
+  it("reads the headline and the sentence after it", () => {
+    expect(briefSpeech({ intro: "Intro.", headline: "13 routes reach a crown jewel.", follow: "Fix three things first." }))
+      .toBe("13 routes reach a crown jewel. Fix three things first.");
+  });
+  it("reads the introduction while the headline is still counted", () => {
+    expect(briefSpeech({ intro: "Intro.", headline: "Counting routes…" })).toBe("Intro.");
+    expect(briefSpeech(null)).toBe("The briefing has not loaded yet.");
   });
 });

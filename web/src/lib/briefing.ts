@@ -207,3 +207,13 @@ export function warningsByType(repos: Pick<RepoResult, "repo" | "sha" | "checks"
     }))
     .sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || b.count - a.count || a.id.localeCompare(b.id));
 }
+
+/**
+ * What the Listen button reads on the briefing: the short version (the headline and the sentence after it), or the
+ * page's introduction while the headline is still being counted.
+ */
+export function briefSpeech(b: Pick<Brief, "headline" | "follow" | "intro"> | null): string {
+  const head = b?.headline?.trim() ?? "";
+  if (!b || !head || head.endsWith("…")) return b?.intro ?? "The briefing has not loaded yet.";
+  return [head, b.follow?.trim()].filter(Boolean).join(" ");
+}

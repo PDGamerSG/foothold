@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { CodeBlock } from "@/components/CodeBlock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EXAMPLES, HISTORY_QUERY, route, type Routed } from "@/lib/ask";
+import { EXAMPLES, HISTORY_QUERY, route, type Premise, type Routed } from "@/lib/ask";
 import { useSite } from "@/lib/DataProvider";
 import { formatWhen, parseHistory } from "@/lib/history";
 import { cn } from "@/lib/utils";
@@ -87,6 +87,32 @@ function HistoryAnswer({ routed }: { routed: Routed }) {
   );
 }
 
+/** Said before any answer when the question assumes a route the scan does not have. */
+function PremiseNote({ p }: { p: Premise }) {
+  return (
+    <div role="status" className="space-y-2 rounded-md border border-rope/40 bg-rope-tint px-4 py-3">
+      <p className="text-body-m font-medium text-rope">{p.sentence}</p>
+      {p.reachers.length ? (
+        <>
+          <p className="text-body-s text-snow">
+            {p.reachers.length === 1 ? "One foothold does reach" : `${p.reachers.length} footholds do reach`} {p.jewel.name}:
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {p.reachers.map((x) => (
+              <li key={x.key}>
+                <Link href={`/explore?route=${encodeURIComponent(x.finding)}`} className="inline-flex items-center gap-1.5 rounded-xs bg-raised px-2 py-0.5 text-body-s text-snow ring-1 ring-line ring-inset hover:ring-line-hover">
+                  {x.name}<span className="font-mono text-code text-ink-3">{x.finding}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : <p className="text-body-s text-snow">No foothold reaches {p.jewel.name} in this scan.</p>}
+      <p className="text-body-s text-ink-2">The answer below lists everything that can reach {p.jewel.name}.</p>
+    </div>
+  );
+}
+
 /** The answer to one routed question: the catalog query it matched, run live, with its Cypher. */
 function Answer({ routed }: { routed: Routed }) {
   const { data } = useSite();
@@ -150,6 +176,7 @@ export function AskTheGraph() {
       {asked?.caveat && (
         <p role="status" className="rounded-md border border-chalk/40 bg-chalk-tint px-3 py-2 text-body-s text-chalk">{asked.caveat}</p>
       )}
+      {asked?.premise && <PremiseNote p={asked.premise} />}
       {asked && <Answer routed={asked} />}
     </section>
   );

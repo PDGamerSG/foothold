@@ -100,6 +100,34 @@ def dumps(data: dict) -> str:
     return json.dumps(data, default=str, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
+MEETINGS = ROOT / "fixtures" / "acme" / "meetings"
+MEETINGS_STORE = "stores/acme-meetings.rl"
+
+
+def build_meetings() -> tuple[dict, dict]:
+    """meetings.json and pulse.json, from the Acme store and the Acme call transcripts. Built
+    in a temporary copy so the result depends only on committed inputs."""
+    import tempfile
+
+    from foothold import meetings, pulse
+
+    with tempfile.TemporaryDirectory() as tmp:
+        store = Path(tmp) / "acme-meetings.rl"
+        ms = meetings.load(MEETINGS)
+        meetings.write(STORE, ms, store)
+        with open_store(store, readonly=True) as db:
+            p = pulse.as_json(db, MEETINGS_STORE)
+    for m in ms:  # repository-relative paths, whatever the working directory
+        m.source = Path(m.source).resolve().relative_to(ROOT).as_posix()
+        if m.audio and not (ROOT / "web" / "public" / m.audio.lstrip("/")).is_file():
+            m.audio = None  # no recording committed for this call
+    m = meetings.as_json(ms, MEETINGS_STORE)
+    m["summary"]["accepted_unrecorded"] = p["summary"]["by_category"].get(
+        "unrecorded_acceptance", 0
+    )
+    return m, p
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=OUT)
@@ -107,6 +135,11 @@ def main(argv: list[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(dumps(build()), encoding="utf-8")
     print(f"wrote {args.out}")
+    meetings_json, pulse_json = build_meetings()
+    for name, data in (("meetings.json", meetings_json), ("pulse.json", pulse_json)):
+        path = args.out.parent / name
+        path.write_text(dumps(data), encoding="utf-8")
+        print(f"wrote {path}")
     return 0
 
 
