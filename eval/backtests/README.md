@@ -22,9 +22,11 @@ all tags of `tj-actions/changed-files` moved at 16:57 UTC the same day.
 ## Method
 
 For each repository: take the last commit on its default branch before 2025-03-14 (GitHub
-commits API, `until=2025-03-14T00:00:00Z`), scan it with `foothold repo <repo> --ref <sha>`,
-then scan the head of the default branch today. Foothold's node for the tag owner is
-`Maintainer of tj-actions/changed-files`. `scripts/run_backtests.py` does both scans and
+commits API, `until=2025-03-14T00:00:00Z`), and scan it with `foothold repo <repo> --ref <sha>`.
+The backtest does not report the repositories as they are today: it is about the files from
+before the attack, and the current state of other people's repositories is theirs to report.
+Foothold's node for the tag owner is
+`Maintainer of tj-actions/changed-files`. `scripts/run_backtests.py` runs the scans and
 writes [`tj-actions.json`](tj-actions.json): the steps that use the action, every route from
 that node (the crown jewels it reaches and three full routes with their file:line evidence),
 and the checks on the jobs that run it.
@@ -36,8 +38,7 @@ uv run foothold repo griptape-ai/griptape --ref e34903a2b4ab9f7ca2d9e18f080c8de3
 
 The script needs the network (only `api.github.com`) and, in practice, a `GITHUB_TOKEN`: each
 scan makes one request per workflow file, and the unauthenticated limit is 60 requests an
-hour. The pre-incident scans read fixed commits, so they give the same answer on every run;
-the "today" scans follow the default branch and will change. The committed JSON was made on
+hour. The scans read fixed commits, so they give the same answer on every run. The committed JSON was made on
 2026-12-11 with Foothold 0.1.0.
 
 Two of the three repositories were picked from commits that bumped `tj-actions/changed-files`
@@ -50,11 +51,11 @@ it, whatever the result.
 
 ## Results
 
-| Repository | Commit before (date) | Uses | Routes from the tag owner before | Today (commit, date) | Routes today |
-|---|---|---|---:|---|---:|
-| [coinbase/agentkit](https://github.com/coinbase/agentkit) | `89de6bbde3654edb1dc9a14a73efdef678b06f3e` (2025-03-13 23:01 UTC) | `@v39`, 4 steps in `changelog.yml` | 0 | `0d52c8da0e55` (2026-12-07): action no longer used | 0 |
-| [griptape-ai/griptape](https://github.com/griptape-ai/griptape) | `e34903a2b4ab9f7ca2d9e18f080c8de347d68760` (2025-03-13 23:36 UTC) | `@v45`, `docs-integration-tests.yml:154` | 95, all `reachable` | `c0b37bfa851d` (2026-12-10): `@v47` at line 150 | 97 |
-| [GSA/inventory-app](https://github.com/GSA/inventory-app) | `0cc034cb6643ccd67a2fcc4e0df35db856676791` (2025-03-11 15:10 UTC) | `@v45`, `update_publishers.yml:23` and `:58` | 2, both `reachable` | `4d0a624e970c` (2026-12-09): `@v47` at lines 26 and 59 | 2 |
+| Repository | Commit before (date) | Uses | Routes from the tag owner |
+|---|---|---|---:|
+| [coinbase/agentkit](https://github.com/coinbase/agentkit) | `89de6bbde3654edb1dc9a14a73efdef678b06f3e` (2025-03-13 23:01 UTC) | `@v39`, 4 steps in `changelog.yml` | 0 |
+| [griptape-ai/griptape](https://github.com/griptape-ai/griptape) | `e34903a2b4ab9f7ca2d9e18f080c8de347d68760` (2025-03-13 23:36 UTC) | `@v45`, `docs-integration-tests.yml:154` | 95, all `reachable` |
+| [GSA/inventory-app](https://github.com/GSA/inventory-app) | `0cc034cb6643ccd67a2fcc4e0df35db856676791` (2025-03-11 15:10 UTC) | `@v45`, `update_publishers.yml:23` and `:58` | 2, both `reachable` |
 
 ### griptape-ai/griptape: found
 
@@ -73,10 +74,7 @@ reachable  Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#
 ```
 
 Checks on that job: `unpinned-action` (medium) at line 154, `known-compromised-action` (high)
-at line 154, `no-permissions` (low) at line 12. Today the job uses `@v47` at line 150 and has
-gained `contents: write` and `pull-requests: write` (line 14), so the route is still open and
-reaches two more crown jewels: 97 routes, the first now
-`Maintainer of tj-actions/changed-files -> docs-integration-tests.yml#test -> GITHUB_TOKEN contents: write`.
+at line 154, `no-permissions` (low) at line 12.
 
 ### GSA/inventory-app: found
 
@@ -96,9 +94,6 @@ reachable  Maintainer of tj-actions/changed-files -> update_publishers.yml#updat
   .github/workflows/update_publishers.yml:45 uses secrets.CF_SERVICE_USER
 ```
 
-Today both jobs use `@v47` (lines 26 and 59) and the same two findings come back, citing lines
-59 and 46.
-
 ### coinbase/agentkit: not found as a route
 
 The commit before the attack has `.github/workflows/changelog.yml` (added 2025-03-07,
@@ -114,22 +109,20 @@ report, on that job:
 - `no-permissions` (low) at lines 6 and 74: `the GITHUB_TOKEN gets the repository default, which may be write-all`
 
 This is a miss for the route engine on the one repository known to have been hit: the token
-Unit 42 says leaked is exactly the one Foothold cannot see. Today the changelog workflow is
-gone (removed in `ecfa576`, 2025-03-14 16:37 UTC, pull request #570) and no workflow on the
-default branch uses `tj-actions/changed-files`, so there is nothing to flag.
+Unit 42 says leaked is exactly the one Foothold cannot see. The workflow was removed the same
+day (`ecfa576`, 2025-03-14 16:37 UTC).
 
 ## What this does and does not show
 
 - **Foothold flags standing exposure, not the attack.** It cannot know that a tag will be
   moved. The route says that whoever controls the tag `v45` runs code in a job that holds
   these secrets. That was true before 2025-03-14 and stayed true after; the route did not
-  change on the day of the attack and does not change when the maintainer publishes a clean
-  `v47`. In two of the three repositories the route is still open today, because `@v47` is
-  still a tag.
+  change on the day of the attack, and a clean later tag does not close it: only a pin to a
+  full commit SHA does.
 - **The `known-compromised-action` check is hindsight.** Its list of compromised actions
   (`COMPROMISED` in `src/foothold/repo_scan.py`) was written after the incident, so its high
   finding on these old commits is not something Foothold could have said in March 2025. It
-  also fires on any ref of the action, including today's `@v47`. The pre-incident signal is
+  also fires on any ref of the action, including clean later tags. The pre-incident signal is
   the `unpinned-action` check and the route, which need no knowledge of the incident.
 - **No claim that secrets leaked.** For griptape and GSA the Actions API lists no run of the
   workflow created between 2025-03-14 and 2025-03-16 (queried 2026-12-11; old runs can be

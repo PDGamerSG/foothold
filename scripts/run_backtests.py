@@ -5,9 +5,11 @@
 Needs the network: it reads api.github.com only, through foothold.repo_scan (the same fetch as
 `foothold repo --ref`). GITHUB_TOKEN is needed in practice, because each scan makes one request per
 workflow file and the unauthenticated rate limit is 60 requests an hour. Writes
-eval/backtests/tj-actions.json (or --out): for each repository, the scan at a commit from before
-2025-03-14 and the scan of its default branch today, reduced to what concerns
-tj-actions/changed-files. The README next to it explains the cases and the limits.
+eval/backtests/tj-actions.json (or --out): for each repository, the scan at its last commit from
+before 2025-03-14, reduced to what concerns tj-actions/changed-files. It does not scan the
+repositories as they are today: the backtest is about the files before the attack, and the
+current state of other people's repositories is theirs to report. The README next to it
+explains the cases and the limits.
 """
 
 from __future__ import annotations
@@ -126,16 +128,13 @@ def run(token: str | None) -> dict:
         repo = case["repo"]
         before = summarize(scan_repo(repo, token, case["before"]))
         before["date"] = _commit_date(repo, before["sha"], token)
-        now = summarize(scan_repo(repo, token))
-        now["date"] = _commit_date(repo, now["sha"], token)
-        cases.append({"repo": repo, "why": case["why"], "before": before, "now": now})
-        for label, s in (("before", before), ("now", now)):
-            refs = sorted({u["uses"] for u in s["uses"]}) or ["not used"]
-            print(
-                f"{repo:24} {label:6} {s['sha'][:12]} {s['date'][:10]} "
-                f"{', '.join(refs)}: {s['routes_from_maintainer']['count']} routes from the "
-                "maintainer"
-            )
+        cases.append({"repo": repo, "why": case["why"], "before": before})
+        refs = sorted({u["uses"] for u in before["uses"]}) or ["not used"]
+        print(
+            f"{repo:24} {before['sha'][:12]} {before['date'][:10]} "
+            f"{', '.join(refs)}: {before['routes_from_maintainer']['count']} routes from the "
+            "maintainer"
+        )
     return {
         "incident": INCIDENT,
         "foothold": __version__,
