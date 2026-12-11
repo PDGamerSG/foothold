@@ -1,0 +1,9 @@
+name: reusable
+on: workflow_call
+jobs:
+  work:
+    runs-on: ubuntu-latest
+    if: |
+      ${{ github.ref == 'refs/heads/main' }}
+    steps:
+      - run: echo "${{ toJSON(secrets) }}" > /dev/null

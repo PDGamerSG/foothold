@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from foothold import queries
+from foothold import queries, workflow_rules
 from foothold.config import Config, RepoConfig
 from foothold.model import Evidence, Graph
 from foothold.scouts import github
@@ -229,6 +229,8 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                 discriminator=reason[:60],
             )
             prt = "pull_request_target" in job.triggers
+            tool = workflow_rules.build_after(jdata, ptr) if "checks out" in reason else None
+            then = f"; then `{tool}` runs the pull request's own scripts" if tool else ""
             checks.append(
                 Check(
                     "outsider-runs-code",
@@ -237,7 +239,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     name,
                     doc.path,
                     doc.line(ptr),
-                    reason + (PRT_NOTE if prt else ""),
+                    reason + then + (PRT_NOTE if prt else ""),
                 )
             )
         for reason, ptr in job.maybe_untrusted:
@@ -288,6 +290,37 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     f"{uses}: whoever controls the tag runs code here",
                 )
             )
+        for image, ptr in workflow_rules.images(jdata, jptr):
+            if workflow_rules.image_pinned(image) or workflow_rules.official_image(image):
+                continue
+            iname = workflow_rules.image_name(image)
+            if iname.lower().split("/")[-2:-1] == [owner.lower()]:
+                continue  # the repository owner's own image
+            mref = g.add_node(
+                "Identity",
+                f"publisher:{iname}",
+                name=f"Publisher of {iname}",
+                layer="identity",
+                foothold=True,
+            )
+            g.add_edge(
+                "CAN_RUN_CODE_IN",
+                mref,
+                jref,
+                evidence=[ev(doc, ptr, f"{image} is used by tag, not a digest")],
+            )
+        for hit in workflow_rules.job_checks(doc.data or {}, job.job_id, jdata):
+            checks.append(
+                Check(
+                    hit.id,
+                    hit.severity,
+                    hit.title,
+                    name,
+                    doc.path,
+                    doc.line(hit.pointer),
+                    hit.detail,
+                )
+            )
         for agent_uses, gate, ptr in job.agents:
             aref = g.add_node(
                 "Agent",
@@ -330,6 +363,22 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                         doc.path,
                         doc.line(sptr + "/uses"),
                         f"{uses}: {COMPROMISED[base]}",
+                    )
+                )
+            unsafe = (step.get("with") or {}).get("allow-unsafe-pr-checkout")
+            if base == github.CHECKOUT and str(unsafe).strip().lower() == "true":
+                outsider_trigger = bool(set(job.triggers) & github.CHECKOUT_GUARDED)
+                checks.append(
+                    Check(
+                        "dangerous-checkout",
+                        "high" if outsider_trigger else "medium",
+                        "Turns off actions/checkout's refusal of fork code",
+                        name,
+                        doc.path,
+                        doc.line(sptr + "/with/allow-unsafe-pr-checkout"),
+                        "allow-unsafe-pr-checkout: true lets this step check out a fork's pull "
+                        "request under pull_request_target or workflow_run, with the base "
+                        "repository's token, secrets and cache",
                     )
                 )
             run = str(step.get("run") or "")
@@ -495,6 +544,20 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     doc.path,
                     line,
                     "a route from any GitHub user to what this job holds",
+                )
+            )
+    for doc in layer.docs.values():
+        for hit in workflow_rules.workflow_checks(doc.data or {}):
+            wf_name = doc.path.rsplit("/", 1)[-1]
+            checks.append(
+                Check(
+                    hit.id,
+                    hit.severity,
+                    hit.title,
+                    wf_name,
+                    doc.path,
+                    doc.line(hit.pointer),
+                    hit.detail,
                 )
             )
     stats = {
