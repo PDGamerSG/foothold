@@ -1,6 +1,6 @@
 # Command-line guide
 
-Every command runs with `uv run foothold ...` from a checkout after `uv sync` (see the Quick start in the [README](../README.md#quick-start)). Optional features need extras: `--extra mcp`, `--extra api`, `--extra agent` and `--extra fleet`, or `uv sync --all-extras` for all of them.
+Every command runs with `uv run foothold ...` from a checkout after `uv sync` (see Setup and run in the [README](../README.md#setup-and-run)). Optional features need extras: `--extra mcp`, `--extra api`, `--extra agent` and `--extra fleet`, or `uv sync --all-extras` for all of them.
 
 ## Commands
 
