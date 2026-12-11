@@ -1,0 +1,273 @@
+{
+ "store": "stores/acme.rl",
+ "policies": [
+  {
+   "id": "outsider-reaches-data",
+   "title": "No outside foothold has a route to a crown jewel",
+   "severity": "high",
+   "why": "Anyone on GitHub, or the maintainer of third-party code a job runs, needs no credential of yours to start; a route from them is the shortest way in.",
+   "refs": [
+    "OWASP CICD-SEC-4 Poisoned Pipeline Execution"
+   ],
+   "source": "built-in",
+   "cypher": "MATCH (f:Finding {verdict: 'reachable'})-[:STARTS_AT]->(s:Identity) WHERE (s.kind IN ['external', 'third-party'] OR s.key = 'github:anyone' OR s.key STARTS WITH 'maintainer:' OR s.key STARTS WITH 'publisher:') AND NOT EXISTS { MATCH (:Exception {state: 'active'})-[:ACCEPTS]->(f) } MATCH (f)-[:REACHES]->(t) RETURN f.key AS finding, s.name AS subject, coalesce(t.name, t.key) AS target, f.hop_count AS hops ORDER BY finding",
+   "status": "fail",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": [
+     [
+      "Any GitHub user",
+      "acme-prod-customer-data",
+      null,
+      "F-5b7793"
+     ],
+     [
+      "Maintainer of third-party-example/changed-files",
+      "db-password",
+      null,
+      "F-5d572c"
+     ],
+     [
+      "Maintainer of third-party-example/changed-files",
+      "acme-prod-customer-data",
+      null,
+      "F-66d765"
+     ],
+     [
+      "Any GitHub user",
+      "db-password",
+      null,
+      "F-b45797"
+     ],
+     [
+      "Maintainer of @example-mcp/aws-helper (MCP server)",
+      "acme-prod-customer-data",
+      null,
+      "F-fb6a4f"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "outsider-code-in-cloud-job",
+   "title": "No job that outsiders can run code in assumes a cloud role",
+   "severity": "high",
+   "why": "A job that runs code from a fork, an issue or an unpinned action must not also hold a cloud identity; split it into a job that builds and a job that deploys.",
+   "refs": [
+    "OWASP CICD-SEC-4 Poisoned Pipeline Execution",
+    "OWASP CICD-SEC-5 Insufficient PBAC"
+   ],
+   "source": "built-in",
+   "cypher": "MATCH (s:Identity)-[r:CAN_RUN_CODE_IN]->(j:Job)-[o:ASSUMES_VIA_OIDC]->(p) WHERE (s.kind IN ['external', 'third-party'] OR s.key = 'github:anyone' OR s.key STARTS WITH 'maintainer:' OR s.key STARTS WITH 'publisher:') AND r.verdict <> 'unreachable' RETURN s.name AS subject, coalesce(j.name, j.key) AS job, j.key AS target, coalesce(p.name, p.key) AS detail, head(r.evidence) AS evidence ORDER BY target, subject",
+   "status": "fail",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": [
+     [
+      "Maintainer of third-party-example/changed-files",
+      "acme/api:.github/workflows/deploy.yml#deploy",
+      "gha-deploy-api",
+      null
+     ],
+     [
+      "Any GitHub user",
+      "acme/web:.github/workflows/preview.yml#build",
+      "gha-preview",
+      null
+     ]
+    ]
+   }
+  },
+  {
+   "id": "third-party-code-unpinned",
+   "title": "No third-party code runs by a tag or version its maintainer can move",
+   "severity": "medium",
+   "why": "A tag can be pointed at new code at any time; a commit SHA or an exact package version cannot.",
+   "refs": [
+    "OWASP CICD-SEC-3 Dependency Chain Abuse"
+   ],
+   "source": "built-in",
+   "cypher": "MATCH (s:Identity)-[r:CAN_RUN_CODE_IN]->(j) WHERE (s.kind = 'third-party' OR s.key STARTS WITH 'maintainer:' OR s.key STARTS WITH 'publisher:') AND r.verdict <> 'unreachable' RETURN s.name AS subject, coalesce(j.name, j.key) AS target, head(r.evidence) AS evidence ORDER BY subject, target",
+   "status": "fail",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": [
+     [
+      "Maintainer of @example-mcp/aws-helper (MCP server)",
+      "aws-docs",
+      null,
+      null
+     ],
+     [
+      "Maintainer of third-party-example/changed-files",
+      "deploy",
+      null,
+      null
+     ]
+    ]
+   }
+  },
+  {
+   "id": "laptop-becomes-admin",
+   "title": "No developer laptop can become account administrator",
+   "severity": "medium",
+   "why": "A stolen laptop credential should reach what its owner works on, not the whole account through an escalation.",
+   "refs": [
+    "OWASP CICD-SEC-2 Inadequate Identity and Access Management"
+   ],
+   "source": "built-in",
+   "cypher": "MATCH (s:Identity {kind: 'developer'}) MATCH p = ACYCLIC (s)-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,8}(t:Principal {type: 'admin'}) WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable') RETURN s.name AS subject, t.name AS target, min(length(p)) AS hops ORDER BY subject",
+   "status": "fail",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": [
+     [
+      "Priya (backend engineer laptop)",
+      "Account administrator",
+      null,
+      null
+     ],
+     [
+      "Sam (frontend contractor laptop)",
+      "Account administrator",
+      null,
+      null
+     ]
+    ]
+   }
+  },
+  {
+   "id": "agent-on-route",
+   "title": "No AI agent sits on a route to a crown jewel",
+   "severity": "high",
+   "why": "Text an agent reads can steer it; an agent on a route turns a comment or an issue into a step towards production data.",
+   "refs": [
+    "OWASP LLM01:2025 Prompt Injection"
+   ],
+   "source": "built-in",
+   "cypher": "MATCH (f:Finding)-[:STEP]->(a:Agent) WHERE f.verdict <> 'unreachable' MATCH (f)-[:REACHES]->(t) RETURN f.key AS finding, a.name AS subject, coalesce(t.name, t.key) AS target, f.verdict AS detail ORDER BY finding",
+   "status": "fail",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": [
+     [
+      "claude-code-action in triage",
+      "db-password",
+      "unknown",
+      "F-c1234e"
+     ]
+    ]
+   }
+  },
+  {
+   "id": "route-without-tested-fix",
+   "title": "Every open route has a tested fix that keeps every intended flow",
+   "severity": "medium",
+   "why": "A route with no fix that passed the rescan needs a design change or an accepted risk with an expiry date.",
+   "refs": [],
+   "source": "built-in",
+   "cypher": "MATCH (f:Finding {verdict: 'reachable'}) WHERE NOT EXISTS { MATCH (:Exception {state: 'active'})-[:ACCEPTS]->(f) } AND NOT EXISTS { MATCH (:Fix {status: 'accepted'})-[:CLOSES]->(f) } MATCH (f)-[:STARTS_AT]->(s) MATCH (f)-[:REACHES]->(t) RETURN f.key AS finding, coalesce(s.name, s.key) AS subject, coalesce(t.name, t.key) AS target ORDER BY finding",
+   "status": "pass",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": []
+   }
+  },
+  {
+   "id": "intended-flow-broken",
+   "title": "Every intended flow works in the scanned configuration",
+   "severity": "high",
+   "why": "foothold.yml lists what must keep working; a flow that does not work now means the configuration or the declaration is wrong.",
+   "refs": [],
+   "source": "built-in",
+   "cypher": "MATCH (i:IntendedFlow) WHERE i.verdict <> 'reachable' RETURN i.key AS subject, i.resource AS target, i.verdict AS detail, i.evidence AS evidence ORDER BY subject",
+   "status": "pass",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": []
+   }
+  },
+  {
+   "id": "accepted-risk-lapsed",
+   "title": "No accepted risk is past its date or covers a changed route",
+   "severity": "high",
+   "why": "An exception covers one route until one date; after either changes it needs a new review.",
+   "refs": [],
+   "source": "built-in",
+   "cypher": "MATCH (e:Exception) WHERE e.state <> 'active' RETURN e.finding AS subject, e.expires AS target, e.state AS detail, e.evidence AS evidence ORDER BY subject",
+   "status": "pass",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": []
+   }
+  },
+  {
+   "id": "undecided-route",
+   "title": "No route depends on a hop Foothold could not decide",
+   "severity": "low",
+   "why": "An unknown hop needs a fact the input does not hold, such as a role's trust policy or a repository setting; add it and scan again.",
+   "refs": [],
+   "source": "built-in",
+   "cypher": "MATCH (f:Finding {verdict: 'unknown'}) WHERE NOT f.model_dependent MATCH (f)-[:STARTS_AT]->(s) MATCH (f)-[:REACHES]->(t) RETURN f.key AS finding, coalesce(s.name, s.key) AS subject, coalesce(t.name, t.key) AS target ORDER BY finding",
+   "status": "pass",
+   "error": "",
+   "fallback": {
+    "columns": [
+     "subject",
+     "target",
+     "detail",
+     "finding"
+    ],
+    "rows": []
+   }
+  }
+ ]
+}

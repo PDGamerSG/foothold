@@ -22,6 +22,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
+from functools import cache
 from importlib import resources
 from pathlib import Path
 
@@ -99,6 +100,7 @@ def package_of(command: str, args: list[str]) -> tuple[str, bool] | None:
     return name, bool(EXACT_VERSION.match(version))
 
 
+@cache
 def _capabilities() -> list[dict]:
     raw = resources.files("foothold.data").joinpath("mcp_capabilities.json").read_text()
     return json.loads(raw)["servers"]
@@ -142,6 +144,15 @@ def _servers(doc: SourceDoc, key: str, scope: str, owner: str) -> list[Server]:
 
 def _add_server(graph: Graph, layer: AgentLayer, s: Server, doc: SourceDoc, scope: str) -> None:
     layer.servers[s.key] = s
+    entry = _catalogued(s, _capabilities())
+    known = (
+        {
+            "reads_untrusted": bool(entry.get("reads_untrusted")),
+            "sends_out": bool(entry.get("sends_out")),
+        }
+        if entry
+        else {}
+    )
     graph.add_node(
         "McpServer",
         s.key,
@@ -153,6 +164,7 @@ def _add_server(graph: Graph, layer: AgentLayer, s: Server, doc: SourceDoc, scop
         scope=scope,
         file=s.file,
         pointer=s.pointer,
+        **known,
     )
     if s.package and not s.pinned:
         # AG-001: the package's maintainer runs code in the server on its next start.
@@ -361,6 +373,17 @@ def _toxic_flows(graph: Graph, layer: AgentLayer, docs: dict[str, SourceDoc]) ->
                 readers.append((s, entry))
         if not readers:
             continue
+        # AG-004: a server that also sends data where outsiders read it completes the lethal
+        # trifecta (untrusted text, private data, a way out): what the credential reads can
+        # leave without any other access.
+        senders = []
+        for s in servers:
+            entry = _catalogued(s, catalogue)
+            if entry and entry.get("sends_out"):
+                senders.append((s, entry))
+        exfil = "; ".join(f"{s.name} can send {entry['sends_what']}" for s, entry in senders)
+        if senders:
+            graph.add_node("Agent", akey, lethal_trifecta=True)
         anyone = graph.add_node(
             "Identity", "github:anyone", name="Any GitHub user", kind="external", foothold=True
         )
@@ -378,6 +401,8 @@ def _toxic_flows(graph: Graph, layer: AgentLayer, docs: dict[str, SourceDoc]) ->
                 for s in with_creds
             ],
             discriminator="toxic-flow",
-            detail=INSTRUCT_DETAIL,
+            detail=INSTRUCT_DETAIL
+            + (f"; lethal trifecta: what it reads can leave ({exfil})" if senders else ""),
             via="; ".join(f"{s.name} reads {entry['what']}" for s, entry in readers),
+            **({"exfiltration": exfil} if senders else {}),
         )

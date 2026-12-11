@@ -37,6 +37,17 @@ inputs:
       Name of an optional artifact with the head commit's Relate store (foothold.rl) and
       the viewer page built from it (foothold.html).
     default: ""
+  policies:
+    description: >-
+      Check guardrail policies on the head commit with `foothold check`: Foothold's
+      built-in policies plus any `policies:` in foothold.yml, added to the report.
+    default: "false"
+  policy-files:
+    description: Extra policy files (YAML with a policies list), space-separated.
+    default: ""
+  policies-fail-on:
+    description: Fail when a policy at or above this severity fails (high, medium, low, never).
+    default: high
   sarif:
     description: Upload the head commit's paths to GitHub code scanning.
     default: "false"
@@ -118,6 +129,31 @@ runs:
         echo "report=$report" >> "$GITHUB_OUTPUT"
         echo "json_report=$json" >> "$GITHUB_OUTPUT"
 
+    - name: Check policies
+      if: inputs.policies == 'true'
+      id: policies
+      shell: bash
+      env:
+        INPUT_DIR: ${{ inputs.input }}
+        POLICY_FILES: ${{ inputs.policy-files }}
+        FAIL_ON: ${{ inputs.policies-fail-on }}
+        REPORT: ${{ steps.diff.outputs.report }}
+      run: |
+        set -uo pipefail
+        md="$(mktemp "$RUNNER_TEMP/foothold-policies.XXXXXX.md")"
+        extra=()
+        for f in $POLICY_FILES; do extra+=(--policy "$f"); done
+        foothold check "$INPUT_DIR" "${extra[@]}" --fail-on "$FAIL_ON" --markdown > "$md"
+        status=$?
+        if [ "$status" -gt 1 ]; then
+          echo "::error::Foothold: foothold check could not run (exit $status)."
+          exit "$status"
+        fi
+        printf '\n' >> "$REPORT"
+        cat "$md" >> "$REPORT"
+        cat "$md" >> "$GITHUB_STEP_SUMMARY"
+        echo "failed=$([ "$status" = 1 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
     - name: Comment on the pull request
       if: inputs.comment == 'true' && github.event.pull_request.number
       shell: bash
@@ -196,7 +232,7 @@ runs:
         category: ${{ inputs.sarif-category }}
 
     - name: Enforce review gates
-      if: inputs.fail-on-new == 'true' || inputs.fail-on-scope-loss == 'true'
+      if: inputs.fail-on-new == 'true' || inputs.fail-on-scope-loss == 'true' || inputs.policies == 'true'
       shell: bash
       env:
         FAIL_ON_NEW: ${{ inputs.fail-on-new }}
@@ -205,8 +241,13 @@ runs:
         EXCEPTIONS: ${{ steps.diff.outputs.exception_failures }}
         BROKEN: ${{ steps.diff.outputs.broken_flows }}
         SCOPE_REGRESSION: ${{ steps.diff.outputs.scope_regression }}
+        POLICIES_FAILED: ${{ steps.policies.outputs.failed }}
       run: |
         failed=0
+        if [[ "${POLICIES_FAILED:-false}" == true ]]; then
+          echo "::error::Foothold: a guardrail policy failed. See the review report."
+          failed=1
+        fi
         if [[ "$FAIL_ON_NEW" == true && ( "$REGRESSIONS" != 0 || "$BROKEN" != 0 ) ]]; then
           echo "::error::Foothold: $REGRESSIONS path(s) opened or got stronger, $BROKEN intended flow(s) broken."
           failed=1

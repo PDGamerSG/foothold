@@ -148,6 +148,7 @@ def test_server_lists_its_tools_over_stdio():
         "blast_radius",
         "who_can_reach",
         "tested_fixes",
+        "check_policies",
         "run_cypher",
         "check_edit",
         "check_patch",

@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from foothold import queries
+from foothold import pivots, queries, workflow_rules
 from foothold.config import Config, RepoConfig
 from foothold.model import Evidence, Graph
 from foothold.scouts import github
@@ -59,6 +59,13 @@ COMPROMISED = {
     "aquasecurity/trivy-action": "tags force-pushed on 2026-03-19 (CVE-2026-33634)",
 }
 CURL_PIPE = re.compile(r"(curl|wget)[^|\n]*\|\s*(sudo\s+)?(ba|z)?sh\b")
+# CI agent inputs that let the model act without its own guard rails (octoscan, sisakulint).
+UNSAFE_AGENT = re.compile(
+    r"--dangerously-skip-permissions|--permission-mode[ =]+bypassPermissions"
+    r"|--allowedTools[ =]+[\"']?[^\n]*\bBash(\(\*\))?(?![(\w])"
+)
+UNSAFE_CODEX = {"sandbox": "danger-full-access", "safety-strategy": "unsafe"}
+STEP_OUTPUT = re.compile(r"\$\{\{\s*steps\.([A-Za-z0-9_-]+)\.outputs\.")
 PRT_NOTE = (
     " Since 2026-12-02 GitHub blocks pull_request_target in public repositories unless an "
     "Actions policy allows it; the policy is not in the files."
@@ -205,6 +212,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
     g = Graph()
     checks: list[Check] = []
     g.add_node(*ANYONE, name="Any GitHub user", layer="identity", foothold=True)
+    ctxs: list[pivots.JobCtx] = []
 
     def ev(doc: SourceDoc, ptr: str, text: str) -> Evidence:
         return Evidence(doc.path, ptr, text, doc.line(ptr))
@@ -229,6 +237,8 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                 discriminator=reason[:60],
             )
             prt = "pull_request_target" in job.triggers
+            tool = workflow_rules.build_after(jdata, ptr) if "checks out" in reason else None
+            then = f"; then `{tool}` runs the pull request's own scripts" if tool else ""
             checks.append(
                 Check(
                     "outsider-runs-code",
@@ -237,7 +247,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     name,
                     doc.path,
                     doc.line(ptr),
-                    reason + (PRT_NOTE if prt else ""),
+                    reason + then + (PRT_NOTE if prt else ""),
                 )
             )
         for reason, ptr in job.maybe_untrusted:
@@ -288,6 +298,37 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     f"{uses}: whoever controls the tag runs code here",
                 )
             )
+        for image, ptr in workflow_rules.images(jdata, jptr):
+            if workflow_rules.image_pinned(image) or workflow_rules.official_image(image):
+                continue
+            iname = workflow_rules.image_name(image)
+            if iname.lower().split("/")[-2:-1] == [owner.lower()]:
+                continue  # the repository owner's own image
+            mref = g.add_node(
+                "Identity",
+                f"publisher:{iname}",
+                name=f"Publisher of {iname}",
+                layer="identity",
+                foothold=True,
+            )
+            g.add_edge(
+                "CAN_RUN_CODE_IN",
+                mref,
+                jref,
+                evidence=[ev(doc, ptr, f"{image} is used by tag, not a digest")],
+            )
+        for hit in workflow_rules.job_checks(doc.data or {}, job.job_id, jdata):
+            checks.append(
+                Check(
+                    hit.id,
+                    hit.severity,
+                    hit.title,
+                    name,
+                    doc.path,
+                    doc.line(hit.pointer),
+                    hit.detail,
+                )
+            )
         for agent_uses, gate, ptr in job.agents:
             aref = g.add_node(
                 "Agent",
@@ -315,11 +356,52 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                 )
             )
 
+        agent_ids: dict[str, str] = {}  # step id -> agent action, for outputs used later
+        instructable = bool(job.agents)
         for step_i, step in enumerate(jdata.get("steps") or []):
             step = step or {}
             uses = str(step.get("uses") or "")
             base = uses.split("@", 1)[0].lower()
             sptr = jptr + pointer("steps", step_i)
+            if base in github.AGENT_ACTIONS:
+                if step.get("id"):
+                    agent_ids[str(step["id"])] = base
+                with_ = {str(k): str(v) for k, v in (step.get("with") or {}).items()}
+                unsafe = [
+                    f"{k}: {v}"
+                    for k, v in with_.items()
+                    if (k in ("claude_args", "allowed_tools") and UNSAFE_AGENT.search(v))
+                    or (k == "allowed_tools" and re.search(r"(^|,)\s*Bash\s*(,|$)", v))
+                    or UNSAFE_CODEX.get(k) == v.strip()
+                ]
+                if unsafe:
+                    checks.append(
+                        Check(
+                            "agent-unsandboxed",
+                            "high" if instructable else "medium",
+                            "AI agent runs without its permission checks or sandbox",
+                            name,
+                            doc.path,
+                            doc.line(sptr + "/with"),
+                            f"{base}: {'; '.join(unsafe)}; any shell command the model writes "
+                            "runs with this job's token and secrets",
+                        )
+                    )
+            for m in STEP_OUTPUT.finditer(str(step.get("run") or "")):
+                if m.group(1) in agent_ids:
+                    checks.append(
+                        Check(
+                            "agent-output-to-shell",
+                            "high" if instructable else "medium",
+                            "AI agent's output is pasted into a shell script",
+                            name,
+                            doc.path,
+                            doc.line(sptr + "/run"),
+                            f"steps.{m.group(1)}.outputs comes from {agent_ids[m.group(1)]}; "
+                            "text the model was steered to write becomes shell code here; pass "
+                            "it through env instead",
+                        )
+                    )
             if base in COMPROMISED:
                 checks.append(
                     Check(
@@ -330,6 +412,22 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                         doc.path,
                         doc.line(sptr + "/uses"),
                         f"{uses}: {COMPROMISED[base]}",
+                    )
+                )
+            unsafe = (step.get("with") or {}).get("allow-unsafe-pr-checkout")
+            if base == github.CHECKOUT and str(unsafe).strip().lower() == "true":
+                outsider_trigger = bool(set(job.triggers) & github.CHECKOUT_GUARDED)
+                checks.append(
+                    Check(
+                        "dangerous-checkout",
+                        "high" if outsider_trigger else "medium",
+                        "Turns off actions/checkout's refusal of fork code",
+                        name,
+                        doc.path,
+                        doc.line(sptr + "/with/allow-unsafe-pr-checkout"),
+                        "allow-unsafe-pr-checkout: true lets this step check out a fork's pull "
+                        "request under pull_request_target or workflow_run, with the base "
+                        "repository's token, secrets and cache",
                     )
                 )
             run = str(step.get("run") or "")
@@ -386,6 +484,19 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
             held.append("every secret")
         wf_perms = (doc.data or {}).get("permissions")
         scopes = _write_scopes(jdata.get("permissions", wf_perms))
+        ctx = pivots.JobCtx(
+            key=job.key,
+            ref=jref,
+            name=name,
+            doc=doc,
+            jptr=jptr,
+            data=jdata,
+            triggers=job.triggers,
+            outsider=outsider,
+            write_scopes=scopes or [],
+            runs_on=list(job.runs_on),
+        )
+        ctxs.append(ctx)
         if scopes:
             for scope in scopes:
                 tref = g.add_node(
@@ -473,6 +584,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
             g.add_edge(
                 "RUNS_ON", jref, rref, evidence=[ev(doc, jptr + "/runs-on", f"runs-on: {labels}")]
             )
+            ctx.runner = rref
             held.append("self-hosted runner")
             checks.append(
                 Check(
@@ -497,6 +609,24 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     "a route from any GitHub user to what this job holds",
                 )
             )
+    for doc in layer.docs.values():
+        for hit in workflow_rules.workflow_checks(doc.data or {}):
+            wf_name = doc.path.rsplit("/", 1)[-1]
+            checks.append(
+                Check(
+                    hit.id,
+                    hit.severity,
+                    hit.title,
+                    wf_name,
+                    doc.path,
+                    doc.line(hit.pointer),
+                    hit.detail,
+                )
+            )
+    for hit in pivots.add(g, repo, ctxs, ANYONE):
+        checks.append(
+            Check(hit.id, hit.severity, hit.title, hit.job, hit.file, hit.line, hit.detail)
+        )
     stats = {
         "workflows": len({j.workflow_path for j in layer.jobs}),
         "jobs": len(layer.jobs),

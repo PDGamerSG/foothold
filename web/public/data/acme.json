@@ -76,7 +76,7 @@
    "excerpt": "role-to-assume: arn:aws:iam::111122223333:role/gha-preview",
    "file": "repos/acme-web/.github/workflows/preview.yml",
    "key": "ev:35c93d2d89702c1b",
-   "line": 21
+   "line": 22
   },
   "ev:41896421b0943d5b": {
    "excerpt": "intended flow prod-api-reads-customers: arn:aws:iam::111122223333:role/prod-api-exec -> s3:GetObject arn:aws:s3:::acme-prod-customer-data/*",
@@ -178,7 +178,7 @@
    "excerpt": "untrusted `${{ github.event.pull_request.title }}` expanded inside run:",
    "file": "repos/acme-web/.github/workflows/preview.yml",
    "key": "ev:b57ad4fca4a2b8dc",
-   "line": 25
+   "line": 26
   },
   "ev:b79633c96112805c": {
    "excerpt": "dev-sam holds sam-github (github-token)",
@@ -335,6 +335,13 @@
       "reason": "breaks intended flow prod-api-reads-customers"
      },
      {
+      "candidate": "checkout-guard:acme/web:preview.yml#build",
+      "cites": [
+       "F-5b7793"
+      ],
+      "reason": "the path still reaches the crown jewel after this edit"
+     },
+     {
       "candidate": "checkout-base:acme/web:preview.yml#build",
       "cites": [
        "F-5b7793"
@@ -342,7 +349,7 @@
       "reason": "the path still reaches the crown jewel after this edit"
      },
      {
-      "candidate": "input-to-env:acme/web:preview.yml#build:25",
+      "candidate": "input-to-env:acme/web:preview.yml#build:26",
       "cites": [
        "F-5b7793"
       ],
@@ -527,12 +534,30 @@
      "also_closed": [],
      "best": false,
      "broken_flows": [],
-     "candidate": "checkout-base:acme/web:preview.yml#build",
+     "candidate": "checkout-guard:acme/web:preview.yml#build",
      "chosen": false,
-     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -14,8 +14,6 @@\n     runs-on: ubuntu-latest\n     steps:\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n-        with:\n-          ref: ${{ github.event.pull_request.head.sha }}\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n           role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n",
+     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -16,7 +16,6 @@\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n         with:\n           ref: ${{ github.event.pull_request.head.sha }}\n-          allow-unsafe-pr-checkout: true\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n           role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n",
      "error": "",
      "hop": "can_run_code_in:cf0fba4fa146129c",
-     "lines_changed": 2,
+     "lines_changed": 1,
+     "needs": [],
+     "rationale": "actions/checkout v7 (and v6.1.0, v5.1.0, v4.4.0, v3.7.0, v2.8.0) refuses fork pull request code under pull_request_target unless allow-unsafe-pr-checkout is true. Without it, pull requests from branches of the repository still check out their head.",
+     "routes_after": 2,
+     "routes_before": 2,
+     "status": "no-effect",
+     "summary": "does not close the path",
+     "title": "Let actions/checkout refuse fork pull request code in acme/web:preview.yml#build"
+    },
+    {
+     "also_closed": [],
+     "best": false,
+     "broken_flows": [],
+     "candidate": "checkout-base:acme/web:preview.yml#build",
+     "chosen": false,
+     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -14,9 +14,6 @@\n     runs-on: ubuntu-latest\n     steps:\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n-        with:\n-          ref: ${{ github.event.pull_request.head.sha }}\n-          allow-unsafe-pr-checkout: true\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n           role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n",
+     "error": "",
+     "hop": "can_run_code_in:cf0fba4fa146129c",
+     "lines_changed": 3,
      "needs": [],
      "rationale": "pull_request_target runs with the repository's secrets and OIDC token. Checking out the base branch keeps pull request code out of that job.",
      "routes_after": 2,
@@ -545,9 +570,9 @@
      "also_closed": [],
      "best": false,
      "broken_flows": [],
-     "candidate": "input-to-env:acme/web:preview.yml#build:25",
+     "candidate": "input-to-env:acme/web:preview.yml#build:26",
      "chosen": false,
-     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -22,4 +22,6 @@\n           aws-region: us-east-1\n       - run: npm ci && npm run build\n       - run: aws s3 sync dist/ \"s3://acme-web-previews/pr-${{ github.event.number }}/\"\n-      - run: echo \"Preview ready for ${{ github.event.pull_request.title }}\"\n+      - run: echo \"Preview ready for ${PULL_REQUEST_TITLE}\"\n+        env:\n+          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}\n",
+     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -23,4 +23,6 @@\n           aws-region: us-east-1\n       - run: npm ci && npm run build\n       - run: aws s3 sync dist/ \"s3://acme-web-previews/pr-${{ github.event.number }}/\"\n-      - run: echo \"Preview ready for ${{ github.event.pull_request.title }}\"\n+      - run: echo \"Preview ready for ${PULL_REQUEST_TITLE}\"\n+        env:\n+          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}\n",
      "error": "",
      "hop": "can_run_code_in:cf0fba4fa146129c",
      "lines_changed": 4,
@@ -1400,6 +1425,13 @@
       "reason": "breaks intended flow prod-api-reads-db-password"
      },
      {
+      "candidate": "checkout-guard:acme/web:preview.yml#build",
+      "cites": [
+       "F-b45797"
+      ],
+      "reason": "the path still reaches the crown jewel after this edit"
+     },
+     {
       "candidate": "checkout-base:acme/web:preview.yml#build",
       "cites": [
        "F-b45797"
@@ -1407,7 +1439,7 @@
       "reason": "the path still reaches the crown jewel after this edit"
      },
      {
-      "candidate": "input-to-env:acme/web:preview.yml#build:25",
+      "candidate": "input-to-env:acme/web:preview.yml#build:26",
       "cites": [
        "F-b45797"
       ],
@@ -1592,12 +1624,30 @@
      "also_closed": [],
      "best": false,
      "broken_flows": [],
-     "candidate": "checkout-base:acme/web:preview.yml#build",
+     "candidate": "checkout-guard:acme/web:preview.yml#build",
      "chosen": false,
-     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -14,8 +14,6 @@\n     runs-on: ubuntu-latest\n     steps:\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n-        with:\n-          ref: ${{ github.event.pull_request.head.sha }}\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n           role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n",
+     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -16,7 +16,6 @@\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n         with:\n           ref: ${{ github.event.pull_request.head.sha }}\n-          allow-unsafe-pr-checkout: true\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n           role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n",
      "error": "",
      "hop": "can_run_code_in:cf0fba4fa146129c",
-     "lines_changed": 2,
+     "lines_changed": 1,
+     "needs": [],
+     "rationale": "actions/checkout v7 (and v6.1.0, v5.1.0, v4.4.0, v3.7.0, v2.8.0) refuses fork pull request code under pull_request_target unless allow-unsafe-pr-checkout is true. Without it, pull requests from branches of the repository still check out their head.",
+     "routes_after": 2,
+     "routes_before": 2,
+     "status": "no-effect",
+     "summary": "does not close the path",
+     "title": "Let actions/checkout refuse fork pull request code in acme/web:preview.yml#build"
+    },
+    {
+     "also_closed": [],
+     "best": false,
+     "broken_flows": [],
+     "candidate": "checkout-base:acme/web:preview.yml#build",
+     "chosen": false,
+     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -14,9 +14,6 @@\n     runs-on: ubuntu-latest\n     steps:\n       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n-        with:\n-          ref: ${{ github.event.pull_request.head.sha }}\n-          allow-unsafe-pr-checkout: true\n       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2\n         with:\n           role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n",
+     "error": "",
+     "hop": "can_run_code_in:cf0fba4fa146129c",
+     "lines_changed": 3,
      "needs": [],
      "rationale": "pull_request_target runs with the repository's secrets and OIDC token. Checking out the base branch keeps pull request code out of that job.",
      "routes_after": 2,
@@ -1610,9 +1660,9 @@
      "also_closed": [],
      "best": false,
      "broken_flows": [],
-     "candidate": "input-to-env:acme/web:preview.yml#build:25",
+     "candidate": "input-to-env:acme/web:preview.yml#build:26",
      "chosen": false,
-     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -22,4 +22,6 @@\n           aws-region: us-east-1\n       - run: npm ci && npm run build\n       - run: aws s3 sync dist/ \"s3://acme-web-previews/pr-${{ github.event.number }}/\"\n-      - run: echo \"Preview ready for ${{ github.event.pull_request.title }}\"\n+      - run: echo \"Preview ready for ${PULL_REQUEST_TITLE}\"\n+        env:\n+          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}\n",
+     "diff": "--- a/repos/acme-web/.github/workflows/preview.yml\n+++ b/repos/acme-web/.github/workflows/preview.yml\n@@ -23,4 +23,6 @@\n           aws-region: us-east-1\n       - run: npm ci && npm run build\n       - run: aws s3 sync dist/ \"s3://acme-web-previews/pr-${{ github.event.number }}/\"\n-      - run: echo \"Preview ready for ${{ github.event.pull_request.title }}\"\n+      - run: echo \"Preview ready for ${PULL_REQUEST_TITLE}\"\n+        env:\n+          PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}\n",
      "error": "",
      "hop": "can_run_code_in:cf0fba4fa146129c",
      "lines_changed": 4,
@@ -5894,6 +5944,22 @@
     ]
    ],
    "total": 7
+  },
+  {
+   "columns": [
+    "agent",
+    "key",
+    "reads_untrusted",
+    "sends_out",
+    "holds_credential",
+    "crown_jewels"
+   ],
+   "cypher": "MATCH (a:Agent)-[:CONNECTS_TO]->(r:McpServer {reads_untrusted: true}) MATCH (a)-[:CONNECTS_TO]->(o:McpServer {sends_out: true}) MATCH (a)-[:CONNECTS_TO]->(h:McpServer)-[:HOLDS]->(c:Credential) OPTIONAL MATCH p = ACYCLIC (c)-[:HOLDS|AUTHENTICATES_AS|CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED|CAN_INSTRUCT|RUNS_IN|CONNECTS_TO]->{1,12}(t:Resource {crown_jewel: true}) WHERE none(x IN relationships(p) WHERE x.verdict = 'unreachable') RETURN a.name AS agent, a.key AS key, collect(DISTINCT r.name) AS reads_untrusted, collect(DISTINCT o.name) AS sends_out, collect(DISTINCT h.name) AS holds_credential, collect(DISTINCT t.name) AS crown_jewels ORDER BY agent",
+   "name": "lethal-trifecta",
+   "params": {},
+   "question": "Which agents read text anyone can write, hold a credential and can send data out?",
+   "rows": [],
+   "total": 0
   }
  ],
  "remediations": [
@@ -6024,12 +6090,12 @@
   }
  ],
  "scan": {
-  "as_of": "2026-12-08T10:48:23Z",
+  "as_of": "2026-12-09T22:18:45Z",
   "foothold_version": "0.1.0",
   "input": "acme",
-  "input_sha256": "43c4fcdd8df2c3d5dbf4f82ab8afc36345d90e9dfce2c05f1472315510271075",
+  "input_sha256": "5abaabb0889f2e54b92164a65122046aff1cef7bb02e6d588026db8380c900bd",
   "key": "scan",
-  "scanned_at": "2026-12-08T10:48:23+00:00",
+  "scanned_at": "2026-12-09T22:18:45+00:00",
   "scope": [
    "AI agent configuration repos/acme-api/.mcp.json",
    "AWS inventory kind apprunner_services",

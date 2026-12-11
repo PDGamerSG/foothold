@@ -118,6 +118,13 @@ def build(
         scanning again: status, findings closed, intended flows broken, and the patch."""
         return await worker.call(mcp_tools.tested_fixes, finding_id)
 
+    @tool
+    async def check_policies(only: str = "") -> dict:
+        """Read-only. Run Foothold's guardrail policies (each one Cypher query whose rows
+        are violations) on the scan: pass or fail, the violating rows with file and line,
+        and the query. `only` runs one policy by id."""
+        return await worker.call(mcp_tools.check_policies, only)
+
     if cypher:
 
         @tool

@@ -1,3 +1,5 @@
+import pytest
+
 from foothold.config import RepoConfig, load_config
 from foothold.model import Graph
 from foothold.scouts import aws, github, identities, intent
@@ -37,7 +39,7 @@ permissions: {id-token: write}
 jobs:
   b:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.1.1
         with: {ref: "${{ github.event.pull_request.head.sha }}"}
       - uses: someone/tool@v1
       - uses: someone/pinned@0123456789abcdef0123456789abcdef01234567
@@ -120,7 +122,7 @@ OIDC_JOB = """
 """
 
 
-def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
+def _oidc_build(tmp_path, pattern, repo_extra=""):
     import json
 
     from test_actions_rules import write_input
@@ -153,8 +155,31 @@ def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
         }
     )
     (root / "aws" / "authz.json").write_text(json.dumps(authz, indent=2))
-    b = build(root)
-    return [e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC")]
+    return build(root)
+
+
+def _oidc_verdicts(tmp_path, pattern, repo_extra=""):
+    b = _oidc_build(tmp_path, pattern, repo_extra)
+    # Jobs only: an outsider's own token (scouts/trust.py) is tested in test_trust.py.
+    return [e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC") if e.src[0] == "Job"]
+
+
+def _outsider_verdicts(b) -> dict[str, str]:
+    return {
+        e.src[1]: e.verdict for e in b.graph.edges_of("ASSUMES_VIA_OIDC") if e.src[0] == "Identity"
+    }
+
+
+def test_an_owner_prefix_wildcard_lets_a_look_alike_owner_in(tmp_path):
+    # "repo:ex*" also matches an owner named "ex-anything", which anyone can register.
+    assert _outsider_verdicts(_oidc_build(tmp_path / "a", "repo:ex*")) == {
+        "github:anyone": "reachable"
+    }
+    # With the slash, only the organization's own repositories match.
+    assert _outsider_verdicts(_oidc_build(tmp_path / "b", "repo:ex/*")) == {
+        "github:org:ex": "unknown"
+    }
+    assert _outsider_verdicts(_oidc_build(tmp_path / "c", "repo:ex/site:*")) == {}
 
 
 def test_immutable_repo_does_not_match_a_legacy_trust_pattern(tmp_path):
@@ -196,3 +221,67 @@ def test_immutable_without_both_ids_is_a_config_error(tmp_path):
     root = write_input(tmp_path, {"deploy.yml": OIDC_JOB}, repo_extra="oidc_subject: immutable\n")
     with pytest.raises(ConfigError, match="owner_id"):
         load_config(root)
+
+
+# ---- actions/checkout refuses fork code under pull_request_target and workflow_run
+# (github.blog changelog 2026-06-18; backports v6.1.0 to v2.8.0 on 2026-07-20)
+
+PRT = {"pull_request_target": {}}
+V7 = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+V4_1_1 = "b4ffde65f46336ab88eb53be808477a3936bae11"
+
+
+@pytest.mark.parametrize(
+    ("ref", "expected"),
+    [
+        ("v7", "refused"),
+        ("v4", "refused"),  # the floating tag now points at v4.4.0
+        ("v4.4.0", "refused"),
+        ("v4.3.1", "allowed"),
+        ("v2.8.0", "refused"),
+        ("v1", "allowed"),
+        ("v8", "refused"),
+        (V7, "refused"),
+        (V4_1_1, "allowed"),
+        ("0123456789abcdef0123456789abcdef01234567", "unknown"),
+        ("main", "unknown"),
+    ],
+)
+def test_checkout_guard_by_release(ref, expected):
+    assert github.checkout_guard(f"actions/checkout@{ref}", {}, PRT) == expected
+
+
+def test_checkout_guard_opt_out_and_unguarded_triggers():
+    uses = f"actions/checkout@{V7}"
+    assert github.checkout_guard(uses, {"allow-unsafe-pr-checkout": True}, PRT) == "allowed"
+    assert github.checkout_guard(uses, {"allow-unsafe-pr-checkout": "true"}, PRT) == "allowed"
+    # The guard covers pull_request_target and workflow_run only.
+    assert github.checkout_guard(uses, {}, {"issue_comment": {}}) == "allowed"
+    assert github.checkout_guard(uses, {}, {"workflow_run": {}}) == "refused"
+
+
+def _reasons(uses: str, extra: str = "") -> tuple[list[str], list[str]]:
+    text = f"""
+on: pull_request_target
+permissions: {{id-token: write}}
+jobs:
+  b:
+    steps:
+      - uses: {uses}
+        with:
+          ref: "${{{{ github.event.pull_request.head.sha }}}}"{extra}
+"""
+    repo = RepoConfig("acme/web", "r", "public", "main")
+    [info] = github._parse_workflow(repo, load_text(text, "wf.yml"), "wf.yml")
+    return [r for r, _ in info.untrusted_reasons], [r for r, _ in info.maybe_untrusted]
+
+
+def test_a_guarded_checkout_of_the_head_is_not_an_outsider_route():
+    sure, maybe = _reasons(f"actions/checkout@{V7}")
+    assert sure == [] and maybe == []
+    sure, _ = _reasons(f"actions/checkout@{V7}", "\n          allow-unsafe-pr-checkout: true")
+    assert sure == ["pull_request_target checks out the pull request head"]
+    sure, _ = _reasons(f"actions/checkout@{V4_1_1}")
+    assert sure == ["pull_request_target checks out the pull request head"]
+    sure, maybe = _reasons("actions/checkout@0123456789abcdef0123456789abcdef01234567")
+    assert sure == [] and "cannot date" in maybe[0]

@@ -59,6 +59,8 @@ def test_checks_name_the_rule_file_and_line(result) -> None:
     assert by_id["curl-pipe-shell"]["line"] == 11
     assert by_id["no-permissions"]["file"] == ".github/workflows/scan.yml"
     assert by_id["self-hosted-runner"]["severity"] == "medium"  # no outsider starts that job
+    assert by_id["dangerous-checkout"]["severity"] == "high"
+    assert by_id["dangerous-checkout"]["line"] == 15
     assert len(result["checks"]) == len(
         {(c["id"], c["file"], c["line"], c["detail"]) for c in result["checks"]}
     )

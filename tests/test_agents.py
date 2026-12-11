@@ -199,3 +199,66 @@ def test_gate_allows_a_pinned_server_without_a_credential(copy):
         "tool_input": {"file_path": str(target), "content": content},
     }
     assert check(copy, event).decision == "none"
+
+
+def test_a_reader_that_can_also_send_completes_the_lethal_trifecta(copy, tmp_path):
+    from foothold import queries
+    from foothold.store import open_store
+
+    agents = copy / "agents"
+    agents.mkdir()
+    (agents / "lena-claude.json").write_text(
+        json.dumps(
+            {
+                "mcpServers": {
+                    "github": {
+                        "command": "npx",
+                        "args": ["-y", "@modelcontextprotocol/server-github@2025.4.8"],
+                    }
+                }
+            },
+            indent=2,
+        )
+    )
+    ident = copy / "identities.yml"
+    ident.write_text(
+        ident.read_text().replace(
+            "        works_on: [acme/api]\n",
+            "        config: agents/lena-claude.json\n        works_on: [acme/api]\n",
+        )
+    )
+    store = tmp_path / "t.rl"
+    result = run_scan(copy, store)
+    toxic = [
+        f
+        for f in result.findings
+        if f.model_dependent
+        and f.hops[0].type == "CAN_INSTRUCT"
+        and f.hops[1].type == "CONNECTS_TO"
+    ]
+    assert toxic and "lethal trifecta" in toxic[0].hops[0].detail
+    assert "issues, comments and pull requests" in toxic[0].hops[0].detail
+    with open_store(store, readonly=True) as db:
+        rows = queries.run(db, "lethal-trifecta")
+    assert [r["agent"] for r in rows] == ["lena-claude-code"]
+    assert rows[0]["reads_untrusted"] == ["github"] and rows[0]["sends_out"] == ["github"]
+    assert "acme-prod-customer-data" in rows[0]["crown_jewels"]
+
+
+def test_repo_scan_flags_unsandboxed_ci_agents_and_their_output_in_shell():
+    from foothold.repo_scan import scan_workflows
+
+    data = Path(__file__).parent / "data" / "agent_ci"
+    files = {f".github/workflows/{p.name}": p.read_text() for p in sorted(data.glob("*.yml"))}
+    result = scan_workflows("example-org/app", files)
+    unsafe = [c for c in result["checks"] if c["id"] == "agent-unsandboxed"]
+    by_file = {c["file"].rsplit("/", 1)[-1]: c for c in unsafe}
+    # Outsiders can instruct the triage agent, so its missing guard rails are high.
+    assert by_file["triage.yml"]["severity"] == "high"
+    assert "--dangerously-skip-permissions" in by_file["triage.yml"]["detail"]
+    assert by_file["review.yml"]["severity"] == "medium"
+    assert "sandbox: danger-full-access" in by_file["review.yml"]["detail"]
+    # A narrow Bash(npm test) allow-list is not flagged.
+    assert len(unsafe) == 2
+    shell = [c for c in result["checks"] if c["id"] == "agent-output-to-shell"]
+    assert len(shell) == 1 and shell[0]["line"] == 18 and shell[0]["severity"] == "high"
