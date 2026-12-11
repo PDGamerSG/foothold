@@ -181,7 +181,7 @@ CALLEE = """
       build:
         runs-on: ubuntu-latest
         steps:
-          - uses: actions/checkout@v4
+          - uses: actions/checkout@v4.1.1
             with:
               ref: ${{ inputs.ref }}
           - run: make
