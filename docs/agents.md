@@ -99,6 +99,7 @@ curl -s https://foothold-query.onrender.com/db/neo4j/query/v2 -H 'Content-Type: 
 | `who_can_reach(jewel)` | Every identity, credential, job and role with a route to one crown jewel |
 | `tested_fixes(finding_id)` | Fixes tested on a copy of the inputs: status, findings closed, flows broken, patch |
 | `run_cypher(cypher)` | Rows of any read-only Cypher query; the store is opened read-only, so writes fail |
+| `check_policies(only)` | Foothold's built-in guardrail policies on the store: which pass, which fail, and the rows behind each failure |
 | `check_edit(file_path, new_content)` | With `--input`: would this edit open a path or break an intended flow (`deny`, `ask` or `none`, with the reason) |
 | `check_patch(patch)` | With `--input`: the paths a unified diff opens or closes and the intended flows it breaks |
 

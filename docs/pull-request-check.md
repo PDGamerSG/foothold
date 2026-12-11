@@ -57,6 +57,9 @@ jobs:
 | `suggest-fixes` | `true` | Test fixes for each opened path on the pull request's inputs and put the best tested patch in the comment |
 | `store-artifact` | empty | Upload the head commit's Relate store (`foothold.rl`) and its viewer page (`foothold.html`) as an artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
+| `policies` | `false` | Check guardrail policies on the head commit with `foothold check` (built-in, plus `policies:` in `foothold.yml`) and add the result to the comment |
+| `policy-files` | empty | Extra policy files, space-separated |
+| `policies-fail-on` | `high` | Fail when a policy at or above this severity fails (`high`, `medium`, `low`, `never`) |
 
 The comment draws each opened path (up to five) as a Mermaid diagram, which GitHub renders, and, with `suggest-fixes`, adds the best fix tested on the pull request's own inputs as a `diff` block, or the list of what was tried when no fix keeps every intended flow. `foothold diff <base> <head-folder> --markdown --suggest-fixes` writes the same comment locally.
 

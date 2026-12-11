@@ -1,0 +1,41 @@
+# Team guardrails for the Acme fixture, each one read-only Cypher query over the scan.
+# A policy passes when its query returns no rows. Run:
+#   uv run foothold check stores/acme.rl --policy examples/policies.yml
+# The same `policies:` list can live in foothold.yml next to the intended flows.
+policies:
+  - id: no-pr-target-job-to-data
+    title: No job a pull_request_target event starts reaches a crown jewel
+    severity: high
+    why: >
+      pull_request_target runs with the base repository's secrets and OIDC token; a job it
+      starts must stay away from production data whatever the pull request contains.
+    refs: ["OWASP CICD-SEC-4 Poisoned Pipeline Execution"]
+    cypher: |
+      MATCH (w:Workflow)-[:HAS_JOB]->(j:Job)
+      WHERE 'pull_request_target' IN w.triggers
+      MATCH p = ACYCLIC (j)-[:CAN_RUN_CODE_IN|RUNS_ON|ASSUMES_VIA_OIDC|CAN_ASSUME|CAN_ESCALATE_TO|ALLOWED]->{1,8}(t:Resource {crown_jewel: true})
+      WHERE none(r IN relationships(p) WHERE r.verdict = 'unreachable')
+      RETURN j.key AS subject, t.name AS target, min(length(p)) AS hops
+      ORDER BY subject, target
+
+  - id: contractor-no-prod-data
+    title: The contractor's laptop reaches no crown jewel
+    severity: high
+    why: Contractors get preview access only; production data goes through the API.
+    cypher: |
+      MATCH (f:Finding)-[:STARTS_AT]->(s:Identity {key: 'dev-sam'})
+      WHERE f.verdict <> 'unreachable'
+      MATCH (f)-[:REACHES]->(t)
+      RETURN f.key AS finding, s.name AS subject, t.name AS target, f.verdict AS detail
+      ORDER BY finding
+
+  - id: few-footholds-per-jewel
+    title: At most three footholds reach each crown jewel
+    severity: medium
+    why: More starting points than that means access is spreading faster than it is reviewed.
+    cypher: |
+      MATCH (f:Finding {verdict: 'reachable'})-[:REACHES]->(t:Resource)
+      WITH t, count(DISTINCT f.foothold) AS footholds
+      WHERE footholds > 3
+      RETURN t.name AS subject, footholds AS detail
+      ORDER BY subject
