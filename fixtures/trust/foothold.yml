@@ -1,0 +1,25 @@
+# Trust-policy footholds for the fictional company "Globex". Every name, account
+# number and identity in this folder is made up.
+org: globex
+aws_account: "111122223333"
+
+# Another account Globex runs: a foothold, but not an outsider.
+trusted_accounts: ["555566667777"]
+
+repos:
+  - full_name: globex/app
+    path: repos/globex-app
+    visibility: public
+    default_branch: main
+
+crown_jewels:
+  - arn: arn:aws:s3:::globex-ledger-exports
+    reason: Ledger exports with customer payment history
+    actions: ["s3:GetObject"]
+
+intended_flows:
+  - id: release-upload
+    description: The release job uploads the ledger export.
+    from: globex/app:.github/workflows/release.yml#release
+    action: s3:PutObject
+    resource: arn:aws:s3:::globex-ledger-exports/2026/export.csv

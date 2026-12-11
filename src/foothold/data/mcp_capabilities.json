@@ -1,53 +1,66 @@
 {
-  "about": "Well-known MCP servers whose tools return text that anyone outside the organisation can write. A server listed with reads_untrusted true lets that text reach the agent. Match is a package name (without version) or a substring of a remote URL. Each entry cites the public write-up it rests on.",
+  "about": "Well-known MCP servers whose tools return text that anyone outside the organisation can write. A server listed with reads_untrusted true lets that text reach the agent. Match is a package name (without version) or a substring of a remote URL. Each entry cites the public write-up it rests on. A server listed with sends_out true can send data where anyone outside the organisation can read it; with a reader and a credential on the same agent, that makes Simon Willison's lethal trifecta (https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/).",
   "servers": [
     {
       "match": "@modelcontextprotocol/server-github",
       "reads_untrusted": true,
       "what": "issues, pull requests and comments on public repositories",
-      "source": "https://invariantlabs.ai/blog/mcp-github-vulnerability"
+      "source": "https://invariantlabs.ai/blog/mcp-github-vulnerability",
+      "sends_out": true,
+      "sends_what": "issues, comments and pull requests on public repositories"
     },
     {
       "match": "github/github-mcp-server",
       "reads_untrusted": true,
       "what": "issues, pull requests and comments on public repositories",
-      "source": "https://invariantlabs.ai/blog/mcp-github-vulnerability"
+      "source": "https://invariantlabs.ai/blog/mcp-github-vulnerability",
+      "sends_out": true,
+      "sends_what": "issues, comments and pull requests on public repositories"
     },
     {
       "match": "api.githubcopilot.com/mcp",
       "reads_untrusted": true,
       "what": "issues, pull requests and comments on public repositories",
-      "source": "https://invariantlabs.ai/blog/mcp-github-vulnerability"
+      "source": "https://invariantlabs.ai/blog/mcp-github-vulnerability",
+      "sends_out": true,
+      "sends_what": "issues, comments and pull requests on public repositories"
     },
     {
       "match": "@supabase/mcp-server-supabase",
       "reads_untrusted": true,
       "what": "database rows written by end users, such as support tickets",
-      "source": "https://generalanalysis.com/blog/supabase-mcp-blog"
+      "source": "https://generalanalysis.com/blog/supabase-mcp-blog",
+      "sends_out": false
     },
     {
       "match": "@sentry/mcp-server",
       "reads_untrusted": true,
       "what": "error events whose text a caller of the monitored service controls",
-      "source": "https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-2026/"
+      "source": "https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-2026/",
+      "sends_out": false
     },
     {
       "match": "mcp.sentry.dev",
       "reads_untrusted": true,
       "what": "error events whose text a caller of the monitored service controls",
-      "source": "https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-2026/"
+      "source": "https://labs.cloudsecurityalliance.org/research/csa-research-note-agentjacking-mcp-sentry-injection-2026/",
+      "sends_out": false
     },
     {
       "match": "mcp-server-fetch",
       "reads_untrusted": true,
       "what": "any web page",
-      "source": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/"
+      "source": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+      "sends_out": true,
+      "sends_what": "a request to any URL, with data in the address"
     },
     {
       "match": "@playwright/mcp",
       "reads_untrusted": true,
       "what": "any web page",
-      "source": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/"
+      "source": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+      "sends_out": true,
+      "sends_what": "a request to any URL the browser opens, with data in the address or a form"
     }
   ]
 }

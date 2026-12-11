@@ -12,7 +12,7 @@ from foothold.config import Config, load_config
 from foothold.flows import FlowResult, check_flows
 from foothold.model import Graph
 from foothold.paths import Finding, find_paths, write_findings
-from foothold.scouts import agents, aws, github, identities, intent
+from foothold.scouts import agents, aws, github, identities, intent, trust
 from foothold.store import open_store, write_graph
 
 
@@ -71,6 +71,7 @@ def build(root: str | Path) -> Build:
         notes.append("no aws/authz.json; AWS layer skipped")
     else:
         notes.extend(aws_layer.notes)
+    notes.extend(trust.scout(cfg, graph, aws_layer))
     gh_layer = github.scout(cfg, graph, aws_layer)
     notes.extend(gh_layer.notes)
     return Build(root, cfg, graph, notes, aws_layer, gh_layer, agent_layer)

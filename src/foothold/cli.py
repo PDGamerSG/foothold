@@ -690,6 +690,78 @@ def cmd_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check(args: argparse.Namespace) -> int:
+    import json
+    import tempfile
+
+    from foothold import policies
+    from foothold.store import open_store
+
+    extra: list = []
+    try:
+        for f in args.policy or []:
+            extra += policies.load_file(f)
+        target = Path(args.store)
+        if target.is_dir() and (target / "foothold.yml").is_file():
+            extra = policies.load_file(target) + extra
+        chosen = policies.select(extra, args.only, built_in=not args.no_built_in)
+    except policies.PolicyError as exc:
+        console.print(f"[red]policy error:[/red] {exc}")
+        return 2
+    if args.list:
+        rows = [
+            {"id": p.id, "severity": p.severity, "title": p.title, "source": p.source}
+            for p in chosen
+        ]
+        _print_rows(rows, args.json, "Policies")
+        return 0
+    with tempfile.TemporaryDirectory(prefix="foothold-check-") as tmp:
+        if target.is_dir():
+            from foothold.scan import run_scan
+
+            try:
+                store = run_scan(target, Path(tmp) / "scan.rl").store
+            except ConfigError as exc:
+                console.print(f"[red]config error:[/red] {exc}")
+                return 2
+            ctx = open_store(store, readonly=True)
+        else:
+            ctx = _open_existing(args.store)
+            if ctx is None:
+                return 2
+        with ctx as db:
+            results = policies.run(db, chosen)
+    if args.sarif:
+        Path(args.sarif).write_text(
+            json.dumps(policies.sarif(results, args.uri_base or ""), indent=2) + "\n"
+        )
+    if args.markdown_out:
+        Path(args.markdown_out).write_text(policies.markdown(results))
+    if args.json:
+        print(json.dumps([r.as_dict() for r in results], indent=2, default=str))
+    elif args.markdown:
+        print(policies.markdown(results), end="")
+    else:
+        print(policies.text(results))
+    return 1 if policies.failing(results, args.fail_on) else 0
+
+
+def cmd_export(args: argparse.Namespace) -> int:
+    from foothold import export
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        text = export.export(db, args.format, "all" if args.all else "attack")
+    if args.output and args.output != "-":
+        Path(args.output).write_text(text)
+        console.print(f"wrote {args.output} ({args.format})")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
 def cmd_choke(args: argparse.Namespace) -> int:
     from foothold import queries
 
@@ -1313,6 +1385,52 @@ def build_parser() -> argparse.ArgumentParser:
     )
     q.add_argument("--json", action="store_true", help="print JSON")
     q.set_defaults(func=cmd_query)
+
+    check = sub.add_parser(
+        "check", help="check guardrail policies, each a read-only Cypher query, against a scan"
+    )
+    check.add_argument(
+        "store", help="store written by `foothold scan`, or an input folder to scan first"
+    )
+    check.add_argument(
+        "--policy",
+        action="append",
+        metavar="FILE",
+        help="YAML file with a policies: list (repeatable); an input folder's foothold.yml "
+        "is read too",
+    )
+    check.add_argument("--only", action="append", metavar="ID", help="run only these policies")
+    check.add_argument(
+        "--no-built-in", action="store_true", help="skip Foothold's built-in policies"
+    )
+    check.add_argument(
+        "--fail-on",
+        choices=["high", "medium", "low", "never"],
+        default="high",
+        help="exit 1 when a policy at or above this severity fails (default: high)",
+    )
+    check.add_argument("--list", action="store_true", help="list the policies and exit")
+    check.add_argument("--json", action="store_true", help="print JSON")
+    check.add_argument("--markdown", action="store_true", help="print Markdown")
+    check.add_argument("--markdown-out", metavar="FILE", help="also write Markdown to FILE")
+    check.add_argument("--sarif", metavar="FILE", help="also write violations as SARIF 2.1.0")
+    check.add_argument("--uri-base", help="prefix for SARIF file paths, e.g. infra/foothold/")
+    check.set_defaults(func=cmd_check)
+    exp = sub.add_parser(
+        "export", help="write the graph for BloodHound (OpenGraph), Gephi (GraphML) or Neo4j"
+    )
+    exp.add_argument("store", help="Relate store written by `foothold scan`")
+    exp.add_argument(
+        "--format",
+        choices=["opengraph", "graphml", "cypher"],
+        default="opengraph",
+        help="opengraph (BloodHound), graphml, or a Cypher script (default: opengraph)",
+    )
+    exp.add_argument("-o", "--output", help="file to write (default: standard output)")
+    exp.add_argument(
+        "--all", action="store_true", help="include findings, fixes and evidence nodes too"
+    )
+    exp.set_defaults(func=cmd_export)
 
     choke = sub.add_parser("choke", help="nodes (or facts) that the most routes pass through")
     choke.add_argument("store", help="Relate store written by `foothold scan`")

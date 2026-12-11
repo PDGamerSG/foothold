@@ -388,6 +388,7 @@ def test_foothold_mcp_answers_over_http_without_raw_cypher(acme):
             "blast_radius",
             "who_can_reach",
             "tested_fixes",
+            "check_policies",
             "check_edit",
             "check_patch",
         }

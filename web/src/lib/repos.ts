@@ -82,5 +82,5 @@ export const lineUrl = (repo: string, sha: string, file: string, line: number | 
 export const riskScore = (s: RepoSummary) => s.high * 100 + s.from_anyone * 10 + s.medium;
 
 export const KIND_LABEL: Record<string, string> = {
-  secret: "Secret", token: "Write token", "cloud-role": "Cloud role", runner: "Self-hosted runner",
+  secret: "Secret", token: "Write token", "cloud-role": "Cloud role", runner: "Self-hosted runner", package: "Published package",
 };
