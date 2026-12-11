@@ -136,6 +136,19 @@ _QUERIES = [
         "ORDER BY finding, file, line",
         ("text",),
     ),
+    NamedQuery(
+        "lethal-trifecta",
+        "Which agents read text anyone can write, hold a credential and can send data out?",
+        "MATCH (a:Agent)-[:CONNECTS_TO]->(r:McpServer {reads_untrusted: true}) "
+        "MATCH (a)-[:CONNECTS_TO]->(o:McpServer {sends_out: true}) "
+        "MATCH (a)-[:CONNECTS_TO]->(h:McpServer)-[:HOLDS]->(c:Credential) "
+        f"OPTIONAL MATCH p = ACYCLIC (c)-[:{A}]->{{1,{MAX_HOPS}}}"
+        "(t:Resource {crown_jewel: true}) "
+        "WHERE none(x IN relationships(p) WHERE x.verdict = 'unreachable') "
+        "RETURN a.name AS agent, a.key AS key, collect(DISTINCT r.name) AS reads_untrusted, "
+        "collect(DISTINCT o.name) AS sends_out, collect(DISTINCT h.name) AS holds_credential, "
+        "collect(DISTINCT t.name) AS crown_jewels ORDER BY agent",
+    ),
 ]
 
 CATALOG: dict[str, NamedQuery] = {q.name: q for q in _QUERIES}

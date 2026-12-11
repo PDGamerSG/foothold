@@ -174,6 +174,8 @@ export const CHECK_LABEL: Record<string, string> = {
   "unpinned-action": "Third-party action used by tag",
   "self-hosted-runner": "Self-hosted runner in a public repository",
   "no-permissions": "No permissions block",
+  "agent-unsandboxed": "AI agent runs without its permission checks or sandbox",
+  "agent-output-to-shell": "AI agent's output pasted into a shell script",
   "cache-poisoning": "Restores a cache that outsider-run jobs can write",
   "outsider-can-push": "Outsider-run job can push to the repository",
   "pr-runs-on-self-hosted": "Fork pull requests run on a self-hosted runner",

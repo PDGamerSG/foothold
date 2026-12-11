@@ -22,7 +22,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Tested fixes | Applies each candidate fix to a copy of the input files and scans again from scratch. A fix counts only if it closes the route and every declared intended flow still works |
 | Remediation plan | Picks the fewest tested patches that close every route and verifies them as one change. On the example: 5 patches close 12 of 13 routes and break no intended flow |
 | Pull request check | Compares the base and head of a pull request, comments with each opened route drawn as a diagram and the best tested fix, and fails the check when a route opens |
-| AI agent coverage | Reads the MCP configuration coding agents start, and stops a coding agent's edit before it opens a route (`foothold gate` for Claude Code, Codex and Gemini CLI) |
+| AI agent coverage | Reads the MCP configuration coding agents start, names the lethal trifecta (untrusted reader, credential and a way out on one agent), flags CI agents run without guard rails, and stops a coding agent's edit before it opens a route (`foothold gate` for Claude Code, Codex and Gemini CLI) |
 | Any public repository | Scans one public repository's workflows for routes from any GitHub user, action maintainer or image publisher to the secrets, tokens, cloud roles, runners and published packages its jobs hold, joins jobs through shared caches, pushes and runners, and lists 15 single-file workflow checks |
 | Graph questions | Choke points, blast radius, who can reach a resource, an access review and any read-only Cypher, from the command line, a live dashboard, an HTTP API or MCP |
 | History | Records each scan as a revision and shows when every route was first seen, closed and reopened |
