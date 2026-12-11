@@ -49,6 +49,15 @@ exceptions:
 
 The store records each one as `(:Exception {reason, approved_by, expires, state})-[:ACCEPTS {signature}]->(:Finding)`.
 
+## Other accounts you run
+
+A role whose trust policy names another AWS account lets that account in without any of your workflows, so the scan adds the account as a foothold (rule TR-003 in the [command-line guide](cli.md#who-a-trust-policy-lets-in-by-itself)). List your organization's own other accounts in `foothold.yml` so they are not treated as outsiders; each is 12 digits:
+
+```yaml
+trusted_accounts:
+  - "444455556666"
+```
+
 ## GitHub OIDC subject format
 
 Repositories created, renamed or transferred on github.com after 2026-07-15, and older ones that opted in, present an immutable OIDC subject, `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/main` instead of `repo:OWNER/REPO:ref:refs/heads/main`. A trust policy written for one format does not match the other. Declare the format per repo in `foothold.yml`:

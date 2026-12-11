@@ -26,6 +26,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Any public repository | Scans one public repository's workflows for routes from any GitHub user or action maintainer to the secrets, tokens, cloud roles and runners its jobs hold |
 | Graph questions | Choke points, blast radius, who can reach a resource, an access review and any read-only Cypher, from the command line, a live dashboard, an HTTP API or MCP |
 | History | Records each scan as a revision and shows when every route was first seen, closed and reopened |
+| Trust policy footholds | Finds who a role's trust policy lets in without any of your workflows: any GitHub user, another repository of the organization, another AWS account or any AWS principal, each with a tested fix |
 | Guardrail policies | Checks rules a team agrees on, each a read-only Cypher query whose rows are violations: nine built in, more in `foothold.yml` (`foothold check`, the Action and the dashboard) |
 
 ## For judges

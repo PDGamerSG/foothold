@@ -171,6 +171,24 @@ DO_NOT_TRACK=1 relate --database stores/acme.rl --read-only --mode table \
   "MATCH (f:Finding {key: 'F-5b7793'})-[s:STEP]->(n) RETURN s.order, labels(n)[0], coalesce(n.name, n.key) ORDER BY s.order"
 ```
 
+## Who a trust policy lets in by itself
+
+The GitHub layer asks whether a role trusts each scanned job's OIDC token. A trust policy can also let people in without any of your workflows, so the scan adds them as footholds (`src/foothold/scouts/trust.py`), using the same trust evaluation with a request an outsider controls:
+
+| Rule | Trust policy | Foothold | Verdict |
+|---|---|---|---|
+| TR-001 | Accepts a GitHub OIDC token with no `sub` condition, or one any owner matches (including `repo:org*` without the slash, which an owner named `org-anything` matches) | Any GitHub user: anyone can create a repository and run a workflow there | `reachable` |
+| TR-002 | Accepts a token from any repository of the organization (`repo:org/*`) | Anyone who can push a workflow to a repository the scan does not cover | `unknown` (an organization setting) |
+| TR-003 | Names another AWS account or a principal in one | That account; `trusted_accounts:` in `foothold.yml` marks your own other accounts | `reachable`, or `unknown` with `sts:ExternalId` |
+| TR-004 | `"Principal": "*"` or `{"AWS": "*"}` | Any AWS account, unless `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths` or a fixed `aws:PrincipalAccount` keeps outsiders out | from the conditions |
+
+`foothold fix` tests a fix for each: trust only the OIDC subjects the intended flows need (`narrow-oidc-sub`), remove the outside account from the trust policy (`remove-trust-account`), or trust only this account's principals instead of `*` (`trust-own-account`). [`fixtures/trust`](../fixtures/trust) is a fictional company with one role of each kind, plus two that keep outsiders out (an organization condition and an exact branch subject):
+
+```bash
+uv run foothold scan fixtures/trust --out scans/trust.rl && uv run foothold paths scans/trust.rl
+uv run foothold fix fixtures/trust --all
+```
+
 ## Access review
 
 `foothold reach <store> --all` lists, for every crown jewel, each identity, credential, agent, job and principal with a route to it: its shortest route (reachable before unknown), hop count, verdict, and the file and line behind the first hop. The header names the store by SHA-256, its scan time and the scan scope, so a saved review traces back to one scan.
