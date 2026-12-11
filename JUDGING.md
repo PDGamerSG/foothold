@@ -7,6 +7,7 @@ Each judging area of the Relate by Neo4j Hackathon 2026, the command or file tha
 | Time | What to do | What you should see |
 | --- | --- | --- |
 | 1 minute | Open [foothold.pallabdas.me](https://foothold.pallabdas.me/) | The landing page with 13 attack paths (23 routes in all) to production data, 12 of 13 closed by 5 tested patches, 0 intended flows broken |
+| 2 minutes | Play [the demo](https://foothold.pallabdas.me/demo) | A captioned walkthrough built from the committed scan: the problem, the graph, one route with its evidence, tested fixes, the plan, a failing pull request check, a coding agent's edit denied, and where Foothold runs |
 | 3 minutes | Take [the tour](https://foothold.pallabdas.me/tour) | Six stops, each linking to the full page: three run a live Cypher query on the hosted Relate store, one runs a live pull-request check on the hosted API, and two show the committed example data |
 | 1 minute | `uv run foothold why stores/acme.rl F-5b7793` | One route from any GitHub user to the customer data in 4 hops, with the file and line behind each hop |
 | About 10 minutes | `scripts/verify.sh` | Every CI check on your machine, ending with `All checks passed.` |

@@ -184,6 +184,7 @@ export const CHECK_LABEL: Record<string, string> = {
   "insecure-commands": "Deprecated workflow commands switched back on",
   "hardcoded-container-credentials": "Registry password written into the workflow",
   "unpinned-image": "Container image not pinned by digest",
+  "unparseable-workflow": "Workflow file could not be parsed",
   "github-env": "Writes to GITHUB_ENV in a job an outsider can start",
   "bot-conditions": "Bot check that an outsider can satisfy",
   "unsound-condition": "Condition that is always true",

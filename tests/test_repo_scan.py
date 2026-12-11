@@ -121,6 +121,44 @@ def test_one_store_for_many_repositories_joins_shared_footholds(tmp_path: Path) 
     assert len({(r["repository"], r["job"]) for r in jobs}) == len(jobs)
 
 
+def test_a_workflow_that_is_not_valid_yaml_is_reported_and_the_rest_still_scanned() -> None:
+    good = (
+        "on: push\n"
+        "jobs:\n"
+        "  docs:\n"
+        "    runs-on: ubuntu-latest\n"
+        "    env:\n"
+        "      KEY: ${{ secrets.API_KEY }}\n"
+        "    steps:\n"
+        "      - uses: tj-actions/changed-files@v45\n"
+    )
+    # A tab where YAML wants spaces: PyYAML refuses it. GitHub's parser may not, so the file is
+    # reported high and the scan says it is incomplete, rather than quietly dropping its routes.
+    bad = "on: push\njobs:\n  build:\n\truns-on: ubuntu-latest\n"
+    r = scan_workflows(
+        "example-org/app",
+        {".github/workflows/docs.yml": good, ".github/workflows/broken.yml": bad},
+    )
+    bad_checks = [c for c in r["checks"] if c["id"] == "unparseable-workflow"]
+    assert len(bad_checks) == 1
+    c = bad_checks[0]
+    assert c["file"] == ".github/workflows/broken.yml"
+    assert c["line"] == 4
+    assert c["severity"] == "high"
+    assert "not reported" in c["detail"]
+    assert r["summary"]["unparsed"] == [".github/workflows/broken.yml"]
+    # The valid file is still scanned: the tag owner reaches its secret.
+    assert any(f["foothold"] == "Maintainer of tj-actions/changed-files" for f in r["findings"])
+
+
+def test_a_repository_whose_only_workflow_is_invalid_scans_to_no_routes() -> None:
+    r = scan_workflows("example-org/app", {".github/workflows/x.yml": "jobs: [\n"})
+    assert r["summary"]["routes"] == 0
+    assert [c["id"] for c in r["checks"]] == ["unparseable-workflow"]
+    assert r["summary"]["unparsed"] == [".github/workflows/x.yml"]
+    assert r["summary"]["high"] == 1
+
+
 # --- --ref: the workflows at a given commit, tag or branch (network mocked) ---------------
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
