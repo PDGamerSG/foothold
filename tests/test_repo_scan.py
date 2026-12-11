@@ -119,3 +119,116 @@ def test_one_store_for_many_repositories_joins_shared_footholds(tmp_path: Path) 
     ).items()
     jobs = org["queries"]["repo-choke-jobs"]["rows"]
     assert len({(r["repository"], r["job"]) for r in jobs}) == len(jobs)
+
+
+# --- --ref: the workflows at a given commit, tag or branch (network mocked) ---------------
+
+SHA = "0123456789abcdef0123456789abcdef01234567"
+HEAD = "fedcba9876543210fedcba9876543210fedcba98"
+CI = "on: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n"
+
+
+def _fake_github(monkeypatch) -> list[tuple[str, str | None]]:
+    """Answer the GitHub API calls fetch_workflows makes; record each (url, accept)."""
+    calls: list[tuple[str, str | None]] = []
+
+    def get(url, token, deadline, raw=False, accept=None):
+        calls.append((url, accept))
+        api = repo_scan.API + "/repos/example-org/app"
+        if url == api:
+            return {"private": False, "visibility": "public", "default_branch": "main"}
+        if url == api + "/git/ref/heads/main":
+            return {"object": {"sha": HEAD}}
+        if url.startswith(api + "/commits/"):
+            assert accept == "application/vnd.github.sha"
+            return SHA + "\n"
+        if url.startswith(api + "/contents/.github/workflows?ref="):
+            return [{"type": "file", "name": "ci.yml", "path": ".github/workflows/ci.yml"}]
+        if url.startswith(api + "/contents/.github/workflows/ci.yml?ref="):
+            assert raw
+            return CI
+        raise AssertionError(f"unexpected call {url}")
+
+    monkeypatch.setattr(repo_scan, "_get", get)
+    return calls
+
+
+def test_fetch_at_a_ref_resolves_it_to_a_commit_and_reads_the_files_there(monkeypatch) -> None:
+    calls = _fake_github(monkeypatch)
+    got = repo_scan.fetch_workflows("example-org/app", "tok", ref="v45")
+    assert got["sha"] == SHA and got["ref"] == "v45" and got["default_branch"] == "main"
+    assert got["files"] == {".github/workflows/ci.yml": CI}
+    urls = [u for u, _ in calls]
+    assert repo_scan.API + "/repos/example-org/app/commits/v45" in urls
+    assert not any("/git/ref/heads/" in u for u in urls)
+    assert all(u.endswith(f"?ref={SHA}") for u in urls if "/contents/" in u)
+
+
+def test_fetch_without_a_ref_reads_the_default_branch_head(monkeypatch) -> None:
+    calls = _fake_github(monkeypatch)
+    got = repo_scan.fetch_workflows("example-org/app")
+    assert got["sha"] == HEAD and got["ref"] == "main"
+    assert not any("/commits/" in u for u, _ in calls)
+
+
+def test_a_branch_with_a_slash_stays_one_path(monkeypatch) -> None:
+    calls = _fake_github(monkeypatch)
+    repo_scan.fetch_workflows("example-org/app", ref="release/1.x")
+    assert repo_scan.API + "/repos/example-org/app/commits/release/1.x" in [u for u, _ in calls]
+
+
+@pytest.mark.parametrize(
+    "bad", ["", "a b", "../main", "main..dev", "-x", "/main", "main/", "v1.lock", "a?b", "x#y"]
+)
+def test_refs_are_checked_before_any_request(monkeypatch, bad: str) -> None:
+    calls = _fake_github(monkeypatch)
+    with pytest.raises(RepoScanError) as exc:
+        repo_scan.fetch_workflows("example-org/app", ref=bad)
+    assert exc.value.code == "bad_ref" and calls == []
+
+
+def test_a_ref_github_does_not_name_a_commit_for_is_refused(monkeypatch) -> None:
+    monkeypatch.setattr(repo_scan, "_get", lambda *a, **k: "<html>not a sha</html>")
+    with pytest.raises(RepoScanError) as exc:
+        repo_scan._commit_sha("example-org/app", "v1", None, 1e12)
+    assert exc.value.code == "upstream"
+
+
+def _http_error(monkeypatch, code: int, headers: dict) -> None:
+    import email.message
+    import urllib.error
+
+    msg = email.message.Message()
+    for k, v in headers.items():
+        msg[k] = v
+
+    def urlopen(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, code, "error", msg, None)
+
+    monkeypatch.setattr(repo_scan.urllib.request, "urlopen", urlopen)
+
+
+def test_an_unknown_ref_is_not_found_and_a_spent_rate_limit_says_so(monkeypatch) -> None:
+    url = repo_scan.API + "/repos/example-org/app/commits/nope"
+    _http_error(monkeypatch, 422, {})
+    with pytest.raises(RepoScanError) as exc:
+        repo_scan._get(url, None, 1e12, accept="application/vnd.github.sha")
+    assert exc.value.code == "not_found"
+    _http_error(monkeypatch, 403, {"x-ratelimit-remaining": "0"})
+    with pytest.raises(RepoScanError) as exc:
+        repo_scan._get(url, None, 1e12, accept="application/vnd.github.sha")
+    assert exc.value.code == "rate_limited"
+
+
+def test_cli_passes_the_ref_and_keeps_the_scanned_commit(monkeypatch, capsys) -> None:
+    _fake_github(monkeypatch)
+    assert main(["repo", "example-org/app", "--ref", "v45", "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["sha"] == SHA and out["ref"] == "v45" and out["default_branch"] == "main"
+    assert main(["repo", "example-org/app", "--ref", "v45"]) == 0
+    assert f"at {SHA[:12]} (v45)" in capsys.readouterr().out
+
+
+def test_cli_refuses_a_ref_with_a_local_folder(tmp_path: Path, capsys) -> None:
+    assert main(["repo", "example-org/app", "--path", str(tmp_path), "--ref", "v1"]) == 2
+    assert "not both" in capsys.readouterr().out

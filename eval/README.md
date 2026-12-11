@@ -142,6 +142,8 @@ line evidence on every hop and has an accepted tested fix for each. The mapping 
 each real step to a Foothold relationship, sources, and what Foothold would not have
 seen: [incidents/README.md](incidents/README.md).
 
+Backtest on real files: `foothold repo --ref` on three real repositories at commits from before the tj-actions/changed-files compromise finds the route from the tag owner to the job's secrets in two and misses the reported target, coinbase/agentkit, whose leaked token came from a repository setting ([backtests/README.md](backtests/README.md)).
+
 ## Scale
 
 `scripts/bench_scale.py` writes a seeded, fictional account and times Foothold on it:

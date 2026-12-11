@@ -24,6 +24,7 @@ import re
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -38,6 +39,9 @@ from foothold.sourcemap import SourceDoc, pointer
 from foothold.store import open_store, query, write_graph
 
 REPO_RE = re.compile(r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
+# A commit SHA, tag or branch: git's ref rules, narrowed to the characters real refs use.
+REF_RE = re.compile(r"^[A-Za-z0-9._/+-]{1,200}$")
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 API = "https://api.github.com"
 MAX_FILES = 50
 MAX_BYTES = 256 * 1024
@@ -75,7 +79,7 @@ QUERIES = ("choke-points", "choke-edges", "exposure", "who-can-reach")
 
 class RepoScanError(Exception):
     """A repository that cannot be fetched or scanned. code is one of not_found,
-    private_or_missing, rate_limited, too_large, upstream, bad_repo."""
+    private_or_missing, rate_limited, too_large, upstream, bad_repo, bad_ref."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -90,17 +94,34 @@ def check_repo(repo: str) -> str:
     return repo
 
 
+def check_ref(ref: str) -> str:
+    """A commit SHA, tag or branch name as git allows it, so it is safe in an API path."""
+    ref = ref.strip()
+    if (
+        not REF_RE.match(ref)
+        or ".." in ref
+        or "//" in ref
+        or ref.startswith(("/", "-", "."))
+        or ref.endswith(("/", ".", ".lock"))
+    ):
+        raise RepoScanError("bad_ref", "give a commit SHA, tag or branch name")
+    return ref
+
+
 # --- Fetch (network) ---------------------------------------------------------------------
 
 
-def _get(url: str, token: str | None, deadline: float, raw: bool = False) -> Any:
+def _get(
+    url: str, token: str | None, deadline: float, raw: bool = False, accept: str | None = None
+) -> Any:
     if not url.startswith(API + "/"):
         raise RepoScanError("upstream", "only api.github.com is used")
     left = deadline - time.monotonic()
     if left <= 0:
         raise RepoScanError("upstream", "GitHub did not answer in time")
     headers = {
-        "Accept": "application/vnd.github.raw" if raw else "application/vnd.github+json",
+        "Accept": accept
+        or ("application/vnd.github.raw" if raw else "application/vnd.github+json"),
         "User-Agent": "foothold-repo-scan",
         "X-GitHub-Api-Version": "2022-11-28",
     }
@@ -113,6 +134,8 @@ def _get(url: str, token: str | None, deadline: float, raw: bool = False) -> Any
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise RepoScanError("not_found", "no such public repository or file") from None
+        if exc.code == 422 and "/commits/" in url:
+            raise RepoScanError("not_found", "no such commit, tag or branch") from None
         if exc.code in (403, 429) and exc.headers.get("x-ratelimit-remaining") == "0":
             raise RepoScanError(
                 "rate_limited", "GitHub's rate limit is used up; try later"
@@ -122,20 +145,35 @@ def _get(url: str, token: str | None, deadline: float, raw: bool = False) -> Any
         raise RepoScanError("upstream", f"GitHub is not reachable: {exc}") from None
     if len(body) > MAX_BYTES:
         raise RepoScanError("too_large", f"a file is over {MAX_BYTES // 1024} KiB")
-    return body.decode("utf-8", "replace") if raw else json.loads(body)
+    return body.decode("utf-8", "replace") if raw or accept else json.loads(body)
 
 
-def fetch_workflows(repo: str, token: str | None = None) -> dict:
-    """The workflow files of a public repository at the head of its default branch:
-    {"files": {".github/workflows/x.yml": text}, "sha", "default_branch", "fork", "private"}."""
+def _commit_sha(repo: str, ref: str, token: str | None, deadline: float) -> str:
+    """The commit a SHA, tag or branch names (an annotated tag is followed to its commit)."""
+    url = f"{API}/repos/{repo}/commits/{urllib.parse.quote(ref, safe='/')}"
+    sha = str(_get(url, token, deadline, accept="application/vnd.github.sha")).strip()
+    if not SHA_RE.match(sha):
+        raise RepoScanError("upstream", f"GitHub did not name a commit for {ref}")
+    return sha
+
+
+def fetch_workflows(repo: str, token: str | None = None, ref: str | None = None) -> dict:
+    """The workflow files of a public repository at the head of its default branch, or at ref
+    (a commit SHA, tag or branch) when given: {"files": {".github/workflows/x.yml": text}, "sha",
+    "ref", "default_branch", "fork", "private"}. sha is always the full commit scanned."""
     repo = check_repo(repo)
+    if ref is not None:
+        ref = check_ref(ref)
     deadline = time.monotonic() + TIMEOUT
     meta = _get(f"{API}/repos/{repo}", token, deadline)
     if meta.get("private") or meta.get("visibility", "public") != "public":
         raise RepoScanError("private_or_missing", "only public repositories are scanned")
     branch = meta.get("default_branch") or "main"
-    ref = _get(f"{API}/repos/{repo}/git/ref/heads/{branch}", token, deadline)
-    sha = (ref.get("object") or {}).get("sha", "")
+    if ref is None:
+        head = _get(f"{API}/repos/{repo}/git/ref/heads/{branch}", token, deadline)
+        sha = (head.get("object") or {}).get("sha", "")
+    else:
+        sha = _commit_sha(repo, ref, token, deadline)
     try:
         listing = _get(f"{API}/repos/{repo}/contents/.github/workflows?ref={sha}", token, deadline)
     except RepoScanError as exc:
@@ -161,6 +199,7 @@ def fetch_workflows(repo: str, token: str | None = None) -> dict:
     return {
         "files": files,
         "sha": sha,
+        "ref": ref or branch,
         "default_branch": branch,
         "fork": bool(meta.get("fork")),
         "private": False,
@@ -849,9 +888,10 @@ def _evidence(db, key: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def scan_repo(repo: str, token: str | None = None) -> dict:
-    """Fetch a public repository's workflows from GitHub and scan them."""
-    got = fetch_workflows(repo, token)
+def scan_repo(repo: str, token: str | None = None, ref: str | None = None) -> dict:
+    """Fetch a public repository's workflows from GitHub (at ref, or the default branch head)
+    and scan them."""
+    got = fetch_workflows(repo, token, ref)
     out = scan_workflows(repo, got["files"], got["sha"])
-    out.update(default_branch=got["default_branch"], fork=got["fork"])
+    out.update(ref=got["ref"], default_branch=got["default_branch"], fork=got["fork"])
     return out
