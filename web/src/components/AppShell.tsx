@@ -1,6 +1,6 @@
 import {
   ActivityIcon, BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
-  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MapIcon, MessagesSquareIcon, MoonIcon, NetworkIcon, PlayCircleIcon, PlusIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
+  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, ListOrderedIcon, MapIcon, MessagesSquareIcon, MoonIcon, NetworkIcon, PlayCircleIcon, PlusIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearch } from "wouter";
@@ -24,7 +24,6 @@ export const NAV: { label: string; items: Item[] }[] = [
   {
     label: "Start",
     items: [
-      { href: "/", label: "Home", icon: HouseIcon },
       { href: "/demo", label: "Watch the demo", icon: PlayCircleIcon },
       { href: "/tour", label: "Start here", icon: CompassIcon },
       { href: "/dashboard", label: "Live dashboard", icon: GaugeIcon },
@@ -224,11 +223,12 @@ function Nav() {
 }
 
 /**
- * The app's frame, rendered once around every route, the landing page included: navigation in a collapsible sidebar
+ * The app's frame, rendered once around every route except the landing page: navigation in a collapsible sidebar
  * on the left (a sheet on phones), the page on the right. Because it does not remount when the page changes, the
  * sidebar keeps its scroll position, its folded or open state, and nothing in it flashes. ⌘B or Ctrl+B folds it.
  */
 export function AppFrame({ children }: { children: ReactNode }) {
+  const [loc] = useLocation();
   const [open, setOpenState] = useState(savedOpen);
   const [folded, setFolded] = useState<boolean | null>(null);
   const onOpenChange = useCallback((v: boolean) => {
@@ -237,6 +237,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
     try { localStorage.setItem(OPEN_KEY, v ? "open" : "closed"); } catch { /* storage blocked */ }
   }, [folded]);
   const ctx = useMemo(() => ({ fold: setFolded }), []);
+  // The landing page is full-bleed with its own bar; the sidebar's logo leads back to it.
+  if (loc === "/") return <>{children}</>;
   return (
     <FrameContext.Provider value={ctx}>
       <SidebarProvider className="min-h-full" open={folded === null ? open : !folded} onOpenChange={onOpenChange}>
