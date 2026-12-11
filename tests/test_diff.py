@@ -194,17 +194,18 @@ def add_exceptions(root, entries):
     path.write_text(text)
 
 
-def _pass_role_change(acme, tmp_path, expires):
+def _pass_role_change(acme, tmp_path, expires, *, on_base=True):
+    """A change that opens four paths. The exceptions for them are on the head side,
+    and on the base side too (approved in an earlier change) unless on_base is False."""
     before = tmp_path / "before"
     after = tmp_path / "after"
     shutil.copytree(acme, before)
     shutil.copytree(acme, after)
     authz = before / "aws" / "authz.json"
     authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
-    add_exceptions(
-        after,
-        [{"finding": f, "expires": expires.get(f, "2099-01-01")} for f in OPENED_BY_PASS_ROLE],
-    )
+    entries = [{"finding": f, "expires": expires.get(f, "2099-01-01")} for f in OPENED_BY_PASS_ROLE]
+    for root in (before, after) if on_base else (after,):
+        add_exceptions(root, entries)
     return before, after
 
 
@@ -227,11 +228,33 @@ def test_expired_exception_fails_with_its_date(acme, tmp_path, capsys):
     assert main(["diff", str(same), str(same), "--fail-on-new"]) == 1
 
 
+def test_a_change_cannot_accept_the_paths_it_opens(acme, tmp_path, capsys):
+    before, after = _pass_role_change(acme, tmp_path, {}, on_base=False)
+    assert main(["diff", str(before), str(after), "--markdown", "--fail-on-new"]) == 1
+    md = capsys.readouterr().out
+    assert "**Accepted risk**" not in md
+    assert "F-5b7793: added, until 2099-01-01" in md
+    assert "takes effect once it is on the base branch" in md
+    # Once the exceptions are on the base side, the same change passes.
+    add_exceptions(before, [{"finding": f, "expires": "2099-01-01"} for f in OPENED_BY_PASS_ROLE])
+    assert main(["diff", str(before), str(after), "--fail-on-new"]) == 0
+
+
+def test_a_change_cannot_extend_an_exception_for_itself(acme, tmp_path, capsys):
+    before, after = _pass_role_change(acme, tmp_path, {"F-5b7793": "2020-01-31"})
+    text = (after / "foothold.yml").read_text()
+    (after / "foothold.yml").write_text(text.replace('"2020-01-31"', '"2099-12-31"'))
+    assert main(["diff", str(before), str(after), "--markdown", "--fail-on-new"]) == 1
+    md = capsys.readouterr().out
+    assert "exception for F-5b7793 expired on 2020-01-31" in md
+    assert "F-5b7793: changed, now until 2099-12-31" in md
+
+
 def test_exception_for_a_missing_finding_is_listed_as_unused(acme, tmp_path, capsys):
     root = tmp_path / "acme"
     shutil.copytree(acme, root)
     add_exceptions(root, [{"finding": "F-000000", "expires": "2099-01-01"}])
-    assert main(["diff", str(acme), str(root), "--markdown", "--fail-on-new"]) == 0
+    assert main(["diff", str(root), str(root), "--markdown", "--fail-on-new"]) == 0
     assert "unused exception for F-000000" in capsys.readouterr().out
 
 
@@ -278,3 +301,64 @@ def test_exceptions_are_stored_and_checked(acme, tmp_path):
     add_exceptions(bad, [{"finding": "F-1a552d", "expires": "next year"}])
     with pytest.raises(ConfigError, match="expires"):
         load_config(bad)
+
+
+# ---- declarations: crown jewels and identities a change removes
+
+DB_PASSWORD = "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password"
+DB_JEWEL = f"""  - arn: {DB_PASSWORD}
+    reason: Production database password
+    actions: ["secretsmanager:GetSecretValue"]
+"""
+
+
+def _drop_db_jewel(root):
+    path = root / "foothold.yml"
+    text = path.read_text()
+    assert DB_JEWEL in text
+    path.write_text(text.replace(DB_JEWEL, ""))
+
+
+def test_removing_a_crown_jewel_alone_passes_and_says_why_paths_closed(acme, tmp_path, capsys):
+    head = tmp_path / "head"
+    shutil.copytree(acme, head)
+    _drop_db_jewel(head)
+    assert main(["diff", str(acme), str(head), "--markdown", "--fail-on-new"]) == 0
+    md = capsys.readouterr().out
+    assert "**Closed by a declaration, not by a fix**" in md
+    assert f"`F-b45797`: crown jewel {DB_PASSWORD} removed; access may be unchanged" in md
+    assert f"crown jewel {DB_PASSWORD} removed" in md.split("**Declarations changed")[1]
+    assert "| closed | `F-b45797` |" in md and "closed by a declaration" in md
+
+
+def test_removing_a_crown_jewel_with_a_configuration_change_fails(acme, tmp_path, capsys):
+    head = tmp_path / "head"
+    shutil.copytree(acme, head)
+    _drop_db_jewel(head)
+    authz = head / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    assert main(["diff", str(acme), str(head), "--json", "--fail-on-new"]) == 1
+    out = json.loads(capsys.readouterr().out)
+    assert out["declaration_failures"] == [
+        f"crown jewel {DB_PASSWORD} removed, in the same change as configuration (aws/authz.json)"
+    ]
+
+
+def test_removing_an_identity_marks_its_paths_closed_by_a_declaration(acme, tmp_path):
+    from foothold import declarations
+
+    head = tmp_path / "head"
+    shutil.copytree(acme, head)
+    path = head / "identities.yml"
+    data = path.read_text()
+    start = data.index("  - id: dev-sam")
+    end = data.index("  - id: build-runner")
+    path.write_text(data[:start] + data[end:])
+    dec = declarations.compare(acme, head)
+    assert dec.identities_removed == ["dev-sam"] and dec.config_changed == []
+    base = run_scan(acme, tmp_path / "b.rl").findings
+    after = run_scan(head, tmp_path / "h.rl").findings
+    d = diff_findings(base, after)
+    declarations.judge(d, dec)
+    assert set(d.closed_by_declaration) == SAM
+    assert d.declaration_failures == []

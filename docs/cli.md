@@ -17,7 +17,7 @@ Every command runs with `uv run foothold ...` from a checkout after `uv sync` (s
 | `foothold blast <store> <name-or-key>` | Everything one identity, credential, job or role reaches, with tested fixes per crown jewel |
 | `foothold reach <store> <jewel> [--format table\|markdown\|csv]` | Who and what can reach one crown jewel |
 | `foothold reach <store> --all [--format markdown\|csv] [-o file]` | Access review: every crown jewel, everyone with a route, with route and first-hop evidence |
-| `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss]` | Paths a change opens, closes or reroutes, and intended flows it breaks. Each side is a store or an input folder |
+| `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss] [--history STORE]` | Paths a change opens, closes or reroutes, intended flows it breaks, and declarations it changes. Each side is a store or an input folder. With `--history`, opened paths that were closed before are marked reopened |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> --plan [--patch-dir DIR]` | The fewest tested patches that close every path, applied together and verified as one change |
@@ -126,6 +126,16 @@ The history store has its own small schema: `(:Scan {key: REV, at, open})-[:OBSE
 uv run foothold query stores/acme-history.rl \
   "MATCH (s:Scan)<-[:FIRST_SEEN_IN]-(f:Finding) RETURN s.key AS revision, count(f) AS opened ORDER BY opened DESC"
 ```
+
+**A pull request that reopens a closed path says so.** `foothold diff --history STORE` (the Action's `history-store` input) looks up every path the change opens in the history store. A path the history saw closed is marked "reopened" in the table and listed with the revision that closed it and the revision it was first seen in:
+
+```text
+**Paths this change reopens**
+
+- `F-5b7793` (Any GitHub user → acme-prod-customer-data) was closed in `r2` (2026-12-02T10:00:00+00:00), first seen in `r1`
+```
+
+The dashboard's **Ask the graph** answers questions about time ("When did Lena's laptop first reach the customer data?", "Which paths keep coming back?") from the same history store, exported with the site. The hosted endpoint serves the scan store only, so those answers are marked as recorded, not live.
 
 [`stores/acme-history.rl`](../stores/acme-history.rl) is built by `scripts/build_history.sh`, which checks out every commit that changed `fixtures/acme` into a temporary worktree, scans it with the current code and adds it (a commit the current code cannot scan is skipped with a note). With `--history`, the viewer shows "first seen in REV" on each path and a line of open paths per revision on the Overview tab.
 

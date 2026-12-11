@@ -23,12 +23,12 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Routes with evidence | Lists every route from a foothold to a crown jewel across identities, CI, AI agents, AWS and data, with the source file and line behind each hop |
 | Tested fixes | Applies each candidate fix to a copy of the input files and scans again from scratch. A fix counts only if it closes the route and every declared intended flow still works |
 | Remediation plan | Picks the fewest tested patches that close every route and verifies them as one change. On the example: 5 patches close 12 of 13 routes and break no intended flow |
-| Pull request check | Compares the base and head of a pull request, comments with each opened route drawn as a diagram and the best tested fix, and fails the check when a route opens |
+| Pull request check | Compares the base and head of a pull request, comments with each opened route drawn as a diagram and the best tested fix, and fails the check when a route opens. A change cannot accept its own risk or quietly drop a crown jewel or identity |
 | AI agent coverage | Reads the MCP configuration coding agents start, names the lethal trifecta (untrusted reader, credential and a way out on one agent), flags CI agents run without guard rails, and stops a coding agent's edit before it opens a route (`foothold gate` for Claude Code, Codex and Gemini CLI) |
 | Any public repository | Scans one public repository's workflows for routes from any GitHub user, action maintainer or image publisher to the secrets, tokens, cloud roles, runners and published packages its jobs hold, joins jobs through shared caches, pushes and runners, and lists 15 single-file workflow checks |
 | Graph questions | Choke points, blast radius, who can reach a resource, an access review and any read-only Cypher, from the command line, a live dashboard, an HTTP API or MCP |
 | Graph export | Writes the attack graph for BloodHound (OpenGraph), Gephi or yEd (GraphML), or Neo4j and Aura (an idempotent Cypher script) |
-| History | Records each scan as a revision and shows when every route was first seen, closed and reopened |
+| History | Records each scan as a revision and shows when every route was first seen, closed and reopened. A pull request that reopens a closed route says so |
 | Trust policy footholds | Finds who a role's trust policy lets in without any of your workflows: any GitHub user, another repository of the organization, another AWS account or any AWS principal, each with a tested fix |
 | Guardrail policies | Checks rules a team agrees on, each a read-only Cypher query whose rows are violations: nine built in, more in `foothold.yml` (`foothold check`, the Action and the dashboard) |
 
@@ -311,7 +311,7 @@ The live site runs on Render from `render.yaml`, which defines two services. Eac
 - Service control policies do not apply to the management account or to service-linked roles, and Foothold does not tell those apart.
 - From Terraform, a policy document that is still unknown at plan time is left out with a note, and CodeDeploy deployment groups are not read.
 - The hosted query service is one 512 MB instance: each statement gets at most 10 seconds and 12 hops, and it serves only the fictional Acme store and the public repository scans.
-- Relate is pinned to 1.5.0. Newer Relate releases are not tested.
+- Relate is pinned to 1.5.0, and `uv.lock` records the hash of every wheel: CI runs `uv sync --locked`, and the GitHub Action installs from the lock with `--require-hashes`. Newer Relate releases are not tested. When the separate `relate` CLI is not 1.5, `foothold serve` and `foothold fix --agent` start it on a temporary copy of the store, because Relate 1.6 migrates older stores when it opens them.
 
 ## License
 

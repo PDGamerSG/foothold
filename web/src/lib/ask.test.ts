@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/acme.json";
-import { EXAMPLES, mentions, route } from "./ask";
+import { EXAMPLES, HISTORY_QUERY, mentions, route } from "./ask";
 import type { SiteData } from "./types";
 
 const data = raw as unknown as SiteData;
@@ -8,7 +8,7 @@ const r = (q: string) => route(q, data);
 
 describe("route", () => {
   it("sends every example to a query in the catalog", () => {
-    const names = new Set(data.queries.map((q) => q.name));
+    const names = new Set([...data.queries.map((q) => q.name), HISTORY_QUERY]);
     for (const q of EXAMPLES) expect(names.has(r(q).query), q).toBe(true);
   });
   it("finds the crown jewel a question names", () => {
@@ -23,6 +23,13 @@ describe("route", () => {
     expect(r("How does any GitHub user get to the customer data?")).toMatchObject({
       query: "ranked-routes", params: { foothold: "github:anyone", jewel: "arn:aws:s3:::acme-prod-customer-data" },
     });
+  });
+  it("answers questions about time from the history store", () => {
+    expect(r("When did Lena's laptop first reach the customer data?")).toMatchObject({ query: HISTORY_QUERY, params: { id: "F-1df10a" } });
+    expect(r("Which paths keep coming back?")).toMatchObject({ query: HISTORY_QUERY, params: {} });
+    expect(r("Has any GitHub user been open before to the customer data?").params.id).toBe("F-5b7793");
+    // Route questions without a time word still go to the live graph.
+    expect(r("How does any GitHub user get to the customer data?").query).toBe("ranked-routes");
   });
   it("routes topic words to their queries", () => {
     expect(r("Which fix closes the most routes?").query).toBe("fix-coverage");

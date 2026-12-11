@@ -41,13 +41,23 @@ exceptions:
     expires: "2027-06-30"
 ```
 
-- While an exception is active (on or before `expires`, judged on `as_of` when set, otherwise today), `foothold diff --fail-on-new`, the Action and `foothold gate` do not fail for that finding. The report lists it as "accepted until DATE (reason)", `why` and the viewer show it, and SARIF marks the result as suppressed (`accepted`), so code scanning shows it as dismissed.
+- While an exception is active (on or before `expires`, judged on `as_of` when set, otherwise today) and is already on the base branch, `foothold diff --fail-on-new`, the Action and `foothold gate` do not fail for that finding. The report lists it as "accepted until DATE (reason)", `why` and the viewer show it, and SARIF marks the result as suppressed (`accepted`), so code scanning shows it as dismissed.
 - An expired exception fails the check with "exception for F-… expired on DATE", even when nothing else changed, until someone renews or removes it.
 - An exception stays tied to the route it was approved for. When the best route between the same foothold and crown jewel changes, the report says "the route changed since the exception was approved" and the check fails.
-- An exception whose finding is not in the scan is listed as unused. Exceptions a change adds, renews or removes are listed for the reviewer.
+- An exception whose finding is not in the scan is listed as unused.
+- A change cannot accept its own risk. `foothold diff` and the Action honour only exceptions already on the base side, on the base side's terms. An exception a change adds or renews is listed for the reviewer and takes effect once it is on the base branch; one it removes stops applying at once. To accept a path a change opens, merge the exception on its own first, where the reviewers of `foothold.yml` see it.
 - `foothold gate` honours only the exceptions already in the inputs, and asks a person when a coding agent's edit adds or changes one, so an agent cannot accept its own risk.
 
 The store records each one as `(:Exception {reason, approved_by, expires, state})-[:ACCEPTS {signature}]->(:Finding)`.
+
+## Declarations a change removes
+
+Crown jewels and intended flows in `foothold.yml` and the identities in `identities.yml` are declarations: what Foothold checks the configuration against. Removing one makes routes disappear without changing any access, so `foothold diff` compares the declarations on both sides of a change:
+
+- Every crown jewel, intended flow, identity or credential the change adds, removes or edits is listed under "Declarations changed by this change".
+- A path that closes only because its crown jewel or its foothold's identity was removed is shown as "closed by a declaration, not by a fix; access may be unchanged".
+- Removing a crown jewel, identity or credential in the same change as a configuration change (workflows, IAM exports, agent settings) fails `--fail-on-new` and the Action. The routes it hides could be the ones the change opens, so the removal has to land on its own.
+- `foothold gate` asks a person when a coding agent's edit removes a crown jewel, identity or credential, or adds, removes or edits an intended flow.
 
 ## Other accounts you run
 

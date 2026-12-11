@@ -152,6 +152,29 @@ def timeline(db: relate.Database, finding: str) -> list[dict]:
     return [{"event": EVENT[r["rel"]], "revision": r["revision"], "at": r["at"]} for r in rows]
 
 
+def reopens(db: relate.Database, ids: list[str]) -> list[dict]:
+    """Of these finding IDs, the ones the history saw closed: for each, its foothold and
+    crown jewel, the revision it was first seen in, the latest revision that closed it,
+    and how often it was reopened before. A change that opens one of them reopens a path
+    that was closed once."""
+    if not ids:
+        return []
+    rows = query(
+        db,
+        "MATCH (f:Finding)-[:CLOSED_IN]->(c:Scan) WHERE f.key IN $ids "
+        "MATCH (f)-[:FIRST_SEEN_IN]->(s:Scan) "
+        "RETURN f.key AS id, f.foothold_name AS foothold, f.jewel_name AS jewel, "
+        "s.key AS first_seen, s.at AS first_at, c.key AS closed_in, c.at AS closed_at, "
+        "COUNT { (f)-[:REOPENED_IN]->() } AS reopened_before "
+        "ORDER BY id, closed_at DESC, closed_in DESC",
+        {"ids": sorted(set(ids))},
+    )
+    latest: dict[str, dict] = {}
+    for r in rows:
+        latest.setdefault(r["id"], r)
+    return [latest[k] for k in sorted(latest)]
+
+
 def first_seen(db: relate.Database) -> dict[str, str]:
     rows = query(db, "MATCH (f:Finding)-[:FIRST_SEEN_IN]->(s:Scan) RETURN f.key AS f, s.key AS s")
     return {r["f"]: r["s"] for r in rows}

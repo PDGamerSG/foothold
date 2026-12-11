@@ -212,6 +212,25 @@ def test_an_edit_cannot_grant_itself_an_exception(inputs):
     assert "exception" in result.reason and "F-5b7793" in result.reason
 
 
+def test_an_edit_cannot_stop_foothold_watching_a_crown_jewel(inputs):
+    cfg = inputs / "foothold.yml"
+    text = cfg.read_text(encoding="utf-8")
+    jewel = (
+        "  - arn: arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password\n"
+        "    reason: Production database password\n"
+        '    actions: ["secretsmanager:GetSecretValue"]\n'
+    )
+    assert jewel in text
+    event = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Write",
+        "tool_input": {"file_path": str(cfg), "content": text.replace(jewel, "")},
+    }
+    result = check(inputs, event)
+    assert result.decision == "ask"
+    assert "crown jewel" in result.reason and "prod/db-password removed" in result.reason
+
+
 def _patch(rel: str, before: str | None, after: str | None) -> str:
     import difflib
 

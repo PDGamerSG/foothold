@@ -55,6 +55,7 @@ jobs:
 | `comment` | `true` | Post or update one pull request comment |
 | `report-artifact` | empty | Upload the Markdown and JSON reports as a workflow artifact with this name |
 | `suggest-fixes` | `true` | Test fixes for each opened path on the pull request's inputs and put the best tested patch in the comment |
+| `history-store` | empty | A history store in the repository (`foothold history add`). Paths the pull request opens that the history saw closed are named as reopened |
 | `store-artifact` | empty | Upload the head commit's Relate store (`foothold.rl`) and its viewer page (`foothold.html`) as an artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
 | `policies` | `false` | Check guardrail policies on the head commit with `foothold check` (built-in, plus `policies:` in `foothold.yml`) and add the result to the comment |
