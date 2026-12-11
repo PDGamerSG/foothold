@@ -872,6 +872,11 @@ def cmd_repo(args: argparse.Namespace) -> int:
         f"in Relate. {s['routes']} routes to what a job holds ({s['from_anyone']} from any GitHub "
         f"user); checks: {s['high']} high, {s['medium']} medium, {s['low']} low."
     )
+    if s.get("unparsed"):
+        console.print(
+            f"[red]Incomplete: {len(s['unparsed'])} workflow file(s) could not be parsed and were "
+            f"not checked: {escape(', '.join(s['unparsed']))}[/red]"
+        )
     rows = [
         {
             "verdict": f["verdict"],

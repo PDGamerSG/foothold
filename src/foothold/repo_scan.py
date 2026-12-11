@@ -31,6 +31,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from foothold import pivots, queries, workflow_rules
 from foothold.config import Config, RepoConfig
 from foothold.model import Evidence, Graph
@@ -691,15 +693,46 @@ ROUTE = (
 )
 
 
+def _unparseable(path: str, text: str) -> Check | None:
+    """A check for a workflow file this scanner cannot parse, or None when it parses.
+
+    The file is left out so the rest of the repository is still scanned, but the check is high
+    and the result is marked incomplete: GitHub's YAML parser is not PyYAML, so a file rejected
+    here may still run there, and its routes would otherwise go unreported."""
+    try:
+        yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None) or getattr(exc, "context_mark", None)
+        line = mark.line + 1 if mark is not None else None
+        why = str(getattr(exc, "problem", None) or exc).strip().splitlines()[0]
+        return Check(
+            "unparseable-workflow",
+            "high",
+            "Workflow file could not be parsed",
+            "",
+            path,
+            line,
+            f"{why}; nothing in this file was checked, so routes through it are not reported",
+        )
+    return None
+
+
 def _graph(repo: str, files: dict[str, str], root: Path) -> tuple[Graph, list[Check], dict]:
-    """Write the workflow files under root (refusing any other path) and build their graph."""
+    """Write the workflow files under root (refusing any other path) and build their graph.
+    A file that is not valid YAML is left out and reported as a check."""
+    bad: list[Check] = []
     for path, text in files.items():
         rel = Path(path)
         if rel.is_absolute() or ".." in rel.parts or rel.parts[:2] != (".github", "workflows"):
             raise RepoScanError("bad_repo", f"not a workflow path: {path}")
+        problem = _unparseable(path, text)
+        if problem:
+            bad.append(problem)
+            continue
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
-    return _build(repo, root)
+    g, checks, stats = _build(repo, root)
+    return g, checks + bad, stats
 
 
 def _findings(db) -> list[dict]:
@@ -875,6 +908,8 @@ def scan_workflows(repo: str, files: dict[str, str], sha: str | None = None) -> 
             "high": sum(c.severity == "high" for c in checks),
             "medium": sum(c.severity == "medium" for c in checks),
             "low": sum(c.severity == "low" for c in checks),
+            # Files left out because they could not be parsed: the routes above may be incomplete.
+            "unparsed": sorted(c.file for c in checks if c.id == "unparseable-workflow"),
         },
     }
 
