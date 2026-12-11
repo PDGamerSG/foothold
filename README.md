@@ -31,7 +31,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 
 ## For judges
 
-**No install, start here:** [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each linking to the full page; four of them query the hosted service live.
+**No install, start here:** [the 2-minute demo](https://foothold.pallabdas.me/demo) plays the whole workflow on its own, with captions, from the real scan. Then [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each linking to the full page; four of them query the hosted service live.
 
 | Page | What it shows |
 | --- | --- |
@@ -41,11 +41,12 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | [Try a pull request](https://foothold.pallabdas.me/try) | Run the pre-merge check on your repositories, an example change or your own edit. |
 | [Risk queue](https://foothold.pallabdas.me/queue) | Every open route and repository warning, ranked and filterable, exportable as Markdown or SARIF. |
 | [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | Tested fixes picked greedily, and when each route first appeared across revisions. |
-| [Repositories](https://foothold.pallabdas.me/repos) | 44 real public repositories in one graph, and a live scan of any public repository. |
+| [Repositories](https://foothold.pallabdas.me/repos) | 46 real public repositories in one graph, and a live scan of any public repository. |
 | [Connect an agent](https://foothold.pallabdas.me/agents) | The pre-edit hook for coding agents, tried live, and the graph over MCP. |
 | [Node pages](https://foothold.pallabdas.me/node) | Everything the graph knows about one node: neighbours, routes through it, evidence. |
 | [Evaluation](https://foothold.pallabdas.me/evaluation) | Measured results, the graph against a flat list, fixes rehearsed in a transaction, query speed. |
 | [Cypher console](https://foothold.pallabdas.me/console) | Any read-only Cypher on either store. MCP endpoint `https://foothold-query.onrender.com/mcp`. |
+| [Roadmap](https://foothold.pallabdas.me/roadmap) | What is shipped, each item linked to the page that shows it, and what comes next. |
 
 **60 seconds on your machine** (needs [uv](https://docs.astral.sh/uv/); no account, token or API key; Relate pinned to 1.5.0):
 

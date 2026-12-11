@@ -6,6 +6,8 @@ Every page below reads the fictional Acme example unless it says otherwise. The 
 
 | Page | What it shows |
 |---|---|
+| [2-minute demo](https://foothold.pallabdas.me/demo) | A self-playing, captioned walkthrough of the whole workflow, built from the committed scan. `?record=1` fills the window and starts on its own, for a screen capture; the workflow section below it lists the setup steps with their commands |
+| [Roadmap](https://foothold.pallabdas.me/roadmap) | What is shipped, each item linked to the page that shows it, and what comes next |
 | [3-minute tour](https://foothold.pallabdas.me/tour) | Foothold in six stops, each linking to the full page; four of them query the hosted service live |
 | [Live dashboard](https://foothold.pallabdas.me/dashboard) | Every panel is one Cypher query on the hosted Relate store, in four numbered parts, with the words explained. Ask the graph in plain words |
 | [Briefing](https://foothold.pallabdas.me/briefing) | A one-page security briefing for the Acme example or your repositories, downloadable as Markdown |
