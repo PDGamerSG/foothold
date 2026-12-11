@@ -1,6 +1,6 @@
 import {
   BookOpenIcon, BotIcon, BoxesIcon, ClipboardListIcon, CompassIcon, ExternalLinkIcon, FileTextIcon, FlaskConicalIcon, FolderGit2Icon,
-  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MoonIcon, NetworkIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
+  GaugeIcon, GitPullRequestArrowIcon, HistoryIcon, HouseIcon, ListOrderedIcon, MapIcon, MoonIcon, NetworkIcon, PlayCircleIcon, ScaleIcon, SunIcon, TerminalIcon, WrenchIcon,
 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
@@ -23,6 +23,7 @@ export const NAV: { label: string; items: Item[] }[] = [
     label: "Start",
     items: [
       { href: "/", label: "Home", icon: HouseIcon },
+      { href: "/demo", label: "Watch the demo", icon: PlayCircleIcon },
       { href: "/tour", label: "Start here", icon: CompassIcon },
       { href: "/dashboard", label: "Live dashboard", icon: GaugeIcon },
       { href: "/briefing", label: "Briefing", icon: ClipboardListIcon },
@@ -57,6 +58,7 @@ export const NAV: { label: string; items: Item[] }[] = [
     items: [
       { href: "/how-it-works", label: "How it works", icon: BookOpenIcon },
       { href: "/evaluation", label: "Evaluation", icon: ScaleIcon },
+      { href: "/roadmap", label: "Roadmap", icon: MapIcon },
       { href: "/report", label: "Scan report", icon: FileTextIcon },
       { href: "/fleet", label: "Fleet on Aura", icon: BoxesIcon },
       { href: REPO, label: "GitHub", icon: ExternalLinkIcon, external: true },
