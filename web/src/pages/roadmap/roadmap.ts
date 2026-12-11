@@ -34,10 +34,11 @@ export const ROADMAP: Record<Stage, RoadmapItem[]> = {
     { area: "coverage", title: "Any public repository", why: "Scans a repository's workflows for routes to secrets, write tokens, cloud roles and runners.", href: "/repos" },
     { area: "evidence", title: "Held-out evaluation and an independent oracle", why: "IAM Vulnerable scenarios, a depth-first search that must find the same routes, and incident replays.", href: "/evaluation" },
     { area: "evidence", title: "Six incident replays, one from a real 2025 chain", why: "Includes UNC6426: a stolen GitHub token reaching AWS admin through an OIDC trust with no subject condition, rebuilt from public reports, with the tested fix that pins the subject.", href: "/evaluation" },
+    { area: "evidence", title: "Backtest on real files from before an attack", why: "foothold repo --ref scans real repositories at their last commit before the tj-actions compromise: the route is found in two of three, and the miss is explained.", href: "https://github.com/PDGamerSG/foothold/blob/main/eval/backtests/README.md" },
     { area: "graph", title: "Export for BloodHound, Gephi and Neo4j", why: "The same attack graph in the tools security teams already use: foothold export.", href: "https://github.com/PDGamerSG/foothold/blob/main/docs/cli.md" },
   ],
   next: [
-    { area: "evidence", title: "Backtests on real pre-incident files", why: "Scan the workflow files of real victims at the commit before an attack and show the route that was used." },
+    { area: "coverage", title: "Default token permissions as a route", why: "The tj-actions backtest missed the reported target because its write token came from a repository setting; read that setting, or report the hop as unknown." },
     { area: "graph", title: "Relate 1.6: test a fix in one query", why: "Shortest paths that skip chosen relationships answer \"what if we cut this?\" without deleting anything." },
     { area: "graph", title: "Full-text search over evidence", why: "Find every hop that cites a file, action or permission through an index instead of a scan." },
     { area: "evidence", title: "Flat scanner versus graph", why: "Run a workflow linter on the same repositories and show how many of its findings actually reach production data." },
