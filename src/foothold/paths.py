@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
+from types import MappingProxyType
+from typing import ClassVar
 
 import relate
 
@@ -52,11 +55,16 @@ class Finding:
     alternatives: int = 0
     layers: list[str] = field(default_factory=list)
     model_dependent: bool = False  # a hop depends on an agent following injected text
+    # Every route for this (foothold, crown jewel) pair, as its edge IDs -> verdict, so a diff can
+    # tell an added or replaced route from the same routes. Set by find_paths and
+    # attach_routes. Kept out of the dataclass fields so stores and JSON output stay as
+    # they were; empty when the findings were loaded without their routes.
+    routes: ClassVar[Mapping[str, str]] = MappingProxyType({})
 
     @property
     def signature(self) -> str:
         """Identity of the exact route, used to compare scans."""
-        return " > ".join([self.hops[0].src["key"]] + [h.dst["key"] for h in self.hops])
+        return route_signature(self.hops)
 
     def to_props(self) -> dict:
         return {
@@ -70,6 +78,16 @@ class Finding:
             "path_json": json.dumps([asdict(h) for h in self.hops]),
             "model_dependent": self.model_dependent,
         }
+
+
+def route_signature(hops: list[Hop]) -> str:
+    return " > ".join([hops[0].src["key"]] + [h.dst["key"] for h in hops])
+
+
+def route_key(hops: list[Hop]) -> str:
+    """Identity of a route by its edges. Edge IDs hash type, ends and rule, so they are
+    stable across scans, and two routes through the same nodes by different rules differ."""
+    return " ".join(h.id for h in hops)
 
 
 def finding_id(foothold: str, jewel: str, model_dependent: bool = False) -> str:
@@ -127,20 +145,30 @@ def find_paths(db: relate.Database, max_hops: int = MAX_HOPS) -> list[Finding]:
     for (foothold, jewel, model), routes in grouped.items():
         routes.sort(key=lambda r: (_rank(r[0]), len(r[1]), [h.dst["key"] for h in r[1]]))
         verdict, hops, nodes = routes[0]
-        findings.append(
-            Finding(
-                id=finding_id(foothold, jewel, model),
-                foothold=nodes[0],
-                jewel=nodes[-1],
-                verdict=verdict,
-                hops=hops,
-                alternatives=len(routes) - 1,
-                layers=_layers(nodes),
-                model_dependent=model,
-            )
+        finding = Finding(
+            id=finding_id(foothold, jewel, model),
+            foothold=nodes[0],
+            jewel=nodes[-1],
+            verdict=verdict,
+            hops=hops,
+            alternatives=len(routes) - 1,
+            layers=_layers(nodes),
+            model_dependent=model,
         )
+        all_routes: dict[str, str] = {}
+        for v, h, _ in routes:
+            all_routes.setdefault(route_key(h), v)
+        finding.routes = MappingProxyType(all_routes)
+        findings.append(finding)
     findings.sort(key=lambda f: (_rank(f.verdict), -len(f.layers), len(f.hops), f.id))
     return findings
+
+
+def attach_routes(db: relate.Database, findings: list[Finding]) -> None:
+    """Give findings loaded from a store their full route lists, from the store's graph."""
+    by_id = {f.id: f.routes for f in find_paths(db)}
+    for f in findings:
+        f.routes = by_id.get(f.id, MappingProxyType({}))
 
 
 def write_findings(db: relate.Database, findings: list[Finding]) -> None:

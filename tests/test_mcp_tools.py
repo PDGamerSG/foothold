@@ -76,7 +76,8 @@ def test_check_edit_denies_widening_pass_role(acme, tmp_path):
     authz.write_text(text.replace(PASS_ROLE, NO_PASS_ROLE))
     out = mcp_tools.check_edit(root, "aws/authz.json", text)
     assert out["decision"] == "deny"
-    assert out["opened"] == ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]
+    # Four paths open, and Priya gets new routes on two paths she already had.
+    assert out["opened"] == ["F-04cdb9", "F-1a552d", "F-5b7793", "F-b45797", "F-cd9f86", "F-f92f3c"]
     assert out["broken_flows"] == []
     assert authz.read_text() != text  # the real file is untouched
 
@@ -100,7 +101,8 @@ def test_check_patch_reports_what_a_patch_closes_and_opens(acme, tmp_path):
     assert out["decision"] == "deny" and out["broken_flows"]  # preview deploys need PassRole
     authz.write_text(fixed)
     back = mcp_tools.check_patch(root, _diff("aws/authz.json", fixed, text))
-    assert back["decision"] == "deny" and back["opened"] == out["closed"]
+    assert back["decision"] == "deny"
+    assert back["opened"] == sorted(out["closed"] + ["F-1a552d", "F-cd9f86"])
     assert authz.read_text() == fixed  # the real file is untouched
     assert mcp_tools.check_patch(root, "not a patch")["decision"] == "error"
 

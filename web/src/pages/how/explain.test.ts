@@ -57,7 +57,8 @@ describe("pull request example", () => {
 describe("leadOf", () => {
   it("states the scan's own figures", () => {
     const f = example(data)!.finding;
-    expect(leadOf("routes", data, f).what).toContain(`${data.stats.routes} routes`);
+    expect(leadOf("routes", data, f).what).toContain(`${data.stats.routes} attack paths`);
+    expect(leadOf("routes", data, f).what).toContain(`${data.stats.all_routes} routes in all`);
     expect(leadOf("fixes", data, f).what).toContain(`${f.fixes.length} candidate fixes`);
   });
 });

@@ -20,7 +20,7 @@ Every command runs with `uv run foothold ...` from a checkout after `uv sync` (s
 | `foothold diff <base> <head> [--markdown] [--fail-on-new] [--fail-on-scope-loss] [--history STORE]` | Paths a change opens, closes or reroutes, intended flows it breaks, and declarations it changes. Each side is a store or an input folder. With `--history`, opened paths that were closed before are marked reopened |
 | `foothold fix <dir> <finding-id> [--patch file]` | Test candidate fixes on copies of the inputs and report the best tested fix |
 | `foothold fix <dir> --all` | Best tested fix for every path |
-| `foothold fix <dir> --plan [--patch-dir DIR]` | The fewest tested patches that close every path, applied together and verified as one change |
+| `foothold fix <dir> --plan [--patch-dir DIR]` | Tested patches picked greedily until they close every path, applied together and verified as one change |
 | `foothold rehearse <store> [--disagreements] [-v] [--json]` | Rehearse each tested fix's cut in a Relate transaction on a copy of the store, roll back, and compare with the rescan |
 | `foothold repo <owner/name> [--path DIR] [--json]` | Scan one public GitHub repository's workflows: routes from any GitHub user, action maintainers and CI agents to the secrets, write tokens, cloud roles and self-hosted runners its jobs hold, with checks and file:line evidence |
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |

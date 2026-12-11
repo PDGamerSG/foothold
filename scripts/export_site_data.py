@@ -74,6 +74,8 @@ def stats(data: dict) -> dict:
     findings = data["findings"]
     return {
         "routes": len(findings),
+        # Every route, not only the best one per (foothold, crown jewel) pair.
+        "all_routes": sum(f["alternatives"] + 1 for f in findings),
         "reachable": sum(1 for f in findings if f["verdict"] == "reachable"),
         "unknown": sum(1 for f in findings if f["verdict"] == "unknown"),
         "closed_by_plan": len(plan.get("closed") or []),

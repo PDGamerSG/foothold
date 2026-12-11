@@ -11,7 +11,7 @@ import { PlanSteps } from "@/pages/plan/PlanSteps";
 import { useSite } from "@/lib/DataProvider";
 import { saveText } from "@/lib/download";
 import { cn } from "@/lib/utils";
-import { capitalize, plural } from "@/lib/words";
+import { capitalize, plural, verifiedNote } from "@/lib/words";
 
 const CMD = "uv run foothold fix fixtures/acme --plan --patch-dir scans/plan";
 /** A route ID that opens the route in the explorer. */
@@ -34,7 +34,7 @@ export default function PlanPage() {
         <header className="space-y-8">
           <div className="space-y-3">
             <Kicker label="Remediation plan" />
-            <h1 className="font-display text-display-m text-snow md:text-display-l">{plan.steps.length} patches{plan.verified ? ", verified as one change" : ""}.</h1>
+            <h1 className="font-display text-display-m text-snow md:text-display-l">{plan.steps.length} patches{verifiedNote(plan.verified, plan.steps)}.</h1>
           </div>
           <div className="grid grid-cols-2 gap-6 border-t border-line pt-6 md:grid-cols-4">
             <Stat value={plan.closed.length} label="Routes closed" />

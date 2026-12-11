@@ -1,4 +1,4 @@
-"""One remediation plan for every path: the fewest tested patches, proven together.
+"""One remediation plan for every path: tested patches picked greedily, proven together.
 
 `fix --all` tests fixes one finding at a time. A plan picks a small set of those tested
 patches from the (:Fix)-[:CLOSES]->(:Finding) relationships with a greedy cover, then

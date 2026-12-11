@@ -11,7 +11,7 @@
 | Model-dependent | A hop that only works if an AI model follows injected text (`CAN_INSTRUCT`). Never `reachable`; reported as its own finding |
 | Intended flow | Access the business needs, declared in `foothold.yml`, such as the deploy job reaching its database. A fix that breaks one is rejected |
 | Tested fix | A candidate edit applied to a copy of the inputs and scanned again. `accepted` when it closes the route and keeps every intended flow, `breaks-intended` when it breaks one, `no-effect` when the route stays |
-| Remediation plan | The fewest accepted fixes that close every route, applied together to one copy and verified as one change |
+| Remediation plan | Accepted fixes picked greedily (the one that closes the most routes first) until they close every route, applied together to one copy and verified as one change |
 | Choke point | A node or a single fact that many routes pass through. Cutting there closes several routes at once |
 | Blast radius | Everything one identity, credential, job or role can reach |
 | Accepted risk, exception | A finding declared in `foothold.yml` as known and accepted until a date, with a reason and an approver |

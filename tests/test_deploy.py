@@ -134,7 +134,8 @@ def test_keep_runs_a_stopped_command_again(tmp_path):
 
 
 def test_every_route_limits_request_bodies():
-    blocks = re.findall(r"handle[^{]*\{(.*?)\n\t\}", CADDY, re.S)
+    # handle_errors answers a failed request: it receives no body of its own.
+    blocks = re.findall(r"handle(?!_errors)[^{]*\{(.*?)\n\t\}", CADDY, re.S)
     assert len(blocks) == 5
     assert all("max_size" in b for b in blocks)
 
@@ -172,3 +173,13 @@ def test_image_defaults_match_the_blueprint_env():
         default = re.search(rf'{key}=("[^"]*"|\S+)', DOCKERFILE)
         assert default, key
         assert default.group(1).strip('"').split() == env[key].split(), key
+
+
+def test_relate_restarts_do_not_fail_other_queries():
+    """The watchdog restarts a relate serve that outgrows its memory: Caddy retries the
+    connection while it restarts, and answers the stopped statement with a JSON error."""
+    proxies = re.findall(r"reverse_proxy 127\.0\.0\.1:(\d+) \{\s*import restart_retry\s*\}", CADDY)
+    assert sorted(proxies) == ["7474", "7475", "7477", "7478"]
+    assert re.search(r"\(restart_retry\) \{\s*lb_try_duration 5s", CADDY)
+    errors = CADDY[CADDY.index("handle_errors 502") :]
+    assert "Foothold.StatementStopped" in errors and "application/json" in errors

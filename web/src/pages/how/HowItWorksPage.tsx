@@ -178,7 +178,7 @@ export default function HowItWorksPage() {
           </div>
           <div className="grid grid-cols-2 gap-6 border-t border-line pt-6 md:grid-cols-4">
             <Stat value={stats.nodes + stats.edges} label={`Graph facts: ${stats.nodes} nodes, ${stats.edges} edges`} />
-            <Stat value={stats.routes} label="Routes to production data found" />
+            <Stat value={stats.routes} label={`Attack paths to production data${stats.all_routes ? ` (${stats.all_routes} routes in all)` : ""}`} />
             <Stat value={stats.closed_by_plan} suffix={` of ${stats.routes}`} label={`Closed by ${stats.plan_patches} tested patches`} />
             <Stat value={stats.flows_broken} label={`Intended flows broken, of ${stats.flows}`} />
           </div>

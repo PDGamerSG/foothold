@@ -32,7 +32,7 @@ const LEADS = {
   head: "The whole graph in one sentence, counted live.",
   jewels: "For each crown jewel: how many routes reach it, and from which footholds.",
   exposure: "Where an attacker would start. The footholds that reach the most come first.",
-  fixes: "The fix plan: the fewest tested changes that close the most routes without breaking an intended flow. Do them in this order.",
+  fixes: "The fix plan: tested changes picked greedily, the one that closes the most routes first, without breaking an intended flow. Do them in this order.",
   choke: "The steps most routes pass through. A fix at a choke point closes every route through it.",
   flows: "Access the business needs. A fix that breaks one is rejected, however many routes it closes.",
   next: "The one route to read first, then the pages that go deeper.",

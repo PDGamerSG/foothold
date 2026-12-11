@@ -6,13 +6,13 @@ Every page below reads the fictional Acme example unless it says otherwise. The 
 
 | Page | What it shows |
 |---|---|
-| [3-minute tour](https://foothold.pallabdas.me/tour) | Foothold in six stops, each with a live query and a link to the full page |
+| [3-minute tour](https://foothold.pallabdas.me/tour) | Foothold in six stops, each linking to the full page; four of them query the hosted service live |
 | [Live dashboard](https://foothold.pallabdas.me/dashboard) | Every panel is one Cypher query on the hosted Relate store, in four numbered parts, with the words explained. Ask the graph in plain words |
 | [Briefing](https://foothold.pallabdas.me/briefing) | A one-page security briefing for the Acme example or your repositories, downloadable as Markdown |
 | [Explore routes](https://foothold.pallabdas.me/explore) | Every route in 3D, flat or as a table, with the file and line behind each hop |
 | [Try a pull request](https://foothold.pallabdas.me/try) | Run the pre-merge check on your repositories, an example change or your own edit |
 | [Risk queue](https://foothold.pallabdas.me/queue) | Every open route and repository warning, ranked and filterable, exportable as Markdown or SARIF |
-| [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | The fewest tested fixes, and when each route first appeared across revisions |
+| [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | Tested fixes picked greedily, and when each route first appeared across revisions |
 | [Repositories](https://foothold.pallabdas.me/repos) | 44 real public repositories in one graph, and a live scan of any public repository |
 | [Connect an agent](https://foothold.pallabdas.me/agents) | The pre-edit hook for coding agents, tried live, and the graph over MCP |
 | [Node pages](https://foothold.pallabdas.me/node) | Everything the graph knows about one node: neighbours, routes through it, evidence |
@@ -49,7 +49,7 @@ The Overview tab shows which foothold reaches which crown jewel, and the path li
 
 When a scan has tested fixes, Overview also shows a remediation queue. It groups identical patches, ranks those with no manual inputs by how many distinct findings they closed, and links to the findings and patch. Each entry comes from verification on the original inputs. Recheck any combination of patches as one change before applying it.
 
-`foothold fix <dir> --plan` does that recheck. It picks the fewest tested patches that close every path with a greedy cover over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `5 patches close 12 of 13 paths; 0 intended flows broken; verified as one change`. The thirteenth path is Lena's own laptop reaching customer data her work needs (intended flow `lena-reads-customers`); every edit that closes it breaks that flow, so the plan lists it as having no fix instead of recommending one, and `foothold.yml` records it as [accepted risk](CONFIGURATION.md#accepted-risk) until 2027-06-30. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
+`foothold fix <dir> --plan` does that recheck. It picks tested patches that close every path with a greedy cover (small, not always the smallest possible) over the `(:Fix)-[:CLOSES]->(:Finding)` relationships (patches with no manual inputs first), applies all of them to one copy of the inputs and scans again. On Acme: `5 patches close 12 of 13 paths; 0 intended flows broken; verified as one change`. The thirteenth path is Lena's own laptop reaching customer data her work needs (intended flow `lena-reads-customers`); every edit that closes it breaks that flow, so the plan lists it as having no fix instead of recommending one, and `foothold.yml` records it as [accepted risk](CONFIGURATION.md#accepted-risk) until 2027-06-30. The plan is recorded as `(:Plan)-[:INCLUDES {order}]->(:Fix)` and `(:Plan)-[:CLOSES]->(:Finding)`, and Overview shows it first with a **Download plan.patch** button. `--patch-dir DIR` writes one patch per step (apply in order) and `plan.patch` with all of them.
 
 ![Foothold viewer overview: a table of footholds against crown jewels, each cell a verdict](images/viewer-overview.png)
 

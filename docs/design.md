@@ -261,7 +261,7 @@ foothold diff   <base> <head> [--fail-on-new]        paths opened or closed by a
                 [--fail-on-scope-loss] [--markdown-out f]
 foothold fix    <input-dir> <finding-id>             test candidate fixes, report the best
 foothold fix    <input-dir> --all [--store scan.rl]  best tested fix for every path
-foothold fix    <input-dir> --plan [--patch-dir d]   fewest tested patches for every path, verified together
+foothold fix    <input-dir> --plan [--patch-dir d]   greedy set of tested patches for every path, verified together
 foothold query  <scan.rl> --list | --name N | CYPHER  named or raw read-only Cypher
 foothold choke  <scan.rl> [--edges]                  where the routes converge
 foothold blast  <scan.rl> <node>                     what one identity, credential, job or role reaches

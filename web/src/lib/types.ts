@@ -36,7 +36,8 @@ export interface QueryResult {
   columns: string[]; rows: (string | number)[][]; total: number;
 }
 export interface Stats {
-  routes: number; reachable: number; unknown: number; closed_by_plan: number; plan_patches: number;
+  /** Attack paths: one per (foothold, crown jewel) pair. all_routes counts every route. */
+  routes: number; all_routes?: number; reachable: number; unknown: number; closed_by_plan: number; plan_patches: number;
   lines_changed: number; flows: number; flows_broken: number; nodes: number; edges: number;
 }
 export interface PrRow { kind: "opened" | "changed" | "closed"; id: string; foothold: string; jewel: string; verdict: Verdict; route: string[]; reasons: string[] }

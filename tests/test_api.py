@@ -285,7 +285,15 @@ def test_check_edit_denies_an_edit_that_opens_paths(checker):
     out = r.json()
     assert out["decision"] == "deny"
     assert {o["id"] for o in out["opened"]} == {"F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"}
-    assert out["regressions"] == ["F-04cdb9", "F-5b7793", "F-b45797", "F-f92f3c"]
+    # The edit also gives Priya new routes to two findings she already had.
+    assert out["regressions"] == [
+        "F-04cdb9",
+        "F-1a552d",
+        "F-5b7793",
+        "F-b45797",
+        "F-cd9f86",
+        "F-f92f3c",
+    ]
     assert all(" → " in o["route"] for o in out["opened"])
     assert out["files"] == {"checked": ["aws/authz.json"], "ignored": []}
     assert authz.read_text() == before

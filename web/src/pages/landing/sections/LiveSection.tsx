@@ -34,7 +34,7 @@ export function LiveSection({ data }: { data: SiteData }) {
               <div className="grid grid-cols-2 gap-6 py-2 sm:grid-cols-3 lg:grid-cols-6">
                 <Stat value={num(o.nodes)} label="Nodes" />
                 <Stat value={num(o.relationships)} label="Relationships" />
-                <Stat value={num(o.routes)} label="Routes to production data" tone="rope" />
+                <Stat value={num(o.routes)} label="Attack paths to production data" tone="rope" />
                 <Stat value={num(o.reachable)} label="Reachable" tone="rope" />
                 <Stat value={num(o.fixes_tested)} label="Fixes tested on a copy" />
                 <Stat value={num(o.flows)} label="Intended flows kept" />

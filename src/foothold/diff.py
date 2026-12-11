@@ -32,12 +32,27 @@ class FindingChange:
         return f
 
     @property
+    def new_routes(self) -> int:
+        """Routes the head side has that the base side did not, or has with a stronger
+        verdict. When either side has no route list (findings loaded without routes), a
+        rise in the route count stands in for it."""
+        if self.kind != "changed" or not (self.base and self.head):
+            return 0
+        old, new = self.base.routes, self.head.routes
+        if not old or not new:
+            return max(0, self.head.alternatives - self.base.alternatives)
+        return sum(
+            1 for key, verdict in new.items() if key not in old or _RANK[verdict] < _RANK[old[key]]
+        )
+
+    @property
     def worse(self) -> bool:
-        """True if the change gives an attacker more than before."""
+        """True if the change gives an attacker more than before: a new finding, a stronger
+        verdict, or a route the base side did not have, even when the count is the same."""
         if self.kind == "opened":
             return True
         if self.kind == "changed" and self.base and self.head:
-            return _RANK[self.head.verdict] < _RANK[self.base.verdict]
+            return _RANK[self.head.verdict] < _RANK[self.base.verdict] or self.new_routes > 0
         return False
 
 
@@ -137,8 +152,11 @@ def diff_findings(
             reasons.append("best route changed")
         if old.alternatives != new.alternatives:
             reasons.append(f"routes {old.alternatives + 1} -> {new.alternatives + 1}")
+        change = FindingChange("changed", fid, old, new, reasons)
+        if change.new_routes and old.routes and new.routes:
+            reasons.append(f"{change.new_routes} new route(s)")
         if reasons:
-            out.changed.append(FindingChange("changed", fid, old, new, reasons))
+            out.changed.append(change)
         else:
             out.unchanged += 1
     base_flows, head_flows = base_flows or {}, head_flows or {}

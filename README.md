@@ -21,7 +21,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Feature | What it does |
 | --- | --- |
 | Routes with evidence | Lists every route from a foothold to a crown jewel across identities, CI, AI agents, AWS and data, with the source file and line behind each hop. Also finds who a role's trust policy lets in without any of your workflows: any GitHub user, another repository of the organization, another AWS account or any AWS principal |
-| Tested fixes and a plan | Applies each candidate fix to a copy of the input files and scans again from scratch. A fix counts only if it closes the route and every declared intended flow still works. The plan picks the fewest tested patches that close every route and verifies them as one change: on the example, 5 patches close 12 of 13 routes and break no intended flow |
+| Tested fixes and a plan | Applies each candidate fix to a copy of the input files and scans again from scratch. A fix counts only if it closes the route and every declared intended flow still works. The plan picks tested patches greedily (the one that closes the most routes first) until they close every route and verifies them as one change: on the example, 5 patches close 12 of 13 routes and break no intended flow |
 | Pull request check | Compares the base and head of a pull request, comments with each opened route drawn as a diagram and the best tested fix, and fails the check when a route opens. A change cannot accept its own risk or quietly drop a crown jewel or identity |
 | AI agent coverage | Reads the MCP configuration coding agents start, names the lethal trifecta (untrusted reader, credential and a way out on one agent), flags CI agents run without guard rails, and stops a coding agent's edit before it opens a route (`foothold gate` for Claude Code, Codex and Gemini CLI) |
 | Any public repository | Scans one public repository's workflows for routes from any GitHub user, action maintainer or image publisher to the secrets, tokens, cloud roles, runners and published packages its jobs hold, joins jobs through shared caches, pushes and runners, and lists 15 single-file workflow checks |
@@ -31,7 +31,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 
 ## For judges
 
-**No install, start here:** [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each with a live query and a link to the full page.
+**No install, start here:** [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each linking to the full page; four of them query the hosted service live.
 
 | Page | What it shows |
 | --- | --- |
@@ -40,7 +40,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | [Explore routes](https://foothold.pallabdas.me/explore) | Every route in 3D, flat or as a table, with the file and line behind each hop. |
 | [Try a pull request](https://foothold.pallabdas.me/try) | Run the pre-merge check on your repositories, an example change or your own edit. |
 | [Risk queue](https://foothold.pallabdas.me/queue) | Every open route and repository warning, ranked and filterable, exportable as Markdown or SARIF. |
-| [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | The fewest tested fixes, and when each route first appeared across revisions. |
+| [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | Tested fixes picked greedily, and when each route first appeared across revisions. |
 | [Repositories](https://foothold.pallabdas.me/repos) | 44 real public repositories in one graph, and a live scan of any public repository. |
 | [Connect an agent](https://foothold.pallabdas.me/agents) | The pre-edit hook for coding agents, tried live, and the graph over MCP. |
 | [Node pages](https://foothold.pallabdas.me/node) | Everything the graph knows about one node: neighbours, routes through it, evidence. |
@@ -54,7 +54,7 @@ git clone https://github.com/PDGamerSG/foothold && cd foothold && uv sync
 uv run foothold scan fixtures/acme --out scans/acme.rl     # build the graph
 uv run foothold why scans/acme.rl F-5b7793                 # one route, file and line on every hop
 uv run foothold choke stores/acme.rl                       # where the routes converge
-uv run foothold fix fixtures/acme --plan                   # the fewest tested patches, verified together
+uv run foothold fix fixtures/acme --plan                   # a greedy set of tested patches, verified together
 ```
 
 ## How it works
@@ -128,11 +128,11 @@ $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 | | ID | Foothold | Crown jewel | Verdict | Route |
 |---|---|---|---|---|---|
 | **opened** | `F-5b7793` | Any GitHub user | acme-prod-customer-data | reachable | Any GitHub user → build → gha-preview → prod-api-exec → acme-prod-customer-data |
-| changed | `F-1a552d` | Priya (backend engineer laptop) | acme-prod-customer-data | reachable (routes 1 -> 3) | Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → acme-prod-customer-data |
+| changed | `F-1a552d` | Priya (backend engineer laptop) | acme-prod-customer-data | reachable (routes 1 -> 3; 2 new route(s)) | Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → acme-prod-customer-data |
 ...
 ```
 
-`uv run scripts/demo_diff.sh` reproduces this example: it applies the best tested fix to a copy of the fixture as `before/`, and compares it with the fixture as committed.
+`uv run scripts/demo_diff.sh` reproduces this example: it applies the best tested fix to a copy of the fixture as `before/`, and compares it with the fixture as committed. The change opens four paths and gives Priya two new routes on each of two paths she already had; new routes on an existing path fail the check too, even when the route count stays the same.
 
 Every hop and route is `reachable`, `unknown` or `unreachable`. When Foothold cannot evaluate something exactly (an IAM condition key it does not support, an OIDC subject it cannot pin down), the answer is `unknown`. It never guesses.
 
@@ -220,7 +220,7 @@ uv run foothold scan fixtures/acme --out scans/acme.rl
 uv run foothold why scans/acme.rl F-5b7793
 uv run foothold fix fixtures/acme F-5b7793 --patch scans/best.patch
 uv run foothold fix fixtures/acme --all
-uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # fewest patches for every path, proven together
+uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # a greedy set of patches for every path, proven together
 uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
 ```
 
