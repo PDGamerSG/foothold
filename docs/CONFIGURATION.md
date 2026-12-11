@@ -227,7 +227,7 @@ as_of: "2026-12-01T00:00:00Z"
 
 ## Environment variables
 
-`scan`, `diff`, `fix`, `gate`, `view` and `query` need no environment variable. The ones below switch on optional parts.
+`scan`, `diff`, `fix`, `gate`, `view` and `query` need no environment variable. The ones below switch on optional parts. [`.env.example`](../.env.example) lists them with safe defaults; copy it to `.env` only for the features you use.
 
 | Variable | Default | Read by | What it does |
 |---|---|---|---|

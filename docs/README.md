@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [README](../README.md) for what Foothold does and how to run it. These pages go deeper.
+Start with the [README](../README.md) for what Foothold does and how to run it, and the [judge guide](../JUDGING.md) for each judging area with a command to check it. These pages go deeper.
 
 | Page | What it covers |
 | --- | --- |
