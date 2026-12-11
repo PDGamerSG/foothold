@@ -80,7 +80,7 @@ What is left:
 The second table is not held out either. The first run missed the six scenarios
 that need EC2, Glue, SageMaker or CloudFormation resources, because Foothold read
 only a Lambda inventory and listed the other techniques as "not checked". Foothold
-then gained inventories for those services (see "AWS resources" in the README) and
+then gained inventories for those services (see "AWS resources" in [docs/CONFIGURATION.md](../docs/CONFIGURATION.md#aws-resources)) and
 the converter learned to write them. The rules for these techniques did not change.
 
 Known over-approximation, not visible in this data set: `iam:AddUserToGroup` counts as
