@@ -34,9 +34,9 @@ describe("fetchLanguages", () => {
 
 describe("speak", () => {
   it("posts the text and language and returns the audio", async () => {
-    const f = vi.fn(async (_url: string, _init?: RequestInit) => json({ language: "hi-IN", text: "नमस्ते", mime: "audio/wav", audio: "UklGRg==" }));
+    const f = vi.fn(async (_url: string, _init?: RequestInit) => json({ language: "hi-IN", text: "नमस्ते", mime: "audio/mpeg", audio: "SUQz" }));
     const r = await speak("Hello", "hi-IN", { fetchImpl: f as unknown as typeof fetch, base: "/api" });
-    expect(r).toEqual({ language: "hi-IN", text: "नमस्ते", mime: "audio/wav", audio: "UklGRg==" });
+    expect(r).toEqual({ language: "hi-IN", text: "नमस्ते", mime: "audio/mpeg", audio: "SUQz" });
     const [url, init] = f.mock.calls[0];
     expect(url).toBe("/api/speak");
     expect(init?.method).toBe("POST");
