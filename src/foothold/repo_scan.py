@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from foothold import queries
+from foothold import pivots, queries, workflow_rules
 from foothold.config import Config, RepoConfig
 from foothold.model import Evidence, Graph
 from foothold.scouts import github
@@ -212,6 +212,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
     g = Graph()
     checks: list[Check] = []
     g.add_node(*ANYONE, name="Any GitHub user", layer="identity", foothold=True)
+    ctxs: list[pivots.JobCtx] = []
 
     def ev(doc: SourceDoc, ptr: str, text: str) -> Evidence:
         return Evidence(doc.path, ptr, text, doc.line(ptr))
@@ -236,6 +237,8 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                 discriminator=reason[:60],
             )
             prt = "pull_request_target" in job.triggers
+            tool = workflow_rules.build_after(jdata, ptr) if "checks out" in reason else None
+            then = f"; then `{tool}` runs the pull request's own scripts" if tool else ""
             checks.append(
                 Check(
                     "outsider-runs-code",
@@ -244,7 +247,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     name,
                     doc.path,
                     doc.line(ptr),
-                    reason + (PRT_NOTE if prt else ""),
+                    reason + then + (PRT_NOTE if prt else ""),
                 )
             )
         for reason, ptr in job.maybe_untrusted:
@@ -293,6 +296,37 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     doc.path,
                     doc.line(ptr),
                     f"{uses}: whoever controls the tag runs code here",
+                )
+            )
+        for image, ptr in workflow_rules.images(jdata, jptr):
+            if workflow_rules.image_pinned(image) or workflow_rules.official_image(image):
+                continue
+            iname = workflow_rules.image_name(image)
+            if iname.lower().split("/")[-2:-1] == [owner.lower()]:
+                continue  # the repository owner's own image
+            mref = g.add_node(
+                "Identity",
+                f"publisher:{iname}",
+                name=f"Publisher of {iname}",
+                layer="identity",
+                foothold=True,
+            )
+            g.add_edge(
+                "CAN_RUN_CODE_IN",
+                mref,
+                jref,
+                evidence=[ev(doc, ptr, f"{image} is used by tag, not a digest")],
+            )
+        for hit in workflow_rules.job_checks(doc.data or {}, job.job_id, jdata):
+            checks.append(
+                Check(
+                    hit.id,
+                    hit.severity,
+                    hit.title,
+                    name,
+                    doc.path,
+                    doc.line(hit.pointer),
+                    hit.detail,
                 )
             )
         for agent_uses, gate, ptr in job.agents:
@@ -380,6 +414,22 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                         f"{uses}: {COMPROMISED[base]}",
                     )
                 )
+            unsafe = (step.get("with") or {}).get("allow-unsafe-pr-checkout")
+            if base == github.CHECKOUT and str(unsafe).strip().lower() == "true":
+                outsider_trigger = bool(set(job.triggers) & github.CHECKOUT_GUARDED)
+                checks.append(
+                    Check(
+                        "dangerous-checkout",
+                        "high" if outsider_trigger else "medium",
+                        "Turns off actions/checkout's refusal of fork code",
+                        name,
+                        doc.path,
+                        doc.line(sptr + "/with/allow-unsafe-pr-checkout"),
+                        "allow-unsafe-pr-checkout: true lets this step check out a fork's pull "
+                        "request under pull_request_target or workflow_run, with the base "
+                        "repository's token, secrets and cache",
+                    )
+                )
             run = str(step.get("run") or "")
             if CURL_PIPE.search(run):
                 checks.append(
@@ -434,6 +484,19 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
             held.append("every secret")
         wf_perms = (doc.data or {}).get("permissions")
         scopes = _write_scopes(jdata.get("permissions", wf_perms))
+        ctx = pivots.JobCtx(
+            key=job.key,
+            ref=jref,
+            name=name,
+            doc=doc,
+            jptr=jptr,
+            data=jdata,
+            triggers=job.triggers,
+            outsider=outsider,
+            write_scopes=scopes or [],
+            runs_on=list(job.runs_on),
+        )
+        ctxs.append(ctx)
         if scopes:
             for scope in scopes:
                 tref = g.add_node(
@@ -521,6 +584,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
             g.add_edge(
                 "RUNS_ON", jref, rref, evidence=[ev(doc, jptr + "/runs-on", f"runs-on: {labels}")]
             )
+            ctx.runner = rref
             held.append("self-hosted runner")
             checks.append(
                 Check(
@@ -545,6 +609,24 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     "a route from any GitHub user to what this job holds",
                 )
             )
+    for doc in layer.docs.values():
+        for hit in workflow_rules.workflow_checks(doc.data or {}):
+            wf_name = doc.path.rsplit("/", 1)[-1]
+            checks.append(
+                Check(
+                    hit.id,
+                    hit.severity,
+                    hit.title,
+                    wf_name,
+                    doc.path,
+                    doc.line(hit.pointer),
+                    hit.detail,
+                )
+            )
+    for hit in pivots.add(g, repo, ctxs, ANYONE):
+        checks.append(
+            Check(hit.id, hit.severity, hit.title, hit.job, hit.file, hit.line, hit.detail)
+        )
     stats = {
         "workflows": len({j.workflow_path for j in layer.jobs}),
         "jobs": len(layer.jobs),
