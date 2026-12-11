@@ -10,6 +10,8 @@ Live link: [foothold.pallabdas.me](https://foothold.pallabdas.me/)
        alt="The Foothold landing page: the headline 'Every breach starts with a foothold.', a short description, buttons for the 3-minute tour and the live dashboard, and the counts 13 routes to production data, 12 of 13 closed by 5 tested patches, 0 intended flows broken">
 </p>
 
+Judges: [JUDGING.md](JUDGING.md) maps each judging area to a command and the result to expect, and `scripts/verify.sh` runs every CI check in one command.
+
 Foothold answers one question before a pull request merges: **does this change widen who can reach production data, and which fix keeps the deployment working?** It joins four things that are usually checked separately (the credentials developers and machines hold, GitHub Actions workflows, AWS IAM, and the AI coding agents a team runs) into one [Relate](https://relatedb.ai) graph. It finds every route from a foothold, such as a laptop, an outside contributor or the maintainer of an unpinned action, to a crown-jewel resource, and shows the file and line behind every hop. Then it tests fixes on a copy of the configuration and keeps only the ones that close the route without breaking the access the business needs. It is for platform and security engineers who review infrastructure changes, and it was built for the Relate by Neo4j Hackathon 2026.
 
 This repository holds the `foothold` command-line tool (Python, `src/foothold`), a composite GitHub Action that runs the check on every pull request (`action.yml`), a fictional example company to scan (`fixtures/acme`) with its finished scan committed as a Relate store (`stores/acme.rl`), the web app behind the live link (`web/`), the read-only query service that the web app calls (`deploy/query`), and the evaluation against public benchmarks (`eval/`).
@@ -222,7 +224,7 @@ uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # fewest patch
 uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
 ```
 
-`fixtures/acme` is a fictional company: two repos, five workflows, one repository MCP configuration, an IAM export and a resource inventory. Every name and account number in it is made up. To scan your own setup, write the input files described in [the configuration guide](docs/CONFIGURATION.md). To add the check to your pull requests, see [the pull request check](docs/pull-request-check.md).
+`fixtures/acme` is a fictional company: two repos, five workflows, one repository MCP configuration, an IAM export and a resource inventory. Every name and account number in it is made up. To scan your own setup, write the input files described in [the configuration guide](docs/CONFIGURATION.md). No environment variable is needed for the commands above; `.env.example` lists the optional ones. To add the check to your pull requests, see [the pull request check](docs/pull-request-check.md).
 
 The web app needs Node 24:
 
@@ -236,14 +238,19 @@ npm run dev        # http://localhost:5173
 
 ### Checks
 
+Run every check with one command: `scripts/verify.sh` (`SKIP_DOCKER=1` skips the image check). Or one at a time:
+
 ```bash
-uv sync --all-extras
+uv sync --locked --all-extras
 uv run ruff check .
 uv run pytest -q
-cd web && npm ci && npm run typecheck && npm test && npm run build
+uv run python scripts/run_oracle.py
+uv run python scripts/export_site_data.py && git diff --exit-code web/public/data/
+cd web && npm ci && npm run typecheck && npm test && npm run build && cd ..
+docker build -f deploy/query/Dockerfile -t foothold-query . && scripts/check_query_image.sh foothold-query
 ```
 
-`.github/workflows/ci.yml` runs all of these on every push to `main` and every pull request. `.github/workflows/foothold.yml` runs Foothold's own Action on the Acme fixture. `stores/acme.rl` is built from `fixtures/acme` by the current code: after changing the scanner, the rules or the fixture, rebuild it with `uv run scripts/refresh_store.sh`; a test fails while the committed store is stale.
+`.github/workflows/ci.yml` runs each of these on every push to `main` and every pull request: job `test` runs ruff and pytest, `web` the typecheck, unit tests and build, `reproduce` the oracle and the site data comparison, and `docker` builds the query service image, starts it with `.env.example` and queries the Acme store. `.github/workflows/foothold.yml` runs Foothold's own Action on the Acme fixture. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for uv, npm, Actions and Docker, with `relate-db` held at its pin. `stores/acme.rl` is built from `fixtures/acme` by the current code: after changing the scanner, the rules or the fixture, rebuild it with `uv run scripts/refresh_store.sh`; a test fails while the committed store is stale.
 
 ### Deploy
 
@@ -263,16 +270,19 @@ The live site runs on Render from `render.yaml`, which defines two services. Eac
 | `stores/` | Committed Relate stores: the Acme scan, its history and the 44 scanned repositories |
 | `web/` | The web app at the live link (React, Vite, three.js) and its Blender terrain script |
 | `deploy/query/` | The hosted read-only query service: Dockerfile, Caddyfile, start script, memory watchdog |
-| `scripts/` | Store rebuilds, site data exports, the site build, evaluation runners, the independent oracle |
+| `scripts/` | `verify.sh` (every CI check in one command), `check_query_image.sh`, store rebuilds, site data exports, the site build, evaluation runners, the independent oracle |
 | `eval/` | Evaluation method and results: IAM Vulnerable, scale, public workflow census, incident replays |
 | `tests/` | The pytest suite |
 | `action.yml` | The composite GitHub Action |
-| `.github/workflows/` | CI, the Action on its own fixture, and fleet publishing |
+| `.github/` | CI, the Action on its own fixture, fleet publishing, and the Dependabot config |
+| `JUDGING.md` | The judge guide |
+| `.env.example` | Every environment variable Foothold reads, all optional |
 | `render.yaml` | The Render Blueprint for both hosted services |
 | `docs/` | The documentation listed below |
 
 ## Documentation
 
+- [Judge guide](JUDGING.md): each judging area mapped to a command, a file and the expected result.
 - [Architecture](docs/ARCHITECTURE.md): the parts, the outside services, a pull request check step by step, the graph model and the deployment.
 - [Design](docs/design.md): the question, the scope, the IAM evaluation, the rules and the fix verification, as built.
 - [User guide](docs/user-guide.md): each page of the web app and the offline viewer.

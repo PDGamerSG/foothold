@@ -8,17 +8,12 @@
 | --- | --- | --- |
 | `test` | `uv sync --all-extras`, `uv run ruff check .`, `uv run pytest -q` | Lint and the Python test suite in `tests/` |
 | `web` | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` in `web/` | TypeScript types, the Vitest tests in `web/src/**/*.test.ts`, and a production build |
+| `reproduce` | `scripts/run_oracle.py`, `scripts/export_site_data.py` then `git diff --exit-code web/public/data/` | The independent oracle finds the same routes as the committed store, and the web app's data regenerates byte for byte |
+| `docker` | `docker build -f deploy/query/Dockerfile`, `scripts/check_query_image.sh` | The query service image starts with `.env.example`, counts 13 findings through the HTTP Query API and answers `foothold api` |
 
 `.github/workflows/foothold.yml` runs Foothold's own Action on the Acme fixture, so a change that breaks the Action fails there.
 
-Run the same locally:
-
-```bash
-uv sync --all-extras
-uv run ruff check .
-uv run pytest -q
-cd web && npm ci && npm run typecheck && npm test && npm run build
-```
+`scripts/verify.sh` runs the same checks on a local machine in one command, in the same order (`SKIP_DOCKER=1` skips the image). On 2026-12-11 it reported 433 Python tests passed and 1 skipped, and 225 web tests in 27 files passed.
 
 ## What the Python tests cover
 
@@ -49,5 +44,5 @@ The evaluation is separate from the test suite because parts of it take minutes 
 ## Not covered
 
 - No test runs against a live AWS account or a live GitHub organisation. Foothold reads exports only.
-- The hosted Render services are not tested in CI. `test_deploy.py` checks the Dockerfile and `render.yaml`, not the running service.
+- The hosted Render services themselves are not tested in CI. The `docker` job runs the same image locally in CI, and `test_deploy.py` checks the Dockerfile and `render.yaml`.
 - Web pages have unit tests for their data and logic, not browser tests.

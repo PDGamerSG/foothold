@@ -20,5 +20,7 @@
 | A browser on another origin gets no CORS headers | Only origins passed with `--origin` get them | Start `foothold api` with `--origin https://your.site` |
 | A dashboard panel shows the committed scan instead of a live answer | The hosted query service is asleep, restarting or out of memory | Reload after a minute. The dashboard keeps working on the committed data |
 | A hosted Cypher statement is stopped | It ran past 10 seconds, 12 hops, or the memory limit | Add a `LIMIT`, bound the path length, or run it locally with `foothold query` |
+| `scripts/verify.sh` stops at the Docker step | Docker is not installed or not running | Start Docker, or run `SKIP_DOCKER=1 scripts/verify.sh` |
+| `scripts/verify.sh` stops at "Published results reproduce" | The committed store or site data is stale | Run `uv run scripts/refresh_store.sh` and `uv run python scripts/export_site_data.py`, then commit the changes |
 | `npm ci` fails in `web/` | Node older than 24 | Use Node 24, the version CI and Render use |
 | `foothold fleet` says to check `NEO4J_USERNAME` and `NEO4J_PASSWORD` | Wrong credentials | Set the Aura credentials; `NEO4J_DATABASE` defaults to `neo4j` |
