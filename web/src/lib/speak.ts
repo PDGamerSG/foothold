@@ -1,5 +1,5 @@
 // Read text aloud in an Indian language through the hosted query service: GET /speak/languages lists the voices,
-// POST /speak translates the text and returns WAV audio as base64. Every failure becomes a SpeakError with a plain
+// POST /speak translates the text and returns MP3 audio as base64. Every failure becomes a SpeakError with a plain
 // message, so a page can say what went wrong and never breaks when the service is down.
 import { API_BASE } from "./check";
 
@@ -120,7 +120,7 @@ export async function speak(
   return {
     language: typeof json.language === "string" ? json.language : language,
     text: typeof json.text === "string" ? json.text : body,
-    mime: typeof json.mime === "string" ? json.mime : "audio/wav",
+    mime: typeof json.mime === "string" ? json.mime : "audio/mpeg",
     audio: json.audio,
   };
 }

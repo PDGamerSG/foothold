@@ -52,20 +52,21 @@ services:
       # scripts, the meshopt WebAssembly decoder, fonts, data and models) and the
       # single-file pages with inline script (report.html, query.html, fleet.html), whose
       # live queries go to foothold-query. The app's build adds a stricter meta policy.
+      # media-src 'self' lets the Meetings page play the recorded calls under /audio/.
       # The app shows report.html and fleet.html in a frame under its sidebar, so pages
       # may be framed by the same origin only (frame-src and frame-ancestors 'self').
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; media-src 'self'; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
       - path: /report.html
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; media-src 'self'; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
       - path: /query.html
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; media-src 'self'; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
       - path: /fleet.html
         name: Content-Security-Policy
-        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+        value: "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://foothold-query.onrender.com; media-src 'self'; worker-src 'self' blob:; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
 
   # relate serve on stores/acme.rl, read-only and without a credential, behind Caddy:
   # the HTTP Query API that query.html calls and MCP at /mcp; the same on
@@ -94,6 +95,11 @@ services:
       # Optional: a fine-grained token with no permissions, for GitHub's higher rate
       # limit on public repositories. Entered in the dashboard, never committed.
       - key: GITHUB_TOKEN
+        sync: false
+      # Optional: a Sarvam AI key for Listen (POST /api/v1/speak). Without it the
+      # Listen buttons say speech is not available. Entered in the dashboard, never
+      # committed.
+      - key: SARVAM_API_KEY
         sync: false
     buildFilter:
       paths:
