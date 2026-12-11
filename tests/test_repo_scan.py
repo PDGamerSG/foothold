@@ -148,9 +148,7 @@ def test_a_workflow_that_is_not_valid_yaml_is_reported_and_the_rest_still_scanne
     assert "not reported" in c["detail"]
     assert r["summary"]["unparsed"] == [".github/workflows/broken.yml"]
     # The valid file is still scanned: the tag owner reaches its secret.
-    assert any(
-        f["foothold"] == "Maintainer of tj-actions/changed-files" for f in r["findings"]
-    )
+    assert any(f["foothold"] == "Maintainer of tj-actions/changed-files" for f in r["findings"])
 
 
 def test_a_repository_whose_only_workflow_is_invalid_scans_to_no_routes() -> None:
