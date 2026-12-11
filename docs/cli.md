@@ -22,7 +22,7 @@ Every command runs with `uv run foothold ...` from a checkout after `uv sync` (s
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> --plan [--patch-dir DIR]` | Tested patches picked greedily until they close every path, applied together and verified as one change |
 | `foothold rehearse <store> [--disagreements] [-v] [--json]` | Rehearse each tested fix's cut in a Relate transaction on a copy of the store, roll back, and compare with the rescan |
-| `foothold repo <owner/name> [--path DIR] [--json]` | Scan one public GitHub repository's workflows: routes from any GitHub user, action maintainers and CI agents to the secrets, write tokens, cloud roles and self-hosted runners its jobs hold, with checks and file:line evidence |
+| `foothold repo <owner/name> [--path DIR \| --ref REF] [--no-pin-check] [--json]` | Scan one public GitHub repository's workflows: routes from any GitHub user, action maintainers and CI agents to the secrets, write tokens, cloud roles and self-hosted runners its jobs hold, with checks and file:line evidence |
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
@@ -30,6 +30,11 @@ Every command runs with `uv run foothold ...` from a checkout after `uv sync` (s
 | `foothold explore <store> --endpoint URL [--viewer URL] [-o explore.html]` | Write a page that runs the named queries, or any Cypher, against a hosted read-only `relate serve` endpoint |
 | `foothold history add <store> --into h.rl --revision REV [--at TIME]` | Record one scan as a revision in an append-only history store |
 | `foothold history show <h.rl> [--finding ID] [--json]` | Open paths per revision, or when one finding was first seen, closed and reopened |
+| `foothold meetings link <store> <folder> --out <store>` | Add security call transcripts to a copy of a scan's store, each sentence linked to the nodes it names |
+| `foothold meetings show <store> <folder> [--json]` | Each sentence, what it names and what it claims |
+| `foothold meetings transcribe <clips...> --title T --date D [-o out.json]` | Write a transcript from recorded clips with Sarvam speech-to-text |
+| `foothold pulse <store> [--category C] [--markdown \| --json]` | Where the calls and the scan disagree: contradicted fixes, unrecorded acceptances, expiring exceptions, undiscussed routes |
+| `foothold speak <text> [--language hi-IN] [-o out.mp3]` | Read text aloud in one of 11 Indian languages with Sarvam |
 | `foothold mcp <store> [--input dir] [--print-config]` | Serve Foothold's read-only tools (paths, evidence, choke points, fixes, edit check) over MCP |
 | `foothold fleet publish <store> --project ALIAS --revision REV [--dry-run]` | Publish aggregate scan counts to Neo4j or preview the payload offline |
 | `foothold fleet list [--project ALIAS]` | Read the latest published summaries as JSON |
@@ -66,16 +71,25 @@ On Acme the two agree on 10 of 24 fixes. The other 14 show why Foothold does not
 
 ## Scan any public repository
 
-Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit) or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, the publisher of each third-party container image used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
+Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch, or at a commit SHA, tag or branch with `--ref` (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit), or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, the publisher of each third-party container image used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
 
 ```bash
 uv run foothold repo PDGamerSG/rocketride-server       # outsider routes through workflow_run checkouts
 uv run foothold repo my-org/my-repo --path ../my-repo  # a local checkout, no network
 ```
 
+`--ref` takes a full or short commit SHA, a tag or a branch. GitHub resolves it to one commit (an annotated tag is followed to its commit), and every workflow file is read at that commit, so the scan shows the files as they were then. The output keeps the commit that was scanned (`sha` in `--json`, next to `ref` and `default_branch`), and the text output prints its first 12 characters. A ref is checked before any request (letters, digits and `. _ / + -`, no `..`, no leading `-` or `/`); GitHub's answer for a ref that names no commit is reported as `not_found`, a spent rate limit as `rate_limited`, and the whole fetch has the same 15-second budget as a default-branch scan. `--ref` cannot be combined with `--path`. [eval/backtests](../eval/backtests/README.md) uses it to scan real repositories at commits from before the tj-actions/changed-files compromise.
+
+```bash
+uv run foothold repo griptape-ai/griptape --ref e34903a2b4ab9f7ca2d9e18f080c8de347d68760 --json
+uv run foothold repo my-org/my-repo --ref v2.1.0
+```
+
 It also lists checks with file and line: an outsider can run code in a job (with a note that GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02 unless an Actions policy allows it), an outsider-started job holds secrets, a token, a cloud role or a runner, third-party actions used by tag, actions with a known compromise (tj-actions/changed-files, reviewdog/action-setup, aquasecurity/trivy-action), `curl | sh` in `run:`, self-hosted runners in a public repository, `secrets: inherit` or `toJSON(secrets)`, and jobs with no `permissions:` block.
 
 An outsider counts as running code in a job when an outsider-started trigger (`pull_request_target`, `workflow_run`, `issues`, `issue_comment`, `discussion`, `discussion_comment`) checks out the pull request head (`head.sha`, `head.ref`, `merge_commit_sha`, any `refs/pull/` ref or the fork's repository), fetches it in `run:` (`gh pr checkout`, `git fetch ... pull/`), or expands text they wrote inside `run:` or an `actions/github-script` script. When a build command follows the checkout (`npm ci`, `pip install`, `make`, `cargo build` and others), the check names it: that command runs the pull request's own scripts.
+
+**Impostor commits.** A commit pushed to any fork of an action is also served under the action's own name, so `owner/action@<sha>` can run a stranger's code while looking pinned; this was used against `aquasecurity/trivy-action` (March 2026) and `actions-cool/issues-helper` (May 2026). With `GITHUB_TOKEN` set, `foothold repo` checks every third-party action pinned by SHA: the commit must be on the action's default branch, a tag, a branch head, or one of five other branches it compares (release branches first). A commit on none of them is reported as `impostor-commit` (high), and the fork commit's author becomes a foothold with a route to whatever the job holds. A commit GitHub does not know at all is a broken pin, not an impostor, and is not reported. The check reads the actions' history today, so `scripts/run_backtests.py` turns it off; `--no-pin-check` turns it off too. Without a token it is skipped with a note, since each pin costs three to ten API calls.
 
 Single-file checks, named after the [zizmor](https://github.com/zizmorcore/zizmor) and [poutine](https://github.com/boostsecurityio/poutine) audits that find the same weakness (`src/foothold/workflow_rules.py`):
 
@@ -108,6 +122,30 @@ Single-file checks, named after the [zizmor](https://github.com/zizmorcore/zizmo
 | PV-004 fork pull request | any GitHub user to a `pull_request` job on a self-hosted runner | a fork's code runs on the runner once a first-time contributor is approved | `pr-runs-on-self-hosted` (high) |
 
 A job that publishes (`pypa/gh-action-pypi-publish`, `twine upload`, `uv publish`, `npm publish`, `cargo publish`, `gem push`, `docker push` or `docker/build-push-action` with `push: true`) adds a crown jewel, the packages it publishes, since every downstream user installs them.
+
+## Security calls and Pulse
+
+Teams decide a lot about access in calls, and those decisions rarely reach the configuration. `foothold meetings` reads call transcripts and links each sentence to the scanned nodes it names: people (by first name), credentials, jobs (`preview job`, `preview.yml`), roles, crown jewels (`db-password`, `customer data`), agents, MCP servers and finding ids. It reads what each sentence claims, in English or code-mixed Hinglish: `closed` ("hata diya", "fix ho gaya", "rotate kar diye"), `planned` ("next sprint mein fix karenge", "hata do") or `accepted` ("risk accept kar lete hain"). `link` writes the scan plus the calls into a new store:
+
+```bash
+uv run foothold meetings link stores/acme.rl fixtures/acme/meetings --out stores/acme-meetings.rl
+uv run foothold meetings show stores/acme.rl fixtures/acme/meetings   # each sentence and what it names
+uv run foothold pulse stores/acme-meetings.rl                        # exits 1 when a risk is high
+uv run foothold pulse stores/acme-meetings.rl --markdown > pulse.md  # a review brief with quotes and file:line
+```
+
+The new nodes and relationships are `(:Meeting)<-[:SAID_IN]-(:Utterance)`, `(:Utterance)-[:SPOKEN_BY]->(:Identity)`, `-[:MENTIONS]->` any scanned node, `-[:CLAIMS_CLOSED]->` the hop a sentence says was fixed, and `-[:DISCUSSES]->(:Finding)` for every route whose hops the sentence names. None of them is an attack relationship, so the routes are the same as in the plain scan. Pulse asks four questions, each one Cypher query (`src/foothold/pulse.py`); no model ranks anything:
+
+| Category | Question | Acme |
+|---|---|---|
+| `contradiction` | A sentence says a hop was fixed, and a reachable route still runs through it | Priya said the gha-preview PassRole fix was done (4 routes still open); the build box keys were rotated, which keeps the same rights (2 routes) |
+| `unrecorded_acceptance` | A call accepted a route's risk and no exception in `foothold.yml` records it | Lena accepted the changed-files maintainer routes in the incident drill |
+| `expiring` | An exception ends within a year of the latest call (`--as-of` to change the date) | Lena's exception ends 2027-06-30 |
+| `undiscussed` | A reachable route that no call mentions and nobody accepted | Priya's own laptop routes |
+
+A transcript is JSON: `{"title", "date", "language", "attendees", "audio", "utterances": [{"speaker", "start", "text"}]}`. `foothold meetings transcribe clip1.wav clip2.wav --speaker Arjun --speaker Priya --title ... --date ...` writes one from recorded clips (at most 30 seconds each) with Sarvam's speech-to-text in code-mixed mode, which keeps identifiers such as `gha-preview` in English. It needs `SARVAM_API_KEY`.
+
+`foothold speak "text" --language ta-IN -o answer.mp3` translates English text and reads it aloud with Sarvam (11 languages: `en-IN`, `hi-IN`, `bn-IN`, `ta-IN`, `te-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `gu-IN`, `pa-IN`, `od-IN`). The HTTP API offers the same as `POST /api/v1/speak`; the web app's Listen buttons use it. Audio is returned, never stored.
 
 ## History across revisions
 

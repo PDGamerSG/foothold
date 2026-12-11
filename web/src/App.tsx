@@ -30,10 +30,15 @@ const AgentsPage = lazyPage(() => import("@/pages/agents/AgentsPage"));
 const NodePage = lazyPage(() => import("@/pages/node/NodePage"));
 const EvaluationPage = lazyPage(() => import("@/pages/evaluation/EvaluationPage"));
 const HistoryPage = lazyPage(() => import("@/pages/history/HistoryPage"));
+const DemoPage = lazyPage(() => import("@/pages/demo/DemoPage"));
+const RoadmapPage = lazyPage(() => import("@/pages/roadmap/RoadmapPage"));
+const PulsePage = lazyPage(() => import("@/pages/pulse/PulsePage"));
+const MeetingsPage = lazyPage(() => import("@/pages/meetings/MeetingsPage"));
 
 const PAGES = [
   Landing, Explore, PlanPage, QueriesPage, HowItWorks, Dashboard, TryPage, ConsolePage, ReposPage, RepoPage, AddRepoPage, RepoScanPage,
-  ReportPage, FleetPage, TourPage, BriefingPage, QueuePage, AgentsPage, NodePage, EvaluationPage, HistoryPage,
+  ReportPage, FleetPage, TourPage, BriefingPage, QueuePage, AgentsPage, NodePage, EvaluationPage, HistoryPage, DemoPage, RoadmapPage,
+  PulsePage, MeetingsPage,
 ];
 
 /** Once the first page is on screen, fetch every other page's code while the browser is idle. */
@@ -119,6 +124,10 @@ export default function App() {
           <Route path="/node/:key" component={NodePage} />
           <Route path="/evaluation" component={EvaluationPage} />
           <Route path="/history" component={HistoryPage} />
+          <Route path="/pulse" component={PulsePage} />
+          <Route path="/meetings" component={MeetingsPage} />
+          <Route path="/demo" component={DemoPage} />
+          <Route path="/roadmap" component={RoadmapPage} />
           <Route component={NotFound} />
         </Switch>
       </Suspense>

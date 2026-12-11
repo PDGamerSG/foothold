@@ -34,6 +34,10 @@ def test_the_plan_is_verified_as_one_change(acme):
     assert result.dropped == []
     assert result.patch.startswith("--- ")
     assert len(result.closed) == 12
+    # One step pins an action to a SHA nobody has resolved yet: verified, but not ready.
+    assert result.verified and result.pending and not result.ready
+    assert result.to_dict()["ready"] is False
+    assert result.to_dict()["pending"] == result.pending
 
 
 def test_the_committed_store_holds_the_verified_plan():

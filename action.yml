@@ -54,6 +54,11 @@ inputs:
   sarif-category:
     description: Code scanning category for the upload.
     default: foothold
+  token:
+    description: >-
+      Token used to fetch the base commit when the checkout did not keep its credentials
+      (persist-credentials: false), as a private repository needs. Never written to disk.
+    default: ${{ github.token }}
   history-store:
     description: >-
       Optional history store (from `foothold history add`) in the repository. Paths the
@@ -102,6 +107,8 @@ runs:
       env:
         BASE_REF: ${{ inputs.base-ref }}
         PR_BASE: ${{ github.event.pull_request.base.sha }}
+        FETCH_TOKEN: ${{ inputs.token }}
+        SERVER_URL: ${{ github.server_url }}
       run: |
         set -euo pipefail
         base="${BASE_REF:-$PR_BASE}"
@@ -109,9 +116,21 @@ runs:
           echo "::error::No base commit: set base-ref, or run on pull_request."
           exit 1
         fi
-        git fetch --quiet --depth=1 origin "$base"
+        # A checkout with fetch-depth: 0 already has the base: no fetch, no credentials.
+        if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+          auth=()
+          key="http.$SERVER_URL/.extraheader"
+          # With persist-credentials: false the checkout left no credentials behind, and a
+          # private repository refuses the fetch. Pass the token for this one command only.
+          if [ -n "$FETCH_TOKEN" ] && ! git config --get-all "$key" > /dev/null; then
+            basic="$(printf 'x-access-token:%s' "$FETCH_TOKEN" | base64 | tr -d '\n')"
+            auth=(-c "$key=AUTHORIZATION: basic $basic")
+          fi
+          git ${auth[@]+"${auth[@]}"} fetch --quiet --depth=1 origin "$base"
+        fi
         dir="$RUNNER_TEMP/foothold-base"
         rm -rf "$dir"
+        git worktree prune
         git worktree add --quiet --detach "$dir" "$base"
         echo "dir=$dir" >> "$GITHUB_OUTPUT"
 

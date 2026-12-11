@@ -3,7 +3,8 @@ import { AppShell } from "@/components/AppShell";
 import { DataNote } from "@/components/DataNote";
 import { ExportButton } from "@/components/ExportButton";
 import { Kicker } from "@/components/Kicker";
-import { briefFilename, briefMarkdown, today, type Brief } from "@/lib/briefing";
+import { ListenButton } from "@/components/ListenButton";
+import { briefFilename, briefMarkdown, briefSpeech, today, type Brief } from "@/lib/briefing";
 import { useWorkspace } from "@/lib/workspace";
 import { Footer } from "@/pages/landing/sections/Footer";
 import { AcmeBriefing } from "./AcmeBriefing";
@@ -40,6 +41,10 @@ export default function BriefingPage() {
               ? "The briefing for the Acme example: people, laptops, GitHub Actions, AWS and two agents in one graph."
               : "The briefing for the account's public GitHub repositories, all in one graph."}
           />
+          <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+            <p className="pt-1.5 text-body-s text-ink-3">Hear the short version in your language</p>
+            <ListenButton text={() => briefSpeech(brief.current)} label="The short version" />
+          </div>
         </header>
         {/* Keyed by graph, so switching starts every query afresh instead of showing the other graph's answers. */}
         {db === "acme" ? <AcmeBriefing key="acme" briefRef={brief} /> : <ReposBriefing key="repos" briefRef={brief} />}

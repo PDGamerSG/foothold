@@ -7,6 +7,7 @@ Each judging area of the Relate by Neo4j Hackathon 2026, the command or file tha
 | Time | What to do | What you should see |
 | --- | --- | --- |
 | 1 minute | Open [foothold.pallabdas.me](https://foothold.pallabdas.me/) | The landing page with 13 attack paths (23 routes in all) to production data, 12 of 13 closed by 5 tested patches, 0 intended flows broken |
+| 2 minutes | Play [the demo](https://foothold.pallabdas.me/demo) | A captioned walkthrough built from the committed scan: the problem, the graph, one route with its evidence, tested fixes, the plan, a failing pull request check, a coding agent's edit denied, and where Foothold runs |
 | 3 minutes | Take [the tour](https://foothold.pallabdas.me/tour) | Six stops, each linking to the full page: three run a live Cypher query on the hosted Relate store, one runs a live pull-request check on the hosted API, and two show the committed example data |
 | 1 minute | `uv run foothold why stores/acme.rl F-5b7793` | One route from any GitHub user to the customer data in 4 hops, with the file and line behind each hop |
 | About 10 minutes | `scripts/verify.sh` | Every CI check on your machine, ending with `All checks passed.` |
@@ -24,6 +25,7 @@ Each judging area of the Relate by Neo4j Hackathon 2026, the command or file tha
 | Pull request check | The composite Action compares base and head and fails when a route opens | [`action.yml`](action.yml), [Pull request check](docs/pull-request-check.md) | `uv run scripts/demo_diff.sh` reports `**4 opened**, **0 closed**, 2 changed, 7 unchanged.` and exits 1 |
 | Usefulness | Platform and security engineers reviewing workflow or IAM changes get each new route, its evidence and a tested fix before merge | [README](README.md), [the briefing page](https://foothold.pallabdas.me/briefing) | The README's first screen states the question and who it is for |
 | Results | IAM Vulnerable, held out from development; an independent oracle; incident replays | [eval/README.md](eval/README.md) | `uv run python scripts/run_eval.py --out /tmp/RESULTS.md`: 27 of 28 default-deployment escalations found, 0 false alarms of 5 |
+| Flat scanner | zizmor on the 46 census repositories, each finding placed against Foothold's routes | [eval/README.md](eval/README.md#a-flat-scanner-against-the-graph) | `GITHUB_TOKEN=... uv run python scripts/compare_flat_scanner.py`: 1,381 zizmor findings, 263 on a route |
 | Results reproduce | The oracle and the web app's data are regenerated from the committed store | `uv run python scripts/run_oracle.py`, `uv run python scripts/export_site_data.py && git diff --exit-code web/public/data/` | "13 pairs, 23 oracle routes, 23 Foothold routes: identical"; no diff |
 | Tests | The Python suite and the web app's unit tests | `uv run pytest -q`; `cd web && npm test` | 514 passed, 1 skipped; 231 web tests in 28 files pass |
 | Deployment | The query service image, run with the example environment | [`deploy/query/Dockerfile`](deploy/query/Dockerfile), [`.env.example`](.env.example), [`render.yaml`](render.yaml) | `scripts/check_query_image.sh IMAGE` counts 13 findings through the HTTP Query API and gets `F-5b7793` from `foothold api` |

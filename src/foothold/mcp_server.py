@@ -125,6 +125,15 @@ def build(
         and the query. `only` runs one policy by id."""
         return await worker.call(mcp_tools.check_policies, only)
 
+    @tool
+    async def pulse(category: str = "") -> dict:
+        """Read-only. Where what the team said in security calls disagrees with the scan: a
+        fix someone called done that a route still passes through, a risk accepted in a call
+        with no exception, exceptions close to expiry, routes nobody discussed. Each risk
+        quotes the call and cites file and line. Needs a store from `foothold meetings link`.
+        `category` is contradiction, unrecorded_acceptance, expiring or undiscussed."""
+        return await worker.call(mcp_tools.pulse, category)
+
     if cypher:
 
         @tool

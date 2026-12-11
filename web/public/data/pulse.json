@@ -1,0 +1,340 @@
+{
+ "categories": {
+  "contradiction": {
+   "label": "A call says it is fixed; the graph still has the route",
+   "why": "The fix someone reported is not in the configuration that was scanned, or it does not remove this hop. Rotating a key, for example, keeps the same rights."
+  },
+  "expiring": {
+   "label": "An accepted risk is close to its expiry",
+   "why": "When the exception ends the route fails the check again. Review it before then."
+  },
+  "undiscussed": {
+   "label": "A reachable route nobody has discussed",
+   "why": "No call mentions any hop on this route, and no exception accepts it."
+  },
+  "unrecorded_acceptance": {
+   "label": "A call accepted a risk that no exception records",
+   "why": "Without an exception in foothold.yml the decision has no owner, no reason and no expiry, and the pull request check keeps failing on the route."
+  }
+ },
+ "markdown": "# Foothold pulse\n\n6 risks from `stores/acme-meetings.rl`: what the team said in calls, checked against the scan.\n\n## A call says it is fixed; the graph still has the route (2)\n\nThe fix someone reported is not in the configuration that was scanned, or it does not remove this hop. Rotating a key, for example, keeps the same rights.\n\n### HIGH Priya said the gha-preview fix was done; 4 routes through it are still reachable\n\nOn 2026-11-24 (Weekly security review) Priya said it was closed. The scan still finds F-5b7793, F-b45797, F-04cdb9, F-f92f3c through gha-preview, for example Any GitHub user to acme-prod-customer-data.\n\nRoute: Any GitHub user → build → gha-preview → prod-api-exec → acme-prod-customer-data\n\n- Weekly security review, 2026-11-24 00:00:13, Priya: “Haan, gha-preview ka PassRole star wala permission maine hata diya, woh fix ho gaya hai.”\n- `repos/acme-web/.github/workflows/preview.yml:16` pull_request_target checks out the pull request head\n- `repos/acme-web/.github/workflows/preview.yml:26` untrusted `${{ github.event.pull_request.title }}` expanded inside run:\n- `repos/acme-web/.github/workflows/preview.yml:22` role-to-assume: arn:aws:iam::111122223333:role/gha-preview\n\n### HIGH Arjun said the runner-aws-keys fix was done; 2 routes through it are still reachable\n\nOn 2026-12-03 (Incident drill: leaked build box keys) Arjun said it was closed. The scan still finds F-088e2e, F-9336b3 through runner-aws-keys, for example Self-hosted build box to acme-prod-customer-data.\n\nRoute: Self-hosted build box → runner-aws-keys → ci-legacy → Account administrator → acme-prod-customer-data\n\n- Incident drill: leaked build box keys, 2026-12-03 00:00:21, Arjun: “runner-aws-keys rotate kar diye hain drill ke baad, toh woh closed hai.”\n- `identities.yml:36` build-runner holds runner-aws-keys (aws-access-key)\n- `identities.yml:39` runner-aws-keys authenticates as arn:aws:iam::111122223333:user/ci-legacy\n- `aws/authz.json:50` user ci-legacy inline policy manage-own-deploy-policy (Sid RotateDeployPolicy): Allow iam:CreatePolicyVersion, iam:GetPolicyVersion on arn:aws:iam::111122223333:policy/ci-legacy-deploy\n\n## A call accepted a risk that no exception records (1)\n\nWithout an exception in foothold.yml the decision has no owner, no reason and no expiry, and the pull request check keeps failing on the route.\n\n### HIGH Lena accepted the risk on F-5d572c, F-66d765 in a call; foothold.yml has no exception for it\n\nOn 2026-12-03 (Incident drill: leaked build box keys) the risk of Maintainer of third-party-example/changed-files reaching acme-prod-customer-data, db-password was accepted, but no exception records who approved it or when it ends.\n\nRoute: Maintainer of third-party-example/changed-files → deploy → gha-deploy-api → prod-api-exec → db-password\n\n- Incident drill: leaked build box keys, 2026-12-03 00:00:29, Lena: “changed-files action ka risk abhi accept kar lete hain, usko SHA pe pin karne mein time lagega.”\n- `repos/acme-api/.github/workflows/deploy.yml:17` uses: third-party-example/changed-files@v45 (tag, not a commit SHA)\n- `repos/acme-api/.github/workflows/deploy.yml:21` role-to-assume: arn:aws:iam::111122223333:role/gha-deploy-api\n- `aws/authz.json:156` role gha-deploy-api trust policy: Allow sts:AssumeRoleWithWebIdentity for Federated arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com when StringEquals token.actions.githubusercontent.com:sub = repo:acme/api:environment:production\n\n## An accepted risk is close to its expiry (1)\n\nWhen the exception ends the route fails the check again. Review it before then.\n\n### LOW The accepted risk on F-1df10a ends in 209 days (2027-06-30)\n\nApproved by data-platform-leads: Lena's data work needs these reads; her laptop has disk encryption and device management. Recheck at the quarterly access review.\n\nRoute: Lena (data engineer laptop) → lena-aws-cli → lena → acme-prod-customer-data\n\n- Weekly security review, 2026-11-24 00:00:50, Arjun: “Lena ke acme-prod-customer-data reads ka exception data-platform-leads ne approve kiya hai, June tak accept hai.”\n- `foothold.yml:72` exception for F-1df10a until 2027-06-30: Lena's data work needs these reads; her laptop has disk encryption and device management. Recheck at the quarterly access review.\n\n## A reachable route nobody has discussed (2)\n\nNo call mentions any hop on this route, and no exception accepts it.\n\n### MEDIUM No call has discussed Priya (backend engineer laptop) reaching acme-prod-customer-data (F-1a552d)\n\nThe route has 4 hops and none of them was named in a call. It is not accepted either.\n\nRoute: Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → acme-prod-customer-data\n\n- `identities.yml:8` dev-priya holds priya-aws-cli (aws-profile)\n- `identities.yml:11` priya-aws-cli authenticates as arn:aws:iam::111122223333:user/priya\n- `aws/authz.json:18` user priya inline policy debug-prod-lambdas (Sid DebugProdLambdas): Allow lambda:UpdateFunctionCode, lambda:GetFunction on arn:aws:lambda:us-east-1:111122223333:function:prod-*\n\n### MEDIUM No call has discussed Priya (backend engineer laptop) reaching db-password (F-cd9f86)\n\nThe route has 4 hops and none of them was named in a call. It is not accepted either.\n\nRoute: Priya (backend engineer laptop) → priya-aws-cli → priya → prod-api-exec → db-password\n\n- `identities.yml:8` dev-priya holds priya-aws-cli (aws-profile)\n- `identities.yml:11` priya-aws-cli authenticates as arn:aws:iam::111122223333:user/priya\n- `aws/authz.json:18` user priya inline policy debug-prod-lambdas (Sid DebugProdLambdas): Allow lambda:UpdateFunctionCode, lambda:GetFunction on arn:aws:lambda:us-east-1:111122223333:function:prod-*\n",
+ "risks": [
+  {
+   "category": "contradiction",
+   "cypher": "MATCH (m:Meeting)<-[:SAID_IN]-(u:Utterance)-[:CLAIMS_CLOSED]->(n)<-[:STEP]-(f:Finding {verdict: 'reachable'}) RETURN u.key AS utterance, n.key AS node, coalesce(n.name, n.key) AS node_name, f.key AS finding ORDER BY m.date, u.n, f.key",
+   "finding": {
+    "foothold": "Any GitHub user",
+    "id": "F-5b7793",
+    "jewel": "acme-prod-customer-data",
+    "route": [
+     "Any GitHub user",
+     "build",
+     "gha-preview",
+     "prod-api-exec",
+     "acme-prod-customer-data"
+    ],
+    "verdict": "reachable"
+   },
+   "findings": [
+    "F-5b7793",
+    "F-b45797",
+    "F-04cdb9",
+    "F-f92f3c"
+   ],
+   "id": "P-657ff0",
+   "reason": "On 2026-11-24 (Weekly security review) Priya said it was closed. The scan still finds F-5b7793, F-b45797, F-04cdb9, F-f92f3c through gha-preview, for example Any GitHub user to acme-prod-customer-data.",
+   "score": 1.0,
+   "severity": "high",
+   "sources": [
+    {
+     "date": "2026-11-24",
+     "kind": "meeting",
+     "meeting": "M-946240",
+     "speaker": "Priya",
+     "start": "00:00:13",
+     "text": "Haan, gha-preview ka PassRole star wala permission maine hata diya, woh fix ho gaya hai.",
+     "title": "Weekly security review",
+     "utterance": "U-2badb8"
+    },
+    {
+     "excerpt": "pull_request_target checks out the pull request head",
+     "file": "repos/acme-web/.github/workflows/preview.yml",
+     "kind": "evidence",
+     "line": 16
+    },
+    {
+     "excerpt": "untrusted `${{ github.event.pull_request.title }}` expanded inside run:",
+     "file": "repos/acme-web/.github/workflows/preview.yml",
+     "kind": "evidence",
+     "line": 26
+    },
+    {
+     "excerpt": "role-to-assume: arn:aws:iam::111122223333:role/gha-preview",
+     "file": "repos/acme-web/.github/workflows/preview.yml",
+     "kind": "evidence",
+     "line": 22
+    }
+   ],
+   "title": "Priya said the gha-preview fix was done; 4 routes through it are still reachable"
+  },
+  {
+   "category": "contradiction",
+   "cypher": "MATCH (m:Meeting)<-[:SAID_IN]-(u:Utterance)-[:CLAIMS_CLOSED]->(n)<-[:STEP]-(f:Finding {verdict: 'reachable'}) RETURN u.key AS utterance, n.key AS node, coalesce(n.name, n.key) AS node_name, f.key AS finding ORDER BY m.date, u.n, f.key",
+   "finding": {
+    "foothold": "Self-hosted build box",
+    "id": "F-088e2e",
+    "jewel": "acme-prod-customer-data",
+    "route": [
+     "Self-hosted build box",
+     "runner-aws-keys",
+     "ci-legacy",
+     "Account administrator",
+     "acme-prod-customer-data"
+    ],
+    "verdict": "reachable"
+   },
+   "findings": [
+    "F-088e2e",
+    "F-9336b3"
+   ],
+   "id": "P-e86c18",
+   "reason": "On 2026-12-03 (Incident drill: leaked build box keys) Arjun said it was closed. The scan still finds F-088e2e, F-9336b3 through runner-aws-keys, for example Self-hosted build box to acme-prod-customer-data.",
+   "score": 1.0,
+   "severity": "high",
+   "sources": [
+    {
+     "date": "2026-12-03",
+     "kind": "meeting",
+     "meeting": "M-7fd182",
+     "speaker": "Arjun",
+     "start": "00:00:21",
+     "text": "runner-aws-keys rotate kar diye hain drill ke baad, toh woh closed hai.",
+     "title": "Incident drill: leaked build box keys",
+     "utterance": "U-b7f608"
+    },
+    {
+     "excerpt": "build-runner holds runner-aws-keys (aws-access-key)",
+     "file": "identities.yml",
+     "kind": "evidence",
+     "line": 36
+    },
+    {
+     "excerpt": "runner-aws-keys authenticates as arn:aws:iam::111122223333:user/ci-legacy",
+     "file": "identities.yml",
+     "kind": "evidence",
+     "line": 39
+    },
+    {
+     "excerpt": "user ci-legacy inline policy manage-own-deploy-policy (Sid RotateDeployPolicy): Allow iam:CreatePolicyVersion, iam:GetPolicyVersion on arn:aws:iam::111122223333:policy/ci-legacy-deploy",
+     "file": "aws/authz.json",
+     "kind": "evidence",
+     "line": 50
+    }
+   ],
+   "title": "Arjun said the runner-aws-keys fix was done; 2 routes through it are still reachable"
+  },
+  {
+   "category": "unrecorded_acceptance",
+   "cypher": "MATCH (m:Meeting)<-[:SAID_IN]-(u:Utterance {claim: 'accepted'})-[:DISCUSSES]->(f:Finding) WHERE NOT ()-[:ACCEPTS]->(f) RETURN u.key AS utterance, f.key AS finding ORDER BY m.date, u.n, f.key",
+   "finding": {
+    "foothold": "Maintainer of third-party-example/changed-files",
+    "id": "F-5d572c",
+    "jewel": "db-password",
+    "route": [
+     "Maintainer of third-party-example/changed-files",
+     "deploy",
+     "gha-deploy-api",
+     "prod-api-exec",
+     "db-password"
+    ],
+    "verdict": "reachable"
+   },
+   "findings": [
+    "F-5d572c",
+    "F-66d765"
+   ],
+   "id": "P-c75614",
+   "reason": "On 2026-12-03 (Incident drill: leaked build box keys) the risk of Maintainer of third-party-example/changed-files reaching acme-prod-customer-data, db-password was accepted, but no exception records who approved it or when it ends.",
+   "score": 0.8,
+   "severity": "high",
+   "sources": [
+    {
+     "date": "2026-12-03",
+     "kind": "meeting",
+     "meeting": "M-7fd182",
+     "speaker": "Lena",
+     "start": "00:00:29",
+     "text": "changed-files action ka risk abhi accept kar lete hain, usko SHA pe pin karne mein time lagega.",
+     "title": "Incident drill: leaked build box keys",
+     "utterance": "U-afba24"
+    },
+    {
+     "excerpt": "uses: third-party-example/changed-files@v45 (tag, not a commit SHA)",
+     "file": "repos/acme-api/.github/workflows/deploy.yml",
+     "kind": "evidence",
+     "line": 17
+    },
+    {
+     "excerpt": "role-to-assume: arn:aws:iam::111122223333:role/gha-deploy-api",
+     "file": "repos/acme-api/.github/workflows/deploy.yml",
+     "kind": "evidence",
+     "line": 21
+    },
+    {
+     "excerpt": "role gha-deploy-api trust policy: Allow sts:AssumeRoleWithWebIdentity for Federated arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com when StringEquals token.actions.githubusercontent.com:sub = repo:acme/api:environment:production",
+     "file": "aws/authz.json",
+     "kind": "evidence",
+     "line": 156
+    }
+   ],
+   "title": "Lena accepted the risk on F-5d572c, F-66d765 in a call; foothold.yml has no exception for it"
+  },
+  {
+   "category": "undiscussed",
+   "cypher": "MATCH (f:Finding) WHERE f.verdict = 'reachable' AND NOT ()-[:DISCUSSES]->(f) AND NOT ()-[:ACCEPTS]->(f) RETURN f.key AS finding ORDER BY f.key",
+   "finding": {
+    "foothold": "Priya (backend engineer laptop)",
+    "id": "F-1a552d",
+    "jewel": "acme-prod-customer-data",
+    "route": [
+     "Priya (backend engineer laptop)",
+     "priya-aws-cli",
+     "priya",
+     "prod-api-exec",
+     "acme-prod-customer-data"
+    ],
+    "verdict": "reachable"
+   },
+   "findings": [
+    "F-1a552d"
+   ],
+   "id": "P-b75a3c",
+   "reason": "The route has 4 hops and none of them was named in a call. It is not accepted either.",
+   "score": 0.55,
+   "severity": "medium",
+   "sources": [
+    {
+     "excerpt": "dev-priya holds priya-aws-cli (aws-profile)",
+     "file": "identities.yml",
+     "kind": "evidence",
+     "line": 8
+    },
+    {
+     "excerpt": "priya-aws-cli authenticates as arn:aws:iam::111122223333:user/priya",
+     "file": "identities.yml",
+     "kind": "evidence",
+     "line": 11
+    },
+    {
+     "excerpt": "user priya inline policy debug-prod-lambdas (Sid DebugProdLambdas): Allow lambda:UpdateFunctionCode, lambda:GetFunction on arn:aws:lambda:us-east-1:111122223333:function:prod-*",
+     "file": "aws/authz.json",
+     "kind": "evidence",
+     "line": 18
+    }
+   ],
+   "title": "No call has discussed Priya (backend engineer laptop) reaching acme-prod-customer-data (F-1a552d)"
+  },
+  {
+   "category": "undiscussed",
+   "cypher": "MATCH (f:Finding) WHERE f.verdict = 'reachable' AND NOT ()-[:DISCUSSES]->(f) AND NOT ()-[:ACCEPTS]->(f) RETURN f.key AS finding ORDER BY f.key",
+   "finding": {
+    "foothold": "Priya (backend engineer laptop)",
+    "id": "F-cd9f86",
+    "jewel": "db-password",
+    "route": [
+     "Priya (backend engineer laptop)",
+     "priya-aws-cli",
+     "priya",
+     "prod-api-exec",
+     "db-password"
+    ],
+    "verdict": "reachable"
+   },
+   "findings": [
+    "F-cd9f86"
+   ],
+   "id": "P-e1df41",
+   "reason": "The route has 4 hops and none of them was named in a call. It is not accepted either.",
+   "score": 0.55,
+   "severity": "medium",
+   "sources": [
+    {
+     "excerpt": "dev-priya holds priya-aws-cli (aws-profile)",
+     "file": "identities.yml",
+     "kind": "evidence",
+     "line": 8
+    },
+    {
+     "excerpt": "priya-aws-cli authenticates as arn:aws:iam::111122223333:user/priya",
+     "file": "identities.yml",
+     "kind": "evidence",
+     "line": 11
+    },
+    {
+     "excerpt": "user priya inline policy debug-prod-lambdas (Sid DebugProdLambdas): Allow lambda:UpdateFunctionCode, lambda:GetFunction on arn:aws:lambda:us-east-1:111122223333:function:prod-*",
+     "file": "aws/authz.json",
+     "kind": "evidence",
+     "line": 18
+    }
+   ],
+   "title": "No call has discussed Priya (backend engineer laptop) reaching db-password (F-cd9f86)"
+  },
+  {
+   "category": "expiring",
+   "cypher": "MATCH (e:Exception)-[:ACCEPTS]->(f:Finding) OPTIONAL MATCH (u:Utterance)-[:DISCUSSES]->(f) RETURN e.key AS exception, e.expires AS expires, e.reason AS reason, e.approved_by AS approved_by, e.evidence AS evidence, f.key AS finding, collect(u.key) AS utterances ORDER BY e.expires",
+   "finding": {
+    "foothold": "Lena (data engineer laptop)",
+    "id": "F-1df10a",
+    "jewel": "acme-prod-customer-data",
+    "route": [
+     "Lena (data engineer laptop)",
+     "lena-aws-cli",
+     "lena",
+     "acme-prod-customer-data"
+    ],
+    "verdict": "reachable"
+   },
+   "findings": [
+    "F-1df10a"
+   ],
+   "id": "P-e65276",
+   "reason": "Approved by data-platform-leads: Lena's data work needs these reads; her laptop has disk encryption and device management. Recheck at the quarterly access review.",
+   "score": 0.4,
+   "severity": "low",
+   "sources": [
+    {
+     "date": "2026-11-24",
+     "kind": "meeting",
+     "meeting": "M-946240",
+     "speaker": "Arjun",
+     "start": "00:00:50",
+     "text": "Lena ke acme-prod-customer-data reads ka exception data-platform-leads ne approve kiya hai, June tak accept hai.",
+     "title": "Weekly security review",
+     "utterance": "U-cf905c"
+    },
+    {
+     "excerpt": "exception for F-1df10a until 2027-06-30: Lena's data work needs these reads; her laptop has disk encryption and device management. Recheck at the quarterly access review.",
+     "file": "foothold.yml",
+     "kind": "config",
+     "line": 72
+    }
+   ],
+   "title": "The accepted risk on F-1df10a ends in 209 days (2027-06-30)"
+  }
+ ],
+ "store": "stores/acme-meetings.rl",
+ "summary": {
+  "by_category": {
+   "contradiction": 2,
+   "expiring": 1,
+   "undiscussed": 2,
+   "unrecorded_acceptance": 1
+  },
+  "by_severity": {
+   "high": 3,
+   "low": 1,
+   "medium": 2
+  },
+  "total": 6
+ }
+}

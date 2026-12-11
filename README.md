@@ -27,25 +27,28 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Any public repository | Scans one public repository's workflows for routes from any GitHub user, action maintainer or image publisher to the secrets, tokens, cloud roles, runners and published packages its jobs hold, joins jobs through shared caches, pushes and runners, and lists 15 single-file workflow checks |
 | Graph questions | Choke points, blast radius, who can reach a resource, an access review and any read-only Cypher, from the command line, a live dashboard, an HTTP API or MCP. Exports the attack graph for BloodHound (OpenGraph), Gephi or yEd (GraphML), or Neo4j and Aura (an idempotent Cypher script) |
 | History | Records each scan as a revision and shows when every route was first seen, closed and reopened. A pull request that reopens a closed route says so |
+| Security calls and Pulse | Links call transcripts (Hindi, English or code-mixed Hinglish, transcribed with Sarvam) to the jobs, roles, credentials and people they name. Pulse then checks what was said against the scan: a fix someone called done that the graph still routes through, a risk accepted in a call that no exception records, an exception close to its expiry, and routes nobody has discussed. Each answer is one Cypher query, with the quote and the file and line behind it. Any answer or briefing can be read aloud in 11 Indian languages |
 | Guardrail policies | Checks rules a team agrees on, each a read-only Cypher query whose rows are violations: ten built in, more in `foothold.yml` (`foothold check`, the Action and the dashboard) |
 
 ## For judges
 
-**No install, start here:** [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each linking to the full page; four of them query the hosted service live.
+**No install, start here:** [the 2-minute demo](https://foothold.pallabdas.me/demo) plays the whole workflow on its own, with captions, from the real scan. Then [the 3-minute tour](https://foothold.pallabdas.me/tour) walks through Foothold in six stops, each linking to the full page; four of them query the hosted service live.
 
 | Page | What it shows |
 | --- | --- |
 | [Live dashboard](https://foothold.pallabdas.me/dashboard) | Every panel is one Cypher query on the hosted Relate store, in four numbered parts, with the words explained. Ask the graph in plain words. |
+| [Pulse](https://foothold.pallabdas.me/pulse) and [Meetings](https://foothold.pallabdas.me/meetings) | Two Acme security calls in Hinglish, linked to the graph. Pulse shows where the calls and the scan disagree, as a downloadable brief. |
 | [Briefing](https://foothold.pallabdas.me/briefing) | A one-page security briefing for the Acme example or your repositories, downloadable as Markdown. |
 | [Explore routes](https://foothold.pallabdas.me/explore) | Every route in 3D, flat or as a table, with the file and line behind each hop. |
 | [Try a pull request](https://foothold.pallabdas.me/try) | Run the pre-merge check on your repositories, an example change or your own edit. |
 | [Risk queue](https://foothold.pallabdas.me/queue) | Every open route and repository warning, ranked and filterable, exportable as Markdown or SARIF. |
 | [Fix plan](https://foothold.pallabdas.me/plan) and [History](https://foothold.pallabdas.me/history) | Tested fixes picked greedily, and when each route first appeared across revisions. |
-| [Repositories](https://foothold.pallabdas.me/repos) | 44 real public repositories in one graph, and a live scan of any public repository. |
+| [Repositories](https://foothold.pallabdas.me/repos) | 46 real public repositories in one graph, and a live scan of any public repository. |
 | [Connect an agent](https://foothold.pallabdas.me/agents) | The pre-edit hook for coding agents, tried live, and the graph over MCP. |
 | [Node pages](https://foothold.pallabdas.me/node) | Everything the graph knows about one node: neighbours, routes through it, evidence. |
 | [Evaluation](https://foothold.pallabdas.me/evaluation) | Measured results, the graph against a flat list, fixes rehearsed in a transaction, query speed. |
 | [Cypher console](https://foothold.pallabdas.me/console) | Any read-only Cypher on either store. MCP endpoint `https://foothold-query.onrender.com/mcp`. |
+| [Roadmap](https://foothold.pallabdas.me/roadmap) | What is shipped, each item linked to the page that shows it, and what comes next. |
 
 **60 seconds on your machine** (needs [uv](https://docs.astral.sh/uv/); no account, token or API key; Relate pinned to 1.5.0):
 
@@ -186,10 +189,12 @@ Taken from the live site at 1440 × 900 in headless Chromium, light theme, on 20
 
 On BishopFox's [IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable), held out from development: 25 of 28 default-deployment escalation scenarios found on the first run, 0 false alarms on the 5 tool tests built to cause them. The first run also showed two Foothold bugs; after fixing them, 26 of 28, and 27 of 28 once date conditions were supported. With the service inventories added later, 5 of the 7 scenarios that need an optional module are found and the other 2 are reported as unknown. Details, misses and how to rerun it: [eval/README.md](eval/README.md).
 
+- **Against a flat scanner:** on the same 46 repositories, zizmor reports 1,381 findings; 263 of them (193 high) sit in a job Foothold puts on a route to a credential. That is the order to fix them in ([eval/README.md](eval/README.md#a-flat-scanner-against-the-graph), `scripts/compare_flat_scanner.py`).
 - **Independent check:** a plain depth-first search over the stored relationships, sharing no code with the Relate path query, finds the same 13 (foothold, crown jewel) pairs and the same 23 routes on `stores/acme.rl` ([scripts/run_oracle.py](scripts/run_oracle.py)).
 - **Scale:** on a synthetic 10,000-principal account the Relate path query takes 142 ms and a full scan 74 s; testing fixes for one finding takes about half an hour, because each candidate is a full rescan ([eval/README.md](eval/README.md#scale)).
 - **Public workflow census:** of 448 public repositories with a GitHub Actions job that assumes an AWS role through OIDC, 10 let an outsider run code in that job; 228 reference a third-party action other than `aws-actions/*` by tag in it. Aggregate numbers only; method and limits in [eval/README.md](eval/README.md#public-workflow-census).
 - **Incident replays:** six fictional inputs with the configuration shape of tj-actions/changed-files, the UNC6426 chain (from the stolen token, and through its OIDC trust with no `sub` condition), a Pwn Request, a coding agent started by issue text, and the postmark-mcp takeover. Each route is found with evidence on every hop and has an accepted tested fix ([eval/incidents/README.md](eval/incidents/README.md)).
+- **Backtest on real files:** scanned at commits from before the tj-actions/changed-files compromise, griptape-ai/griptape and GSA/inventory-app show a route from the action's tag owner to the job's secrets; coinbase/agentkit, the reported first target, shows the tagged action but no route, because its leaked write token came from a repository setting ([eval/backtests/README.md](eval/backtests/README.md)).
 
 ## Tech stack
 

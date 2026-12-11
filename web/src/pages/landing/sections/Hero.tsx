@@ -27,6 +27,8 @@ export function Hero({ data }: { data: SiteData }) {
       {/* Judges arrive here first: the three pages that show it running, without installing anything. */}
       <p className="mt-5 flex flex-wrap items-center gap-x-1 gap-y-1 text-body-s text-ink-3">
         <span className="mr-1">No install:</span>
+        <Link href="/demo" className={buttonVariants({ variant: "link", size: "sm" })}>watch the 2-minute demo</Link>
+        <span aria-hidden>·</span>
         <Link href={`/explore?route=${HERO_ROUTE}`} className={buttonVariants({ variant: "link", size: "sm" })}>explore a route in the {orgName(data)} example</Link>
         <span aria-hidden>·</span>
         <Link href="/try" className={buttonVariants({ variant: "link", size: "sm" })}>try a pull request</Link>

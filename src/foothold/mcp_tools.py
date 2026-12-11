@@ -155,6 +155,20 @@ def check_policies(db: relate.Database, only: str = "") -> dict:
     }
 
 
+def pulse(db: relate.Database, category: str = "") -> dict:
+    """Where the team's security calls and the scan disagree (a store from `foothold meetings
+    link`): contradicted fixes, unrecorded acceptances, expiring exceptions, undiscussed
+    routes."""
+    from foothold import pulse as pulse_mod
+
+    if not query(db, "MATCH (m:Meeting) RETURN m.key AS k LIMIT 1"):
+        return {"risks": [], "note": "this store has no meetings; see `foothold meetings link`"}
+    items = pulse_mod.risks(db)
+    if category:
+        items = [r for r in items if r["category"] == category]
+    return {"risks": items, "categories": pulse_mod.CATEGORIES}
+
+
 def run_cypher(db: relate.Database, cypher: str) -> list[dict]:
     """Rows of any read-only Cypher query. The store is open read-only, so writes fail."""
     return queries.plain(query(db, cypher))

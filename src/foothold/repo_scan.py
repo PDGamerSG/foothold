@@ -24,11 +24,14 @@ import re
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 from foothold import pivots, queries, workflow_rules
 from foothold.config import Config, RepoConfig
@@ -38,6 +41,9 @@ from foothold.sourcemap import SourceDoc, pointer
 from foothold.store import open_store, query, write_graph
 
 REPO_RE = re.compile(r"^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$")
+# A commit SHA, tag or branch: git's ref rules, narrowed to the characters real refs use.
+REF_RE = re.compile(r"^[A-Za-z0-9._/+-]{1,200}$")
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 API = "https://api.github.com"
 MAX_FILES = 50
 MAX_BYTES = 256 * 1024
@@ -75,7 +81,7 @@ QUERIES = ("choke-points", "choke-edges", "exposure", "who-can-reach")
 
 class RepoScanError(Exception):
     """A repository that cannot be fetched or scanned. code is one of not_found,
-    private_or_missing, rate_limited, too_large, upstream, bad_repo."""
+    private_or_missing, rate_limited, too_large, upstream, bad_repo, bad_ref."""
 
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
@@ -90,17 +96,34 @@ def check_repo(repo: str) -> str:
     return repo
 
 
+def check_ref(ref: str) -> str:
+    """A commit SHA, tag or branch name as git allows it, so it is safe in an API path."""
+    ref = ref.strip()
+    if (
+        not REF_RE.match(ref)
+        or ".." in ref
+        or "//" in ref
+        or ref.startswith(("/", "-", "."))
+        or ref.endswith(("/", ".", ".lock"))
+    ):
+        raise RepoScanError("bad_ref", "give a commit SHA, tag or branch name")
+    return ref
+
+
 # --- Fetch (network) ---------------------------------------------------------------------
 
 
-def _get(url: str, token: str | None, deadline: float, raw: bool = False) -> Any:
+def _get(
+    url: str, token: str | None, deadline: float, raw: bool = False, accept: str | None = None
+) -> Any:
     if not url.startswith(API + "/"):
         raise RepoScanError("upstream", "only api.github.com is used")
     left = deadline - time.monotonic()
     if left <= 0:
         raise RepoScanError("upstream", "GitHub did not answer in time")
     headers = {
-        "Accept": "application/vnd.github.raw" if raw else "application/vnd.github+json",
+        "Accept": accept
+        or ("application/vnd.github.raw" if raw else "application/vnd.github+json"),
         "User-Agent": "foothold-repo-scan",
         "X-GitHub-Api-Version": "2022-11-28",
     }
@@ -113,6 +136,8 @@ def _get(url: str, token: str | None, deadline: float, raw: bool = False) -> Any
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise RepoScanError("not_found", "no such public repository or file") from None
+        if exc.code == 422 and "/commits/" in url:
+            raise RepoScanError("not_found", "no such commit, tag or branch") from None
         if exc.code in (403, 429) and exc.headers.get("x-ratelimit-remaining") == "0":
             raise RepoScanError(
                 "rate_limited", "GitHub's rate limit is used up; try later"
@@ -122,20 +147,35 @@ def _get(url: str, token: str | None, deadline: float, raw: bool = False) -> Any
         raise RepoScanError("upstream", f"GitHub is not reachable: {exc}") from None
     if len(body) > MAX_BYTES:
         raise RepoScanError("too_large", f"a file is over {MAX_BYTES // 1024} KiB")
-    return body.decode("utf-8", "replace") if raw else json.loads(body)
+    return body.decode("utf-8", "replace") if raw or accept else json.loads(body)
 
 
-def fetch_workflows(repo: str, token: str | None = None) -> dict:
-    """The workflow files of a public repository at the head of its default branch:
-    {"files": {".github/workflows/x.yml": text}, "sha", "default_branch", "fork", "private"}."""
+def _commit_sha(repo: str, ref: str, token: str | None, deadline: float) -> str:
+    """The commit a SHA, tag or branch names (an annotated tag is followed to its commit)."""
+    url = f"{API}/repos/{repo}/commits/{urllib.parse.quote(ref, safe='/')}"
+    sha = str(_get(url, token, deadline, accept="application/vnd.github.sha")).strip()
+    if not SHA_RE.match(sha):
+        raise RepoScanError("upstream", f"GitHub did not name a commit for {ref}")
+    return sha
+
+
+def fetch_workflows(repo: str, token: str | None = None, ref: str | None = None) -> dict:
+    """The workflow files of a public repository at the head of its default branch, or at ref
+    (a commit SHA, tag or branch) when given: {"files": {".github/workflows/x.yml": text}, "sha",
+    "ref", "default_branch", "fork", "private"}. sha is always the full commit scanned."""
     repo = check_repo(repo)
+    if ref is not None:
+        ref = check_ref(ref)
     deadline = time.monotonic() + TIMEOUT
     meta = _get(f"{API}/repos/{repo}", token, deadline)
     if meta.get("private") or meta.get("visibility", "public") != "public":
         raise RepoScanError("private_or_missing", "only public repositories are scanned")
     branch = meta.get("default_branch") or "main"
-    ref = _get(f"{API}/repos/{repo}/git/ref/heads/{branch}", token, deadline)
-    sha = (ref.get("object") or {}).get("sha", "")
+    if ref is None:
+        head = _get(f"{API}/repos/{repo}/git/ref/heads/{branch}", token, deadline)
+        sha = (head.get("object") or {}).get("sha", "")
+    else:
+        sha = _commit_sha(repo, ref, token, deadline)
     try:
         listing = _get(f"{API}/repos/{repo}/contents/.github/workflows?ref={sha}", token, deadline)
     except RepoScanError as exc:
@@ -161,6 +201,7 @@ def fetch_workflows(repo: str, token: str | None = None) -> dict:
     return {
         "files": files,
         "sha": sha,
+        "ref": ref or branch,
         "default_branch": branch,
         "fork": bool(meta.get("fork")),
         "private": False,
@@ -204,8 +245,11 @@ def _owner(uses: str) -> str:
     return uses.split("/", 1)[0].lower()
 
 
-def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
+def _build(
+    repo: str, root: Path, impostors: dict[str, str] | None = None
+) -> tuple[Graph, list[Check], dict]:
     owner = repo.split("/")[0]
+    impostors = impostors or {}
     cfg_repo = RepoConfig(repo, ".", "public", "main")
     cfg = Config(root=root, doc=None, org=owner, aws_account="000000000000", repos=[cfg_repo])
     layer = github.load_jobs(cfg)
@@ -296,6 +340,36 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     doc.path,
                     doc.line(ptr),
                     f"{uses}: whoever controls the tag runs code here",
+                )
+            )
+        for uses, ptr in job.pinned:
+            why = impostors.get(_pin_key(uses))
+            if why is None:
+                continue
+            action = uses.split("@", 1)[0]
+            sha = uses.split("@", 1)[1]
+            iref = g.add_node(
+                "Identity",
+                f"impostor:{action}@{sha}",
+                name=f"Author of commit {sha[:7]} in the fork network of {action}",
+                layer="identity",
+                foothold=True,
+            )
+            g.add_edge(
+                "CAN_RUN_CODE_IN",
+                iref,
+                jref,
+                evidence=[ev(doc, ptr, f"{uses}: {why}")],
+            )
+            checks.append(
+                Check(
+                    "impostor-commit",
+                    "high",
+                    "Action pinned to a commit that is not in the action's own history",
+                    name,
+                    doc.path,
+                    doc.line(ptr),
+                    f"{uses}: {why}",
                 )
             )
         for image, ptr in workflow_rules.images(jdata, jptr):
@@ -652,15 +726,48 @@ ROUTE = (
 )
 
 
-def _graph(repo: str, files: dict[str, str], root: Path) -> tuple[Graph, list[Check], dict]:
-    """Write the workflow files under root (refusing any other path) and build their graph."""
+def _unparseable(path: str, text: str) -> Check | None:
+    """A check for a workflow file this scanner cannot parse, or None when it parses.
+
+    The file is left out so the rest of the repository is still scanned, but the check is high
+    and the result is marked incomplete: GitHub's YAML parser is not PyYAML, so a file rejected
+    here may still run there, and its routes would otherwise go unreported."""
+    try:
+        yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None) or getattr(exc, "context_mark", None)
+        line = mark.line + 1 if mark is not None else None
+        why = str(getattr(exc, "problem", None) or exc).strip().splitlines()[0]
+        return Check(
+            "unparseable-workflow",
+            "high",
+            "Workflow file could not be parsed",
+            "",
+            path,
+            line,
+            f"{why}; nothing in this file was checked, so routes through it are not reported",
+        )
+    return None
+
+
+def _graph(
+    repo: str, files: dict[str, str], root: Path, impostors: dict[str, str] | None = None
+) -> tuple[Graph, list[Check], dict]:
+    """Write the workflow files under root (refusing any other path) and build their graph.
+    A file that is not valid YAML is left out and reported as a check."""
+    bad: list[Check] = []
     for path, text in files.items():
         rel = Path(path)
         if rel.is_absolute() or ".." in rel.parts or rel.parts[:2] != (".github", "workflows"):
             raise RepoScanError("bad_repo", f"not a workflow path: {path}")
+        problem = _unparseable(path, text)
+        if problem:
+            bad.append(problem)
+            continue
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
-    return _build(repo, root)
+    g, checks, stats = _build(repo, root, impostors)
+    return g, checks + bad, stats
 
 
 def _findings(db) -> list[dict]:
@@ -782,13 +889,19 @@ def build_org_store(owner: str, repos: dict[str, dict[str, str]], out: str | Pat
     }
 
 
-def scan_workflows(repo: str, files: dict[str, str], sha: str | None = None) -> dict:
+def scan_workflows(
+    repo: str,
+    files: dict[str, str],
+    sha: str | None = None,
+    impostors: dict[str, str] | None = None,
+) -> dict:
     """Scan workflow files (path -> text) of one repository, offline. Thread-safe: each call
-    works in its own temporary folder and store."""
+    works in its own temporary folder and store. impostors maps a pinned action
+    ("owner/name@sha", see find_impostors) to why its commit is not in the action's history."""
     repo = check_repo(repo)
     with tempfile.TemporaryDirectory(prefix="foothold-repo-") as tmp:
         root = Path(tmp)
-        g, checks, stats = _graph(repo, files, root)
+        g, checks, stats = _graph(repo, files, root, impostors)
         store = root / "repo.rl"
         write_graph(g, store, {"input": repo, "mode": "repo", "sha": sha or ""})
         with open_store(store) as db:
@@ -836,6 +949,8 @@ def scan_workflows(repo: str, files: dict[str, str], sha: str | None = None) -> 
             "high": sum(c.severity == "high" for c in checks),
             "medium": sum(c.severity == "medium" for c in checks),
             "low": sum(c.severity == "low" for c in checks),
+            # Files left out because they could not be parsed: the routes above may be incomplete.
+            "unparsed": sorted(c.file for c in checks if c.id == "unparseable-workflow"),
         },
     }
 
@@ -849,9 +964,127 @@ def _evidence(db, key: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def scan_repo(repo: str, token: str | None = None) -> dict:
-    """Fetch a public repository's workflows from GitHub and scan them."""
-    got = fetch_workflows(repo, token)
-    out = scan_workflows(repo, got["files"], got["sha"])
-    out.update(default_branch=got["default_branch"], fork=got["fork"])
+# --- Impostor commits (network) ----------------------------------------------------------
+
+# A commit pushed to any fork of an action is also served under the action's own name, so
+# `owner/action@<sha>` can run a stranger's code while looking pinned. This was used against
+# trivy-action (2026-03) and actions-cool/issues-helper (2026-05).
+PIN_RE = re.compile(
+    r"""^\s*-?\s*uses:\s*['"]?([A-Za-z0-9-]+/[A-Za-z0-9._-]+)(?:/[^@\s'"]*)?@([0-9a-f]{40})\b""",
+    re.M,
+)
+MAX_PINS = 40
+BRANCHES_TO_COMPARE = 5
+
+
+def _pin_key(uses: str) -> str:
+    """owner/name@sha of a `uses:` value, without any path inside the action's repository."""
+    name, sha = uses.split("@", 1)
+    return "/".join(name.split("/")[:2]).lower() + "@" + sha.lower()
+
+
+def _contains(
+    action: str, branch: str, sha: str, token: str | None, deadline: float
+) -> bool | None:
+    """Whether sha is on branch of action (identical to its head, or behind it); None when
+    GitHub's answer is too large to read (a comparison lists every changed file)."""
+    url = f"{API}/repos/{action}/compare/{urllib.parse.quote(branch, safe='')}...{sha}?per_page=1"
+    try:
+        cmp = _get(url, token, deadline)
+    except RepoScanError as exc:
+        if exc.code == "not_found":
+            return False
+        if exc.code == "too_large":
+            return None
+        raise
+    return cmp.get("status") in ("identical", "behind")
+
+
+def _impostor(action: str, sha: str, token: str | None, deadline: float) -> str | None:
+    """Why sha is not in action's own history, or None when it is (or cannot be told)."""
+    try:
+        meta = _get(f"{API}/repos/{action}", token, deadline)
+        branch = meta.get("default_branch") or "main"
+        on_default = _contains(action, branch, sha, token, deadline)
+        if on_default is not False:
+            return None  # on the default branch, or too far apart to tell: no claim
+        tags = _get(f"{API}/repos/{action}/tags?per_page=100", token, deadline)
+        if any((t.get("commit") or {}).get("sha") == sha for t in tags):
+            return None
+        branches = _get(f"{API}/repos/{action}/branches?per_page=100", token, deadline)
+        if any((b.get("commit") or {}).get("sha") == sha for b in branches):
+            return None
+        # Release branches (v1, releases/v2) often hold the built action: check a few.
+        names = [b["name"] for b in branches if b.get("name") != branch]
+        names.sort(key=lambda n: (not re.match(r"^(v\d|release)", n), n))
+        for name in names[:BRANCHES_TO_COMPARE]:
+            if _contains(action, name, sha, token, deadline):
+                return None  # on that branch (None, cannot tell, moves on)
+        # GitHub answers 404 for a commit that exists nowhere: that is a broken pin, not
+        # an impostor, and the run fails on its own.
+        _get(
+            f"{API}/repos/{action}/commits/{sha}",
+            token,
+            deadline,
+            accept="application/vnd.github.sha",
+        )
+    except RepoScanError as exc:
+        if exc.code in ("not_found", "private_or_missing", "upstream"):
+            return None
+        raise
+    return (
+        f"commit {sha[:7]} is not on {action}'s default branch ({branch}), any of its tags or "
+        f"branch heads, or {min(len(names), BRANCHES_TO_COMPARE)} other branches compared; "
+        "GitHub serves it from a fork, whose author decides what runs"
+    )
+
+
+def find_impostors(
+    files: dict[str, str], token: str | None = None, owner: str | None = None
+) -> tuple[dict[str, str], list[str]]:
+    """The SHA-pinned third-party actions in files whose commit is not in the action's own
+    history: ({"owner/name@sha": why}, notes). Needs the GitHub API: three to ten calls a pin."""
+    pins = sorted(
+        {
+            f"{m.group(1).lower()}@{m.group(2)}"
+            for text in files.values()
+            for m in PIN_RE.finditer(text)
+            if m.group(1).split("/")[0].lower() not in ("actions", "github", (owner or "").lower())
+        }
+    )
+    notes = []
+    if len(pins) > MAX_PINS:
+        notes.append(f"impostor-commit: checked the first {MAX_PINS} of {len(pins)} pinned actions")
+        pins = pins[:MAX_PINS]
+    deadline = time.monotonic() + max(TIMEOUT, 2 * len(pins))
+    found: dict[str, str] = {}
+    try:
+        for pin in pins:
+            action, sha = pin.split("@", 1)
+            why = _impostor(action, sha, token, deadline)
+            if why:
+                found[pin] = why
+    except RepoScanError as exc:
+        notes.append(f"impostor-commit: stopped early ({exc.message})")
+    return found, notes
+
+
+def scan_repo(
+    repo: str, token: str | None = None, ref: str | None = None, check_pins: bool | None = None
+) -> dict:
+    """Fetch a public repository's workflows from GitHub (at ref, or the default branch head)
+    and scan them. With check_pins, SHA-pinned actions are also checked for impostor commits
+    against the actions' current history; by default only with a token, since each pin costs
+    several API calls and the anonymous limit is 60 an hour."""
+    got = fetch_workflows(repo, token, ref)
+    if check_pins is None:
+        check_pins = bool(token)
+    impostors, notes = (
+        find_impostors(got["files"], token, repo.split("/")[0])
+        if check_pins
+        else ({}, ["impostor-commit: not checked (set GITHUB_TOKEN to check pinned actions)"])
+    )
+    out = scan_workflows(repo, got["files"], got["sha"], impostors)
+    out["notes"] = list(out.get("notes") or []) + notes
+    out.update(ref=got["ref"], default_branch=got["default_branch"], fork=got["fork"])
     return out

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import raw from "../../public/data/acme.json";
-import { EXAMPLES, HISTORY_QUERY, mentions, route } from "./ask";
+import { assumesRoute, checkPremise, EXAMPLES, HISTORY_QUERY, mentions, route } from "./ask";
 import type { SiteData } from "./types";
 
 const data = raw as unknown as SiteData;
@@ -57,5 +57,48 @@ describe("route", () => {
 describe("mentions", () => {
   it("prefers a whole name to one of its words", () => {
     expect(mentions("prod-api-exec", data.graph.nodes)[0].name).toBe("prod-api-exec");
+  });
+});
+
+describe("premise check", () => {
+  it("says first that a route the question assumes does not exist, and who does reach the crown jewel", () => {
+    const a = r("Why can Lena reach db-password?");
+    expect(a.premise?.sentence).toBe("The premise does not hold: Lena (data engineer laptop) has no route to db-password in this scan.");
+    expect(a).toMatchObject({ query: "who-can-reach", params: { jewel: expect.stringContaining("db-password") } });
+    const names = a.premise!.reachers.map((x) => x.name);
+    expect(names).toContain("Any GitHub user");
+    expect(names).toContain("Sam (frontend contractor laptop)");
+    expect(names).not.toContain("Lena (data engineer laptop)");
+    for (const x of a.premise!.reachers) expect(data.findings.find((f) => f.id === x.finding)?.jewel.name).toBe("db-password");
+    // A foothold with a reachable and an unknown route links to the reachable one.
+    const gh = a.premise!.reachers.find((x) => x.name === "Any GitHub user")!;
+    expect(data.findings.find((f) => f.id === gh.finding)?.verdict).toBe("reachable");
+  });
+  it("catches how and can questions too", () => {
+    expect(r("How does Lena's laptop get to db-password?").premise).toBeDefined();
+    expect(r("Can Lena read the db-password secret?").premise).toBeDefined();
+  });
+  it("leaves questions whose premise holds as they were", () => {
+    expect(r("How does any GitHub user get to the customer data?")).toMatchObject({ query: "ranked-routes" });
+    expect(r("How does any GitHub user get to the customer data?").premise).toBeUndefined();
+    expect(r("Why can Lena reach the customer data?").premise).toBeUndefined();
+    expect(r("Who can reach db-password?").premise).toBeUndefined();
+    // A time question keeps going to the history store.
+    expect(r("When did Lena's laptop first reach the customer data?").query).toBe(HISTORY_QUERY);
+  });
+  it("does not judge a node in the middle of the graph that no route passes through", () => {
+    const jewel = data.graph.nodes.find((n) => n.name === "db-password")!;
+    const middle = { key: "nowhere", label: "Principal", name: "nowhere", layer: "cloud" as const, routes: 0, foothold: false, crown_jewel: false };
+    expect(checkPremise(middle, jewel, data).holds).toBeNull();
+    const lena = data.graph.nodes.find((n) => n.foothold && n.name.startsWith("Lena"))!;
+    expect(checkPremise(lena, jewel, data).holds).toBe(false);
+    const sam = data.graph.nodes.find((n) => n.foothold && n.name.startsWith("Sam"))!;
+    expect(checkPremise(sam, jewel, data).holds).toBe(true);
+  });
+  it("knows which questions assume a route", () => {
+    expect(assumesRoute("Why can X reach Y?")).toBe(true);
+    expect(assumesRoute("Can X access Y")).toBe(true);
+    expect(assumesRoute("Who can reach Y?")).toBe(false);
+    expect(assumesRoute("What does X reach if it is stolen?")).toBe(false);
   });
 });
