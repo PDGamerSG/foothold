@@ -73,6 +73,7 @@ export function route(question: string, data: SiteData): Routed {
   if (foothold && jewel && has(q, /\b(how|route|routes|path|paths|shortest|get to|gets to)\b/)) {
     return { query: "ranked-routes", params: { foothold: foothold.key, jewel: jewel.key }, why: `the shortest routes from ${foothold.name} to ${jewel.name}` };
   }
+  if (has(q, /\b(trifecta|exfiltrat\w*|sends? data out|copy data out|prompt injection)\b/)) return { query: "lethal-trifecta", params: {}, why: "agents that read text anyone can write, hold a credential and can send data out" };
   if (has(q, /\b(break|breaks|broke|business|intended)\b/)) return { query: "fixes-that-break", params: {}, why: "fixes rejected because they break an intended flow" };
   if (has(q, /\b(fix|fixes|patch|patches|remediat\w*|close|closes)\b/)) return { query: "fix-coverage", params: {}, why: "tested fixes ranked by the routes they close" };
   if (has(q, /\b(choke|bottleneck|converge|most routes|pass through|single point)\b/)) {

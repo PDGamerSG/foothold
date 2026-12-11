@@ -2206,6 +2206,24 @@
    "detail": "kphrx/docker-buildx-imagetools-action@v0.1.2: whoever controls the tag runs code here"
   },
   {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "api-deploy-production-ecs.yml#deploy-ecs",
+   "file": ".github/workflows/api-deploy-production-ecs.yml",
+   "line": 21,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "api-deploy-staging-ecs.yml#deploy-ecs",
+   "file": ".github/workflows/api-deploy-staging-ecs.yml",
+   "line": 22,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
    "id": "unpinned-action",
    "severity": "medium",
    "title": "Third-party action used by tag",
@@ -2258,6 +2276,51 @@
    "file": ".github/workflows/frontend-chromatic.yml",
    "line": 59,
    "detail": "chromaui/action@v16: whoever controls the tag runs code here"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "frontend-deploy-production.yml#deploy-production",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 111,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "frontend-deploy-production.yml#deploy-demo",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 186,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "frontend-deploy-production.yml#deploy-demo2",
+   "file": ".github/workflows/frontend-deploy-production.yml",
+   "line": 195,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 43,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "mcp-docker-build-publish-deploy.yml#docker-publish-quay-mcp",
+   "file": ".github/workflows/mcp-docker-build-publish-deploy.yml",
+   "line": 57,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
    "id": "unpinned-action",
@@ -2393,6 +2456,78 @@
    "file": ".github/workflows/platform-collect-code-references.yml",
    "line": 12,
    "detail": "Flagsmith/ci/.github/workflows/collect-code-references.yml@v1.0.0: whoever controls the tag runs code here"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 117,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-frontend",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 126,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-unified",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 135,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-private-cloud-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 144,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-private-cloud",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 153,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-quay-enterprise",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 167,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-quay-enterprise-api",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 179,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
+  },
+  {
+   "id": "secrets-inherit",
+   "severity": "medium",
+   "title": "Reusable workflow gets every secret",
+   "job": "platform-docker-build-test-publish.yml#docker-publish-quay-frontend",
+   "file": ".github/workflows/platform-docker-build-test-publish.yml",
+   "line": 191,
+   "detail": "secrets: inherit hands every repository and organisation secret to the called workflow; pass the ones it needs by name"
   },
   {
    "id": "unpinned-action",
@@ -3316,7 +3451,7 @@
   "reachable": 51,
   "from_anyone": 0,
   "high": 0,
-  "medium": 47,
+  "medium": 62,
   "low": 42
  },
  "default_branch": "main",

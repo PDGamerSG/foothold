@@ -2,18 +2,20 @@
 
 A pull request can change two kinds of input. Configuration (workflows, IAM exports,
 agent settings) is what Foothold checks. Declarations are what it checks them against,
-written by people: the crown jewels and intended flows in foothold.yml and the
-identities in identities.yml. A change that removes a crown jewel or an identity makes
-routes disappear without changing any access, so the same change must not also change
-configuration: the routes it hides could be the ones it opens.
+written by people: the crown jewels, intended flows, trusted accounts and guardrail
+policies in foothold.yml and the identities in identities.yml. A change that removes a
+crown jewel or an identity, marks another AWS account as the organization's own, or
+removes or edits a policy hides routes or violations without changing any access, so the
+same change must not also change configuration: what it hides could be what it opens.
 
 `compare` reads both sides of a change; `judge` applies the result to a diff:
 
 - every declaration the change adds, removes or edits is listed for the reviewer;
 - a path that closes only because its crown jewel or its foothold's declaration was
   removed is reported as closed by a declaration, not by a fix;
-- removing a crown jewel, an identity or a credential in the same change as a
-  configuration change is a failure (`--fail-on-new`).
+- removing a crown jewel, an identity or a credential, adding a trusted account, or
+  removing or editing a policy in the same change as a configuration change is a
+  failure (`--fail-on-new`).
 
 Accepted-risk exceptions are declarations too; `diff.judge_exceptions` honours only
 those already on the base side.
@@ -41,30 +43,40 @@ class Declarations:
     identities_added: list[str] = field(default_factory=list)
     identities_removed: list[str] = field(default_factory=list)
     credentials_removed: list[str] = field(default_factory=list)  # identity/credential
+    trusted_added: list[str] = field(default_factory=list)  # AWS accounts
+    trusted_removed: list[str] = field(default_factory=list)
+    policies_added: list[str] = field(default_factory=list)  # policy ids in foothold.yml
+    policies_removed: list[str] = field(default_factory=list)
+    policies_changed: list[str] = field(default_factory=list)
     config_changed: list[str] = field(default_factory=list)  # other input files
 
     def narrowed(self) -> list[str]:
-        """Removals that make routes disappear without changing access."""
+        """Changes that hide routes or violations without changing access."""
         return (
             [f"crown jewel {a} removed" for a in self.jewels_removed]
             + [f"identity {i} removed" for i in self.identities_removed]
             + [f"credential {c} removed" for c in self.credentials_removed]
+            + [f"AWS account {a} marked as trusted" for a in self.trusted_added]
+            + [f"policy {p} removed" for p in self.policies_removed]
+            + [f"policy {p} changed" for p in self.policies_changed]
         )
 
     def owned(self) -> list[str]:
         """Every change to what Foothold protects or accepts, except added coverage
-        (a new crown jewel or identity only adds routes)."""
+        (a new crown jewel, identity or policy only adds routes or checks)."""
         return (
             self.narrowed()
             + [f"intended flow {f} added" for f in self.flows_added]
             + [f"intended flow {f} removed" for f in self.flows_removed]
             + [f"intended flow {f} changed" for f in self.flows_changed]
+            + [f"AWS account {a} no longer trusted" for a in self.trusted_removed]
         )
 
     def lines(self) -> list[str]:
         return (
             [f"crown jewel {a} added" for a in self.jewels_added]
             + [f"identity {i} added" for i in self.identities_added]
+            + [f"policy {p} added" for p in self.policies_added]
             + self.owned()
         )
 
@@ -83,6 +95,18 @@ def _identities(root: Path) -> dict[str, set[str]]:
                 if isinstance(c, dict) and c.get("id")
             }
     return out
+
+
+def _policies(root: Path) -> dict[str, tuple]:
+    """The team's policies in foothold.yml, by id. A file that does not parse gives none;
+    `foothold check` reports that error itself."""
+    from foothold import policies
+
+    try:
+        found = policies.load_file(root / "foothold.yml")
+    except policies.PolicyError:
+        return {}
+    return {p.id: (p.title, p.severity, p.cypher, p.needs) for p in found}
 
 
 def _flow_terms(flow) -> tuple:
@@ -122,6 +146,13 @@ def compare(base_root: str | Path, head_root: str | Path) -> Declarations:
     d.credentials_removed = sorted(
         f"{i}/{c}" for i in b_ids.keys() & h_ids.keys() for c in b_ids[i] - h_ids[i]
     )
+    b_trust, h_trust = set(base.trusted_accounts), set(head.trusted_accounts)
+    d.trusted_added = sorted(h_trust - b_trust)
+    d.trusted_removed = sorted(b_trust - h_trust)
+    b_pol, h_pol = _policies(base_root), _policies(head_root)
+    d.policies_added = sorted(h_pol.keys() - b_pol.keys())
+    d.policies_removed = sorted(b_pol.keys() - h_pol.keys())
+    d.policies_changed = sorted(k for k in b_pol.keys() & h_pol.keys() if b_pol[k] != h_pol[k])
     b_cfg, h_cfg = _config_files(base_root), _config_files(head_root)
     d.config_changed = sorted(
         rel for rel in b_cfg.keys() | h_cfg.keys() if b_cfg.get(rel) != h_cfg.get(rel)

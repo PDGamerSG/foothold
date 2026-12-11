@@ -5,12 +5,40 @@
  "jobs": 12,
  "notes": [],
  "graph": {
-  "nodes": 20,
-  "relationships": 10
+  "nodes": 22,
+  "relationships": 13
  },
  "footholds": [],
  "findings": [],
- "checks": [],
+ "checks": [
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "tests.yml#atlas",
+   "file": ".github/workflows/tests.yml",
+   "line": 22,
+   "detail": "redis:alpine: whoever publishes redis decides what runs here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "tests.yml#atlas",
+   "file": ".github/workflows/tests.yml",
+   "line": 26,
+   "detail": "redis:alpine: whoever publishes redis decides what runs here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "tests.yml#atlas",
+   "file": ".github/workflows/tests.yml",
+   "line": 30,
+   "detail": "mariadb:11.8: whoever publishes mariadb decides what runs here"
+  }
+ ],
  "queries": {
   "choke-points": {
    "question": "Which nodes do the most routes pass through?",
@@ -34,7 +62,7 @@
   "from_anyone": 0,
   "high": 0,
   "medium": 0,
-  "low": 0
+  "low": 3
  },
  "default_branch": "develop",
  "fork": true,

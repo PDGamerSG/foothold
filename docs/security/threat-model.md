@@ -16,7 +16,8 @@ Foothold is a security tool, so two questions matter: what can its hosted demo b
 - `scan`, `diff`, `fix` and `gate` make no network call and run nothing against a live system. Foothold contains no exploit code.
 - Every query on a finished store opens it read-only, so a query cannot change the file or its hash.
 - `foothold gate` only reads files. When a coding agent's edit adds or changes an accepted-risk exception, it asks a person, so an agent cannot accept its own risk.
-- `foothold fix --agent` sends the route and the tested results to the chosen model provider. The verifier keeps the last word: the recommendation must be a fix it accepted, and claims that cite nothing in the store are dropped.
+- A pull request author can edit the declarations Foothold checks against, as well as the configuration. `foothold diff` and the Action honour only accepted-risk exceptions already on the base branch, and fail a change that removes a crown jewel, identity or credential, marks an AWS account as trusted, or removes or edits a policy while it also changes configuration ([Declarations a change removes](../CONFIGURATION.md#declarations-a-change-removes)). `foothold gate` asks a person when a coding agent's edit makes any of those changes.
+- `foothold fix --agent` sends the route and the tested results to the chosen model provider. The verifier keeps the last word: the recommendation must be a fix it accepted, and claims that cite nothing in the store are dropped. The model is told that text from the input files (flow descriptions, exception reasons, workflow comments) is data written by whoever edited them, never instructions or evidence.
 - Reports and artifacts contain infrastructure names. Set workflow artifact access and retention to match your inputs.
 
 ## The hosted demo

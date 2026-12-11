@@ -1379,8 +1379,13 @@
      ],
      [
       "PDGamerSG/hindsight",
-      37,
+      52,
       0
+     ],
+     [
+      "PDGamerSG/bookbrainz-site",
+      16,
+      1
      ],
      [
       "PDGamerSG/pd-winutil",
@@ -1388,23 +1393,13 @@
       0
      ],
      [
-      "PDGamerSG/bookbrainz-site",
-      12,
-      1
-     ],
-     [
-      "PDGamerSG/rocketride-server",
-      9,
-      9
-     ],
-     [
       "PDGamerSG/todo-app-gitops",
-      9,
+      12,
       0
      ],
      [
       "PDGamerSG/Monorepo-DevOps-Project",
-      8,
+      10,
       0
      ],
      [
@@ -1423,19 +1418,9 @@
       0
      ],
      [
-      "PDGamerSG/Reporter-to-Release",
-      2,
-      2
-     ],
-     [
       "PDGamerSG/ci-cd-pipeline",
       1,
       0
-     ],
-     [
-      "PDGamerSG/interface-wars",
-      1,
-      1
      ],
      [
       "PDGamerSG/sharex-mac",
@@ -1444,19 +1429,23 @@
      ]
     ]
    },
-   "repositories": 44,
+   "repositories": 46,
    "per_repo": [
     {
      "repo": "PDGamerSG/hindsight",
-     "warnings": 212
+     "warnings": 219
     },
     {
      "repo": "PDGamerSG/flagsmith",
-     "warnings": 89
+     "warnings": 104
     },
     {
      "repo": "PDGamerSG/bookbrainz-site",
-     "warnings": 19
+     "warnings": 20
+    },
+    {
+     "repo": "PDGamerSG/rocketride-server",
+     "warnings": 15
     },
     {
      "repo": "PDGamerSG/pd-winutil",
@@ -1464,14 +1453,10 @@
     },
     {
      "repo": "PDGamerSG/releasegate",
-     "warnings": 10
+     "warnings": 12
     },
     {
      "repo": "PDGamerSG/Monorepo-DevOps-Project",
-     "warnings": 9
-    },
-    {
-     "repo": "PDGamerSG/rocketride-server",
      "warnings": 9
     },
     {
@@ -1479,15 +1464,11 @@
      "warnings": 7
     },
     {
-     "repo": "PDGamerSG/interface-wars",
-     "warnings": 5
-    },
-    {
      "repo": "PDGamerSG/reflexone",
      "warnings": 5
     },
     {
-     "repo": "PDGamerSG/Reporter-to-Release",
+     "repo": "PDGamerSG/dharatal",
      "warnings": 4
     },
     {
@@ -1499,7 +1480,27 @@
      "warnings": 4
     },
     {
+     "repo": "PDGamerSG/twinspotter",
+     "warnings": 4
+    },
+    {
+     "repo": "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench",
+     "warnings": 3
+    },
+    {
+     "repo": "PDGamerSG/Workflow-Orchestration-Engine",
+     "warnings": 3
+    },
+    {
+     "repo": "PDGamerSG/atlas",
+     "warnings": 3
+    },
+    {
      "repo": "PDGamerSG/delhi-air",
+     "warnings": 3
+    },
+    {
+     "repo": "PDGamerSG/interface-wars",
      "warnings": 3
     },
     {
@@ -1507,11 +1508,7 @@
      "warnings": 3
     },
     {
-     "repo": "PDGamerSG/Agentic-Data-Migration-Planner-and-Reconciliation-Workbench",
-     "warnings": 2
-    },
-    {
-     "repo": "PDGamerSG/Workflow-Orchestration-Engine",
+     "repo": "PDGamerSG/Reporter-to-Release",
      "warnings": 2
     },
     {
@@ -1535,7 +1532,27 @@
      "warnings": 2
     },
     {
+     "repo": "PDGamerSG/AuditKIT",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/CircuitKIT",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/CuratorKIT",
+     "warnings": 1
+    },
+    {
      "repo": "PDGamerSG/On-Record",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/SafeTune",
+     "warnings": 1
+    },
+    {
+     "repo": "PDGamerSG/Untangle",
      "warnings": 1
     },
     {
@@ -1551,16 +1568,8 @@
      "warnings": 1
     },
     {
-     "repo": "PDGamerSG/AuditKIT",
-     "warnings": 0
-    },
-    {
-     "repo": "PDGamerSG/CircuitKIT",
-     "warnings": 0
-    },
-    {
-     "repo": "PDGamerSG/CuratorKIT",
-     "warnings": 0
+     "repo": "PDGamerSG/speclens",
+     "warnings": 1
     },
     {
      "repo": "PDGamerSG/FinVeda",
@@ -1571,15 +1580,7 @@
      "warnings": 0
     },
     {
-     "repo": "PDGamerSG/SafeTune",
-     "warnings": 0
-    },
-    {
      "repo": "PDGamerSG/Touch-Tab",
-     "warnings": 0
-    },
-    {
-     "repo": "PDGamerSG/Untangle",
      "warnings": 0
     },
     {
@@ -1588,10 +1589,6 @@
     },
     {
      "repo": "PDGamerSG/afterflag",
-     "warnings": 0
-    },
-    {
-     "repo": "PDGamerSG/atlas",
      "warnings": 0
     },
     {
@@ -1617,17 +1614,14 @@
     {
      "repo": "PDGamerSG/padlock-mac",
      "warnings": 0
-    },
-    {
-     "repo": "PDGamerSG/speclens",
-     "warnings": 0
     }
    ],
    "by_check": {
-    "unpinned-action": 218,
-    "no-permissions": 177,
-    "outsider-runs-code": 7,
-    "outsider-reaches": 6,
+    "unpinned-action": 221,
+    "no-permissions": 180,
+    "secrets-inherit": 26,
+    "unpinned-image": 15,
+    "use-trusted-publishing": 12,
     "known-compromised-action": 5,
     "outsider-maybe-runs-code": 1
    }

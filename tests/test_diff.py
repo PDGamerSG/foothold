@@ -362,3 +362,65 @@ def test_removing_an_identity_marks_its_paths_closed_by_a_declaration(acme, tmp_
     declarations.judge(d, dec)
     assert set(d.closed_by_declaration) == SAM
     assert d.declaration_failures == []
+
+
+TEAM_POLICY = """
+policies:
+  - id: no-preview-admin
+    title: The preview role never becomes admin
+    severity: high
+    cypher: >-
+      MATCH (p:Principal {name: 'gha-preview'})-[:CAN_ESCALATE_TO]->(a)
+      RETURN p.name AS subject
+"""
+
+
+def _append(root, text):
+    path = root / "foothold.yml"
+    path.write_text(path.read_text() + text)
+
+
+def test_marking_an_account_trusted_with_a_configuration_change_fails(acme, tmp_path):
+    from foothold import declarations
+
+    head = tmp_path / "head"
+    shutil.copytree(acme, head)
+    _append(head, '\ntrusted_accounts: ["555566667777"]\n')
+    dec = declarations.compare(acme, head)
+    assert dec.trusted_added == ["555566667777"]
+    assert dec.narrowed() == ["AWS account 555566667777 marked as trusted"]
+    d = diff_findings([], [])
+    declarations.judge(d, dec)
+    assert d.declaration_failures == []  # on its own, a reviewer sees it listed
+    assert "AWS account 555566667777 marked as trusted" in d.declarations
+    authz = head / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    declarations.judge(d, declarations.compare(acme, head))
+    assert d.declaration_failures == [
+        "AWS account 555566667777 marked as trusted, in the same change as configuration "
+        "(aws/authz.json)"
+    ]
+
+
+def test_a_change_cannot_drop_or_weaken_a_team_policy_with_configuration(acme, tmp_path):
+    from foothold import declarations
+
+    base = tmp_path / "base"
+    shutil.copytree(acme, base)
+    _append(base, TEAM_POLICY)
+    added = declarations.compare(acme, base)
+    assert added.policies_added == ["no-preview-admin"] and added.narrowed() == []
+    weaker = tmp_path / "weaker"
+    shutil.copytree(base, weaker)
+    path = weaker / "foothold.yml"
+    path.write_text(path.read_text().replace("severity: high", "severity: low"))
+    assert declarations.compare(base, weaker).narrowed() == ["policy no-preview-admin changed"]
+    removed = declarations.compare(base, acme)
+    assert removed.narrowed() == ["policy no-preview-admin removed"]
+    authz = weaker / "aws" / "authz.json"
+    authz.write_text(authz.read_text().replace(PASS_ROLE, NO_PASS_ROLE))
+    d = diff_findings([], [])
+    declarations.judge(d, declarations.compare(base, weaker))
+    assert d.declaration_failures == [
+        "policy no-preview-admin changed, in the same change as configuration (aws/authz.json)"
+    ]

@@ -10,7 +10,17 @@
  },
  "footholds": [],
  "findings": [],
- "checks": [],
+ "checks": [
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "ci.yml#postgres",
+   "file": ".github/workflows/ci.yml",
+   "line": 42,
+   "detail": "postgres:17: whoever publishes postgres decides what runs here"
+  }
+ ],
  "queries": {
   "choke-points": {
    "question": "Which nodes do the most routes pass through?",
@@ -34,7 +44,7 @@
   "from_anyone": 0,
   "high": 0,
   "medium": 0,
-  "low": 0
+  "low": 1
  },
  "default_branch": "main",
  "fork": false,

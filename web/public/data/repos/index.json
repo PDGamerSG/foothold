@@ -2,69 +2,6 @@
  "owner": "PDGamerSG",
  "repos": [
   {
-   "repo": "PDGamerSG/rocketride-server",
-   "name": "rocketride-server",
-   "fork": true,
-   "sha": "a064c615b4a148fdbfda4e38c78d216cfd89ec78",
-   "description": "High-performance AI pipeline engine with a C++ core and 50+ Python-extensible nodes. Build, debug, and scale LLM workflows with 13+ model providers, 8+ vector databases, and agent orchestration, all from your IDE. Includes VS Code extension, TypeScript/Python SDKs, and Docker deployment.",
-   "workflows": 27,
-   "jobs": 66,
-   "graph": {
-    "nodes": 224,
-    "relationships": 350
-   },
-   "summary": {
-    "routes": 9,
-    "reachable": 9,
-    "from_anyone": 9,
-    "high": 9,
-    "medium": 0,
-    "low": 0
-   }
-  },
-  {
-   "repo": "PDGamerSG/Reporter-to-Release",
-   "name": "Reporter-to-Release",
-   "fork": false,
-   "sha": "a25dce852d10b90d567cfdeef6142a84555c7257",
-   "description": "A web-first bug desk with safe intake, reproduction evidence, human review, and reporter-confirmed releases. Built by Team Vulcan on Switch.",
-   "workflows": 2,
-   "jobs": 4,
-   "graph": {
-    "nodes": 18,
-    "relationships": 21
-   },
-   "summary": {
-    "routes": 2,
-    "reachable": 2,
-    "from_anyone": 2,
-    "high": 2,
-    "medium": 2,
-    "low": 0
-   }
-  },
-  {
-   "repo": "PDGamerSG/interface-wars",
-   "name": "interface-wars",
-   "fork": false,
-   "sha": "fed1fae7e69eef920d19cc586e3892796351235c",
-   "description": "Flagsmith Experimentation decides how AI agents should operate Flagsmith: MCP server vs CLI vs CLI + Agent Skill, 255 verified trials",
-   "workflows": 2,
-   "jobs": 4,
-   "graph": {
-    "nodes": 11,
-    "relationships": 9
-   },
-   "summary": {
-    "routes": 1,
-    "reachable": 1,
-    "from_anyone": 1,
-    "high": 2,
-    "medium": 0,
-    "low": 3
-   }
-  },
-  {
    "repo": "PDGamerSG/hindsight",
    "name": "hindsight",
    "fork": true,
@@ -73,16 +10,16 @@
    "workflows": 9,
    "jobs": 113,
    "graph": {
-    "nodes": 373,
-    "relationships": 611
+    "nodes": 407,
+    "relationships": 681
    },
    "summary": {
-    "routes": 37,
-    "reachable": 37,
+    "routes": 52,
+    "reachable": 52,
     "from_anyone": 0,
     "high": 2,
-    "medium": 112,
-    "low": 98
+    "medium": 115,
+    "low": 102
    }
   },
   {
@@ -103,7 +40,7 @@
     "from_anyone": 0,
     "high": 2,
     "medium": 8,
-    "low": 0
+    "low": 2
    }
   },
   {
@@ -115,16 +52,16 @@
    "workflows": 10,
    "jobs": 10,
    "graph": {
-    "nodes": 69,
-    "relationships": 95
+    "nodes": 76,
+    "relationships": 109
    },
    "summary": {
-    "routes": 12,
-    "reachable": 11,
+    "routes": 16,
+    "reachable": 15,
     "from_anyone": 1,
     "high": 1,
     "medium": 14,
-    "low": 4
+    "low": 5
    }
   },
   {
@@ -145,7 +82,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 2,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -157,8 +94,8 @@
    "workflows": 3,
    "jobs": 4,
    "graph": {
-    "nodes": 16,
-    "relationships": 14
+    "nodes": 18,
+    "relationships": 17
    },
    "summary": {
     "routes": 0,
@@ -166,7 +103,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -178,8 +115,8 @@
    "workflows": 4,
    "jobs": 6,
    "graph": {
-    "nodes": 17,
-    "relationships": 14
+    "nodes": 19,
+    "relationships": 17
    },
    "summary": {
     "routes": 0,
@@ -187,7 +124,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -199,8 +136,8 @@
    "workflows": 3,
    "jobs": 9,
    "graph": {
-    "nodes": 20,
-    "relationships": 14
+    "nodes": 22,
+    "relationships": 17
    },
    "summary": {
     "routes": 0,
@@ -208,7 +145,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -241,12 +178,12 @@
    "workflows": 3,
    "jobs": 3,
    "graph": {
-    "nodes": 37,
-    "relationships": 64
+    "nodes": 43,
+    "relationships": 77
    },
    "summary": {
-    "routes": 8,
-    "reachable": 8,
+    "routes": 10,
+    "reachable": 10,
     "from_anyone": 0,
     "high": 0,
     "medium": 6,
@@ -296,6 +233,27 @@
    }
   },
   {
+   "repo": "PDGamerSG/Reporter-to-Release",
+   "name": "Reporter-to-Release",
+   "fork": false,
+   "sha": "d7f2f765fa25110772c84ccb6884a123fd7155cc",
+   "description": "A web-first bug desk with safe intake, reproduction evidence, human review, and reporter-confirmed releases. Built by Team Vulcan on Switch.",
+   "workflows": 2,
+   "jobs": 4,
+   "graph": {
+    "nodes": 15,
+    "relationships": 14
+   },
+   "summary": {
+    "routes": 0,
+    "reachable": 0,
+    "from_anyone": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 0
+   }
+  },
+  {
    "repo": "PDGamerSG/SafeTune",
    "name": "SafeTune",
    "fork": true,
@@ -304,8 +262,8 @@
    "workflows": 3,
    "jobs": 5,
    "graph": {
-    "nodes": 20,
-    "relationships": 21
+    "nodes": 22,
+    "relationships": 24
    },
    "summary": {
     "routes": 0,
@@ -313,7 +271,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -355,7 +313,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -376,7 +334,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 1,
-    "low": 1
+    "low": 2
    }
   },
   {
@@ -430,8 +388,8 @@
    "workflows": 4,
    "jobs": 12,
    "graph": {
-    "nodes": 20,
-    "relationships": 10
+    "nodes": 22,
+    "relationships": 13
    },
    "summary": {
     "routes": 0,
@@ -439,7 +397,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 3
    }
   },
   {
@@ -548,6 +506,27 @@
    }
   },
   {
+   "repo": "PDGamerSG/dharatal",
+   "name": "dharatal",
+   "fork": false,
+   "sha": "9cd3a6623ccb8df19f8d46ed9742cbc56522e882",
+   "description": "Evidence-linked review of National Highway Detailed Project Reports: checks a DPR against itself, the codes and the ground.",
+   "workflows": 1,
+   "jobs": 4,
+   "graph": {
+    "nodes": 10,
+    "relationships": 7
+   },
+   "summary": {
+    "routes": 0,
+    "reachable": 0,
+    "from_anyone": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 2
+   }
+  },
+  {
    "repo": "PDGamerSG/eqapo",
    "name": "eqapo",
    "fork": false,
@@ -585,7 +564,7 @@
     "reachable": 51,
     "from_anyone": 0,
     "high": 0,
-    "medium": 47,
+    "medium": 62,
     "low": 42
    }
   },
@@ -593,12 +572,12 @@
    "repo": "PDGamerSG/foothold",
    "name": "foothold",
    "fork": false,
-   "sha": "8429024a103eb32d243888ba3d4422962b1824b0",
+   "sha": "f36ea4fe0b0b1a598c7f01436e257552dc595f11",
    "description": "Pre-merge attack-path review across developer identities, GitHub Actions and AWS IAM, on an embedded Relate graph.",
    "workflows": 3,
-   "jobs": 4,
+   "jobs": 6,
    "graph": {
-    "nodes": 20,
+    "nodes": 22,
     "relationships": 20
    },
    "summary": {
@@ -629,6 +608,27 @@
     "high": 0,
     "medium": 2,
     "low": 2
+   }
+  },
+  {
+   "repo": "PDGamerSG/interface-wars",
+   "name": "interface-wars",
+   "fork": false,
+   "sha": "fed1fae7e69eef920d19cc586e3892796351235c",
+   "description": "Flagsmith Experimentation decides how AI agents should operate Flagsmith: MCP server vs CLI vs CLI + Agent Skill, 255 verified trials",
+   "workflows": 2,
+   "jobs": 4,
+   "graph": {
+    "nodes": 9,
+    "relationships": 4
+   },
+   "summary": {
+    "routes": 0,
+    "reachable": 0,
+    "from_anyone": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 3
    }
   },
   {
@@ -682,8 +682,8 @@
    "workflows": 8,
    "jobs": 8,
    "graph": {
-    "nodes": 36,
-    "relationships": 50
+    "nodes": 39,
+    "relationships": 56
    },
    "summary": {
     "routes": 0,
@@ -842,6 +842,27 @@
    }
   },
   {
+   "repo": "PDGamerSG/rocketride-server",
+   "name": "rocketride-server",
+   "fork": true,
+   "sha": "a064c615b4a148fdbfda4e38c78d216cfd89ec78",
+   "description": "High-performance AI pipeline engine with a C++ core and 50+ Python-extensible nodes. Build, debug, and scale LLM workflows with 13+ model providers, 8+ vector databases, and agent orchestration, all from your IDE. Includes VS Code extension, TypeScript/Python SDKs, and Docker deployment.",
+   "workflows": 27,
+   "jobs": 66,
+   "graph": {
+    "nodes": 219,
+    "relationships": 347
+   },
+   "summary": {
+    "routes": 0,
+    "reachable": 0,
+    "from_anyone": 0,
+    "high": 0,
+    "medium": 11,
+    "low": 4
+   }
+  },
+  {
    "repo": "PDGamerSG/sharex-mac",
    "name": "sharex-mac",
    "fork": false,
@@ -880,7 +901,7 @@
     "from_anyone": 0,
     "high": 0,
     "medium": 0,
-    "low": 0
+    "low": 1
    }
   },
   {
@@ -892,12 +913,12 @@
    "workflows": 1,
    "jobs": 1,
    "graph": {
-    "nodes": 25,
-    "relationships": 37
+    "nodes": 30,
+    "relationships": 46
    },
    "summary": {
-    "routes": 9,
-    "reachable": 9,
+    "routes": 12,
+    "reachable": 12,
     "from_anyone": 0,
     "high": 0,
     "medium": 3,
@@ -924,15 +945,36 @@
     "medium": 0,
     "low": 2
    }
+  },
+  {
+   "repo": "PDGamerSG/twinspotter",
+   "name": "twinspotter",
+   "fork": false,
+   "sha": "ba86034df0e6f371ceeeac5c1978c9eba5d8d82e",
+   "description": "Radio-layer security for the home Wi-Fi gateway",
+   "workflows": 1,
+   "jobs": 3,
+   "graph": {
+    "nodes": 8,
+    "relationships": 4
+   },
+   "summary": {
+    "routes": 0,
+    "reachable": 0,
+    "from_anyone": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 3
+   }
   }
  ],
  "org": {
   "owner": "PDGamerSG",
-  "repositories": 44,
-  "routes": 169,
+  "repositories": 46,
+  "routes": 181,
   "graph": {
-   "nodes": 1500,
-   "relationships": 2603
+   "nodes": 1569,
+   "relationships": 2726
   },
   "queries": {
    "shared-footholds": {
@@ -942,7 +984,7 @@
      {
       "foothold": "Maintainer of docker/login-action",
       "repositories": 5,
-      "routes": 17,
+      "routes": 21,
       "secrets": 12,
       "some_repositories": [
        "PDGamerSG/flagsmith",
@@ -953,21 +995,9 @@
       ]
      },
      {
-      "foothold": "Any GitHub user",
-      "repositories": 4,
-      "routes": 13,
-      "secrets": 9,
-      "some_repositories": [
-       "PDGamerSG/rocketride-server",
-       "PDGamerSG/Reporter-to-Release",
-       "PDGamerSG/interface-wars",
-       "PDGamerSG/bookbrainz-site"
-      ]
-     },
-     {
       "foothold": "Maintainer of docker/build-push-action",
       "repositories": 4,
-      "routes": 12,
+      "routes": 16,
       "secrets": 11,
       "some_repositories": [
        "PDGamerSG/Monorepo-DevOps-Project",
@@ -979,7 +1009,7 @@
      {
       "foothold": "Maintainer of docker/setup-buildx-action",
       "repositories": 3,
-      "routes": 8,
+      "routes": 11,
       "secrets": 7,
       "some_repositories": [
        "PDGamerSG/todo-app-gitops",
@@ -1001,7 +1031,7 @@
      {
       "foothold": "Maintainer of astral-sh/setup-uv",
       "repositories": 2,
-      "routes": 15,
+      "routes": 17,
       "secrets": 13,
       "some_repositories": [
        "PDGamerSG/hindsight",
@@ -1011,7 +1041,7 @@
      {
       "foothold": "Maintainer of docker/metadata-action",
       "repositories": 2,
-      "routes": 9,
+      "routes": 10,
       "secrets": 3,
       "some_repositories": [
        "PDGamerSG/flagsmith",
@@ -1059,8 +1089,17 @@
      {
       "foothold": "Maintainer of jlumbroso/free-disk-space",
       "repositories": 1,
-      "routes": 5,
+      "routes": 6,
       "secrets": 4,
+      "some_repositories": [
+       "PDGamerSG/hindsight"
+      ]
+     },
+     {
+      "foothold": "Maintainer of pypa/gh-action-pypi-publish",
+      "repositories": 1,
+      "routes": 5,
+      "secrets": 2,
       "some_repositories": [
        "PDGamerSG/hindsight"
       ]
@@ -1099,63 +1138,9 @@
     "cypher": "MATCH (f:Finding)-[:REACHES]->(t:Resource {kind: 'secret'}) MATCH (f)-[:STARTS_AT]->(s:Identity) RETURN t.repo AS repository, t.name AS secret, count(DISTINCT s) AS footholds, max(CASE WHEN s.key = 'github:anyone' THEN 1 ELSE 0 END) = 1 AS from_anyone ORDER BY from_anyone DESC, footholds DESC, repository, secret LIMIT 20",
     "rows": [
      {
-      "repository": "PDGamerSG/Reporter-to-Release",
-      "secret": "secret VERCEL_TOKEN",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/interface-wars",
-      "secret": "secret RENDER_DEPLOY_HOOK",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret GPG_SIGNING_KEY",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret GPG_SIGNING_PASSPHRASE",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret OVSX_PAT",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret PYPI_TOKEN",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret RELEASE_BOT_APP_ID",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret RELEASE_BOT_PRIVATE_KEY",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "secret": "secret VSCE_PAT",
-      "footholds": 1,
-      "from_anyone": true
-     },
-     {
       "repository": "PDGamerSG/hindsight",
       "secret": "secret GCP_VERTEXAI_CREDENTIALS",
-      "footholds": 7,
+      "footholds": 8,
       "from_anyone": false
      },
      {
@@ -1187,6 +1172,60 @@
       "secret": "secret secrets",
       "footholds": 5,
       "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "secret": "secret COHERE_API_KEY",
+      "footholds": 5,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/bookbrainz-site",
+      "secret": "secret DOCKER_HUB_PASSWORD",
+      "footholds": 4,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/bookbrainz-site",
+      "secret": "secret DOCKER_HUB_USERNAME",
+      "footholds": 4,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "secret": "secret GEMINI_API_KEY",
+      "footholds": 3,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "secret": "secret OPENAI_API_KEY",
+      "footholds": 3,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/pd-winutil",
+      "secret": "secret AUTO_MERGE",
+      "footholds": 3,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/todo-app-gitops",
+      "secret": "secret DOCKER_SECRET",
+      "footholds": 3,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/todo-app-gitops",
+      "secret": "secret DOCKER_USERNAME",
+      "footholds": 3,
+      "from_anyone": false
+     },
+     {
+      "repository": "PDGamerSG/todo-app-gitops",
+      "secret": "secret PAT",
+      "footholds": 3,
+      "from_anyone": false
      }
     ]
    },
@@ -1210,34 +1249,49 @@
       "routes": 30
      },
      {
-      "repository": "PDGamerSG/todo-app-gitops",
-      "job": "prod.yml#build-and-deploy",
-      "routes": 9
+      "repository": "PDGamerSG/hindsight",
+      "job": "release.yml#release-docker-images",
+      "routes": 14
      },
      {
       "repository": "PDGamerSG/bookbrainz-site",
       "job": "push-prod-docker-image.yml#deploy",
-      "routes": 8
+      "routes": 12
      },
      {
       "repository": "PDGamerSG/hindsight",
       "job": "test.yml#test-api-oracle",
+      "routes": 12
+     },
+     {
+      "repository": "PDGamerSG/todo-app-gitops",
+      "job": "prod.yml#build-and-deploy",
+      "routes": 12
+     },
+     {
+      "repository": "PDGamerSG/hindsight",
+      "job": "release-integration.yml#publish",
+      "routes": 10
+     },
+     {
+      "repository": "PDGamerSG/Monorepo-DevOps-Project",
+      "job": "cd_backend.yml#build",
+      "routes": 8
+     },
+     {
+      "repository": "PDGamerSG/Monorepo-DevOps-Project",
+      "job": "cd_frontend.yml#build",
+      "routes": 8
+     },
+     {
+      "repository": "PDGamerSG/Monorepo-DevOps-Project",
+      "job": "cd_ws.yml#build",
       "routes": 8
      },
      {
       "repository": "PDGamerSG/pd-winutil",
       "job": "sponsors.yaml#deploy",
       "routes": 8
-     },
-     {
-      "repository": "PDGamerSG/rocketride-server",
-      "job": "_release.yaml#release",
-      "routes": 8
-     },
-     {
-      "repository": "PDGamerSG/hindsight",
-      "job": "release.yml#release-docker-images",
-      "routes": 7
      },
      {
       "repository": "PDGamerSG/hindsight",
@@ -1248,21 +1302,6 @@
       "repository": "PDGamerSG/hindsight",
       "job": "test.yml#test-api-llm-acceptance",
       "routes": 7
-     },
-     {
-      "repository": "PDGamerSG/Monorepo-DevOps-Project",
-      "job": "cd_backend.yml#build",
-      "routes": 6
-     },
-     {
-      "repository": "PDGamerSG/Monorepo-DevOps-Project",
-      "job": "cd_frontend.yml#build",
-      "routes": 6
-     },
-     {
-      "repository": "PDGamerSG/Monorepo-DevOps-Project",
-      "job": "cd_ws.yml#build",
-      "routes": 6
      },
      {
       "repository": "PDGamerSG/flagsmith",

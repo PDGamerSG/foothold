@@ -216,13 +216,14 @@ Use it as evidence for periodic access reviews, for example those PCI DSS v4.0.1
 
 ## Guardrail policies
 
-`foothold check` turns rules a team agrees on into graph questions. A policy is one read-only Cypher statement whose rows are violations; it passes when the statement returns nothing. Nine built-in policies ship with Foothold, each mapped to the OWASP Top 10 CI/CD Security Risks or the OWASP Top 10 for LLM applications where one fits:
+`foothold check` turns rules a team agrees on into graph questions. A policy is one read-only Cypher statement whose rows are violations; it passes when the statement returns nothing. Ten built-in policies ship with Foothold, each mapped to the OWASP Top 10 CI/CD Security Risks or the OWASP Top 10 for LLM applications where one fits:
 
 | Policy | Severity | Fails when |
 |---|---|---|
 | `outsider-reaches-data` | high | any GitHub user or a third-party maintainer has a reachable route to a crown jewel (accepted risks excluded) |
 | `outsider-code-in-cloud-job` | high | a job that outsiders can run code in also assumes a cloud role through OIDC |
 | `agent-on-route` | high | an AI agent is a step on a route to a crown jewel |
+| `agent-lethal-trifecta` | high | one AI agent reads text anyone can write, holds a credential and can send data out (see [AI agents](agents.md)) |
 | `intended-flow-broken` | high | an intended flow in `foothold.yml` does not work in the scanned configuration |
 | `accepted-risk-lapsed` | high | an accepted risk is past its date or its route changed |
 | `third-party-code-unpinned` | medium | third-party code (an action, an MCP package, an image) runs by a tag its maintainer can move |

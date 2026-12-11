@@ -1,0 +1,81 @@
+{
+ "repo": "PDGamerSG/dharatal",
+ "sha": "9cd3a6623ccb8df19f8d46ed9742cbc56522e882",
+ "workflows": 1,
+ "jobs": 4,
+ "notes": [],
+ "graph": {
+  "nodes": 10,
+  "relationships": 7
+ },
+ "footholds": [],
+ "findings": [],
+ "checks": [
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#engine",
+   "file": ".github/workflows/ci.yml",
+   "line": 35,
+   "detail": "astral-sh/setup-uv@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-action",
+   "severity": "medium",
+   "title": "Third-party action used by tag",
+   "job": "ci.yml#e2e",
+   "file": ".github/workflows/ci.yml",
+   "line": 93,
+   "detail": "astral-sh/setup-uv@v5: whoever controls the tag runs code here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "ci.yml#engine",
+   "file": ".github/workflows/ci.yml",
+   "line": 19,
+   "detail": "neo4j:2025.09: whoever publishes neo4j decides what runs here"
+  },
+  {
+   "id": "unpinned-image",
+   "severity": "low",
+   "title": "Container image not pinned by digest",
+   "job": "ci.yml#e2e",
+   "file": ".github/workflows/ci.yml",
+   "line": 77,
+   "detail": "neo4j:2025.09: whoever publishes neo4j decides what runs here"
+  }
+ ],
+ "queries": {
+  "choke-points": {
+   "question": "Which nodes do the most routes pass through?",
+   "params": {},
+   "rows": []
+  },
+  "choke-edges": {
+   "question": "Which single facts carry the most routes?",
+   "params": {},
+   "rows": []
+  },
+  "exposure": {
+   "question": "Which footholds reach the most crown jewels, by how many routes, and are they fixed?",
+   "params": {},
+   "rows": []
+  }
+ },
+ "summary": {
+  "routes": 0,
+  "reachable": 0,
+  "from_anyone": 0,
+  "high": 0,
+  "medium": 2,
+  "low": 2
+ },
+ "default_branch": "main",
+ "fork": false,
+ "description": "Evidence-linked review of National Highway Detailed Project Reports: checks a DPR against itself, the codes and the ground.",
+ "stars": 0,
+ "upstream": null
+}

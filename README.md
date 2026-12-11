@@ -30,7 +30,7 @@ This repository holds the `foothold` command-line tool (Python, `src/foothold`),
 | Graph export | Writes the attack graph for BloodHound (OpenGraph), Gephi or yEd (GraphML), or Neo4j and Aura (an idempotent Cypher script) |
 | History | Records each scan as a revision and shows when every route was first seen, closed and reopened. A pull request that reopens a closed route says so |
 | Trust policy footholds | Finds who a role's trust policy lets in without any of your workflows: any GitHub user, another repository of the organization, another AWS account or any AWS principal, each with a tested fix |
-| Guardrail policies | Checks rules a team agrees on, each a read-only Cypher query whose rows are violations: nine built in, more in `foothold.yml` (`foothold check`, the Action and the dashboard) |
+| Guardrail policies | Checks rules a team agrees on, each a read-only Cypher query whose rows are violations: ten built in, more in `foothold.yml` (`foothold check`, the Action and the dashboard) |
 
 ## For judges
 

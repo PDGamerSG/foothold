@@ -52,12 +52,12 @@ The store records each one as `(:Exception {reason, approved_by, expires, state}
 
 ## Declarations a change removes
 
-Crown jewels and intended flows in `foothold.yml` and the identities in `identities.yml` are declarations: what Foothold checks the configuration against. Removing one makes routes disappear without changing any access, so `foothold diff` compares the declarations on both sides of a change:
+Crown jewels, intended flows, `trusted_accounts` and `policies` in `foothold.yml` and the identities in `identities.yml` are declarations: what Foothold checks the configuration against. Removing a crown jewel or an identity makes routes disappear, marking an AWS account as trusted takes it out of the outsider policies, and removing or editing a policy can silence a guardrail, all without changing any access. So `foothold diff` compares the declarations on both sides of a change:
 
-- Every crown jewel, intended flow, identity or credential the change adds, removes or edits is listed under "Declarations changed by this change".
+- Every crown jewel, intended flow, identity, credential, trusted account or policy the change adds, removes or edits is listed under "Declarations changed by this change".
 - A path that closes only because its crown jewel or its foothold's identity was removed is shown as "closed by a declaration, not by a fix; access may be unchanged".
-- Removing a crown jewel, identity or credential in the same change as a configuration change (workflows, IAM exports, agent settings) fails `--fail-on-new` and the Action. The routes it hides could be the ones the change opens, so the removal has to land on its own.
-- `foothold gate` asks a person when a coding agent's edit removes a crown jewel, identity or credential, or adds, removes or edits an intended flow.
+- Removing a crown jewel, identity or credential, marking an AWS account as trusted, or removing or editing a policy in the same change as a configuration change (workflows, IAM exports, agent settings) fails `--fail-on-new` and the Action. The routes it hides could be the ones the change opens, so the removal has to land on its own.
+- `foothold gate` asks a person when a coding agent's edit makes any of those changes, or adds, removes or edits an intended flow or a trusted account.
 
 ## Other accounts you run
 

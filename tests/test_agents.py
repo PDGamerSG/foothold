@@ -243,6 +243,13 @@ def test_a_reader_that_can_also_send_completes_the_lethal_trifecta(copy, tmp_pat
     assert [r["agent"] for r in rows] == ["lena-claude-code"]
     assert rows[0]["reads_untrusted"] == ["github"] and rows[0]["sends_out"] == ["github"]
     assert "acme-prod-customer-data" in rows[0]["crown_jewels"]
+    from foothold import policies
+
+    with open_store(store, readonly=True) as db:
+        (result,) = policies.run(db, policies.select([], ["agent-lethal-trifecta"]))
+    assert result.status == "fail"
+    assert result.violations[0]["subject"] == "lena-claude-code"
+    assert "sends out through github" in result.violations[0]["detail"]
 
 
 def test_repo_scan_flags_unsandboxed_ci_agents_and_their_output_in_shell():
