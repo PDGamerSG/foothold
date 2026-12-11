@@ -655,8 +655,11 @@ ROUTE = (
 
 
 def _unparseable(path: str, text: str) -> Check | None:
-    """A check for a workflow file that is not valid YAML, or None when it parses. GitHub does
-    not run such a file either, so the scan leaves it out instead of stopping."""
+    """A check for a workflow file this scanner cannot parse, or None when it parses.
+
+    The file is left out so the rest of the repository is still scanned, but the check is high
+    and the result is marked incomplete: GitHub's YAML parser is not PyYAML, so a file rejected
+    here may still run there, and its routes would otherwise go unreported."""
     try:
         yaml.compose(text, Loader=yaml.SafeLoader)
     except yaml.YAMLError as exc:
@@ -665,12 +668,12 @@ def _unparseable(path: str, text: str) -> Check | None:
         why = str(getattr(exc, "problem", None) or exc).strip().splitlines()[0]
         return Check(
             "unparseable-workflow",
-            "low",
-            "Workflow file is not valid YAML",
+            "high",
+            "Workflow file could not be parsed",
             "",
             path,
             line,
-            f"{why}; GitHub cannot run this file, so the scan leaves it out",
+            f"{why}; nothing in this file was checked, so routes through it are not reported",
         )
     return None
 
@@ -866,6 +869,8 @@ def scan_workflows(repo: str, files: dict[str, str], sha: str | None = None) -> 
             "high": sum(c.severity == "high" for c in checks),
             "medium": sum(c.severity == "medium" for c in checks),
             "low": sum(c.severity == "low" for c in checks),
+            # Files left out because they could not be parsed: the routes above may be incomplete.
+            "unparsed": sorted(c.file for c in checks if c.id == "unparseable-workflow"),
         },
     }
 
