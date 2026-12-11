@@ -263,7 +263,7 @@ Publishing the same project and revision again updates its counts in place.
 
 `foothold fleet page -o fleet.html` writes the summaries as one static page: the latest counts and a trend for each project, and a row per revision. `--from` reads a saved `fleet list` output instead of Neo4j.
 
-This repository publishes its own Acme scan after every push to `main` ([`.github/workflows/fleet.yml`](../.github/workflows/fleet.yml)), with the repository secrets `NEO4J_URI`, `NEO4J_USERNAME` and `NEO4J_PASSWORD`. If `RENDER_DEPLOY_HOOK` is also set, the workflow then rebuilds the demo site. When the site's build has the `NEO4J_*` variables, it adds the fleet page at `/fleet.html`. The live one is [foothold-demo.onrender.com/fleet.html](https://foothold-demo.onrender.com/fleet.html). Read-only credentials are enough for that build. To see the project and scan nodes in Aura Query, run:
+This repository publishes its own Acme scan after every push to `main` ([`.github/workflows/fleet.yml`](../.github/workflows/fleet.yml)), with the repository secrets `NEO4J_URI`, `NEO4J_USERNAME` and `NEO4J_PASSWORD`. If `RENDER_DEPLOY_HOOK` is also set, the workflow then rebuilds the demo site. When the site's build has the `NEO4J_*` variables, it adds the fleet page at `/fleet.html`. The live one is [foothold.pallabdas.me/fleet.html](https://foothold.pallabdas.me/fleet.html). Read-only credentials are enough for that build. To see the project and scan nodes in Aura Query, run:
 
 ```cypher
 MATCH (p:FootholdProject)-[:HAS_FOOTHOLD_SNAPSHOT]->(s:FootholdSnapshot)
