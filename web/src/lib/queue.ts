@@ -177,6 +177,22 @@ export const CHECK_LABEL: Record<string, string> = {
   "cache-poisoning": "Restores a cache that outsider-run jobs can write",
   "outsider-can-push": "Outsider-run job can push to the repository",
   "pr-runs-on-self-hosted": "Fork pull requests run on a self-hosted runner",
+  "dangerous-checkout": "Turns off actions/checkout's refusal of fork code",
+  "insecure-commands": "Deprecated workflow commands switched back on",
+  "hardcoded-container-credentials": "Registry password written into the workflow",
+  "unpinned-image": "Container image not pinned by digest",
+  "github-env": "Writes to GITHUB_ENV in a job an outsider can start",
+  "bot-conditions": "Bot check that an outsider can satisfy",
+  "unsound-condition": "Condition that is always true",
+  "unsound-contains": "contains() on a string matches any substring",
+  "artipacked": "Uploads the checkout with its token",
+  "excessive-permissions": "GITHUB_TOKEN can write everything",
+  "secrets-inherit": "Reusable workflow gets every secret",
+  "overprovisioned-secrets": "Every secret in one value",
+  "unredacted-secrets": "Secret parsed as JSON, not masked in logs",
+  "use-trusted-publishing": "Publishes with a long-lived registry token",
+  "debug-enabled": "Debug logging switched on",
+  "github-app": "GitHub App token broader than the job needs",
 };
 
 /** Every warning from the saved scans: high first, then by repository, file and line. */

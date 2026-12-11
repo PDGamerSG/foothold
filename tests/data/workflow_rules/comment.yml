@@ -1,0 +1,24 @@
+name: comment
+on:
+  issue_comment:
+    types: [created]
+env:
+  ACTIONS_ALLOW_UNSECURE_COMMANDS: true
+permissions: write-all
+jobs:
+  respond:
+    if: ${{ github.actor == 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea
+        with:
+          script: |
+            console.log("${{ github.event.comment.body }}")
+      - run: gh pr checkout ${{ github.event.issue.number }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: echo "TITLE=$TITLE" >> "$GITHUB_ENV"
+        env:
+          TITLE: ${{ github.event.issue.title }}
+      - if: contains('refs/heads/main refs/heads/release', github.ref)
+        run: echo release

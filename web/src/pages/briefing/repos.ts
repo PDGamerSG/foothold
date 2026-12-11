@@ -237,6 +237,22 @@ export const WARNING_WHY: Record<string, string> = {
   "cache-poisoning": "A job an outsider runs code in can write the cache this job restores, so their code can run here too.",
   "outsider-can-push": "Code an outsider runs in this job can push to the default branch with the job's token.",
   "pr-runs-on-self-hosted": "A fork's pull request runs its code on a machine you keep, where later jobs run too.",
+  "dangerous-checkout": "The step opts out of actions/checkout's refusal to check out a fork's pull request in a privileged job.",
+  "insecure-commands": "Anything the job prints can set environment variables and PATH for later steps.",
+  "hardcoded-container-credentials": "Anyone who can read the workflow can log in to that container registry.",
+  "unpinned-image": "Whoever publishes the image decides what runs in the job; a digest cannot move.",
+  "github-env": "A value an outsider controls becomes an environment variable or PATH entry for every later step.",
+  "bot-conditions": "The check passes when a bot acts on an outsider's pull request, so it does not keep outsiders out.",
+  "unsound-condition": "Text outside the expression makes the condition a non-empty string, which is always true.",
+  "unsound-contains": "contains() on a string matches any part of it, so a branch named after part of the text passes.",
+  "artipacked": "The uploaded files include the token the checkout saved in .git/config.",
+  "excessive-permissions": "The job's token can write code, releases, packages and settings.",
+  "secrets-inherit": "The called workflow gets every secret, not only the ones it needs.",
+  "overprovisioned-secrets": "Every secret is loaded into one value that any step can read.",
+  "unredacted-secrets": "Fields read from a JSON secret are not masked in the logs.",
+  "use-trusted-publishing": "A long-lived registry token sits in the secrets; OIDC trusted publishing leaves none to steal.",
+  "debug-enabled": "Debug logs write extra detail, including environment values, where anyone can read them.",
+  "github-app": "The GitHub App token reaches every repository of the installation, or stays valid after the job.",
 };
 
 export function warningItems(rows: WarningType[]): BriefItem[] {

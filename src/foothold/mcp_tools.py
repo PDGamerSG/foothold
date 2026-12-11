@@ -142,6 +142,19 @@ def tested_fixes(db: relate.Database, finding_id: str) -> list[dict]:
     return [{k: v for k, v in r.items() if k != "rank"} for r in rows]
 
 
+def check_policies(db: relate.Database, only: str = "") -> dict:
+    """Foothold's built-in guardrail policies on the store: which pass, which fail, and
+    the rows that break each failing one."""
+    from foothold import policies
+
+    chosen = policies.select([], [only] if only else None)
+    results = policies.run(db, chosen)
+    return {
+        "summary": policies.summary(results),
+        "policies": [r.as_dict() for r in results],
+    }
+
+
 def run_cypher(db: relate.Database, cypher: str) -> list[dict]:
     """Rows of any read-only Cypher query. The store is open read-only, so writes fail."""
     return queries.plain(query(db, cypher))
