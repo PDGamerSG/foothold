@@ -174,6 +174,7 @@ export const CHECK_LABEL: Record<string, string> = {
   "unpinned-action": "Third-party action used by tag",
   "self-hosted-runner": "Self-hosted runner in a public repository",
   "no-permissions": "No permissions block",
+  "dangerous-checkout": "Turns off actions/checkout's refusal of fork code",
   "insecure-commands": "Deprecated workflow commands switched back on",
   "hardcoded-container-credentials": "Registry password written into the workflow",
   "unpinned-image": "Container image not pinned by digest",

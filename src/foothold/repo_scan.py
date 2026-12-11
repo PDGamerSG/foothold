@@ -365,6 +365,22 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                         f"{uses}: {COMPROMISED[base]}",
                     )
                 )
+            unsafe = (step.get("with") or {}).get("allow-unsafe-pr-checkout")
+            if base == github.CHECKOUT and str(unsafe).strip().lower() == "true":
+                outsider_trigger = bool(set(job.triggers) & github.CHECKOUT_GUARDED)
+                checks.append(
+                    Check(
+                        "dangerous-checkout",
+                        "high" if outsider_trigger else "medium",
+                        "Turns off actions/checkout's refusal of fork code",
+                        name,
+                        doc.path,
+                        doc.line(sptr + "/with/allow-unsafe-pr-checkout"),
+                        "allow-unsafe-pr-checkout: true lets this step check out a fork's pull "
+                        "request under pull_request_target or workflow_run, with the base "
+                        "repository's token, secrets and cache",
+                    )
+                )
             run = str(step.get("run") or "")
             if CURL_PIPE.search(run):
                 checks.append(

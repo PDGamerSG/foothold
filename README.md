@@ -112,7 +112,7 @@ accepted         Run acme/web:preview.yml#build on pull_request instead of ...  
 breaks-intended  Stop acme/web:preview.yml#build from requesting an OIDC token     closes the path; breaks preview-exec-role, preview-functions, ...
 breaks-intended  Remove iam:PassRole from role gha-preview                         closes the path; breaks preview-exec-role
 no-effect        Check out the base branch, not the pull request head, in ...      does not close the path
-... (10 candidates in all)
+... (11 candidates in all)
 ```
 
 In a pull request, `foothold diff` compares the inputs before and after a change. Here a change widens `iam:PassRole` on `gha-preview` back to `*`:

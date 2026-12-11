@@ -234,6 +234,7 @@ export const WARNING_WHY: Record<string, string> = {
   "outsider-maybe-runs-code": "Someone outside may be able to run code in this job; the scan could not tell for sure.",
   "unpinned-action": "Whoever controls the tag can point it at new code, and the job runs it. A commit SHA cannot move.",
   "no-permissions": "The job's GITHUB_TOKEN gets the repository default, which may be write access to everything.",
+  "dangerous-checkout": "The step opts out of actions/checkout's refusal to check out a fork's pull request in a privileged job.",
   "insecure-commands": "Anything the job prints can set environment variables and PATH for later steps.",
   "hardcoded-container-credentials": "Anyone who can read the workflow can log in to that container registry.",
   "unpinned-image": "Whoever publishes the image decides what runs in the job; a digest cannot move.",

@@ -216,7 +216,8 @@ When several routes reach the same crown jewel, no single edit may close the fin
 |---|---|---|
 | `pin-action` | maintainer runs code in a job | `uses: owner/action@<sha> # tag`. The SHA comes from `git ls-remote` with `--resolve-shas`; otherwise a placeholder, listed as a manual input |
 | `pr-target-to-pr` | outsider runs code in a job | `pull_request_target` becomes `pull_request` |
-| `checkout-base` | outsider runs code in a job | drop the `ref:` that checks out the pull request head |
+| `checkout-base` | outsider runs code in a job | drop the `ref:` that checks out the pull request head (and `allow-unsafe-pr-checkout`) |
+| `checkout-guard` | outsider runs code in a job | drop `allow-unsafe-pr-checkout: true`, so `actions/checkout` v7 or a backported release refuses fork code |
 | `input-to-env` | outsider runs code in a job | move `${{ github.event.* }}` out of `run:` into `env:` (single-line `run:` only) |
 | `narrow-oidc-sub` | job assumes a role | trust exactly the OIDC subjects that intended-flow jobs produce |
 | `drop-id-token` | job assumes a role | remove `id-token: write` |
