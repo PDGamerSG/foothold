@@ -1,5 +1,7 @@
 # Foothold
 
+A pre-merge check that finds every route from a foothold to production data across developer identities, GitHub Actions, AWS IAM and AI agents in one Relate graph, and proves each fix by rescanning an edited copy.
+
 - Pallab Das (@pallab4586das)
 - Hydra Of Malice (@mr-aditya30112003)
 
@@ -15,6 +17,89 @@ Judges: [JUDGING.md](JUDGING.md) maps each judging area to a command and the res
 Foothold answers one question before a pull request merges: **does this change widen who can reach production data, and which fix keeps the deployment working?** It joins four things that are usually checked separately (the credentials developers and machines hold, GitHub Actions workflows, AWS IAM, and the AI coding agents a team runs) into one [Relate](https://relatedb.ai) graph. It finds every route from a foothold, such as a laptop, an outside contributor or the maintainer of an unpinned action, to a crown-jewel resource, and shows the file and line behind every hop. Then it tests fixes on a copy of the configuration and keeps only the ones that close the route without breaking the access the business needs. It is for platform and security engineers who review infrastructure changes, and it was built for the Relate by Neo4j Hackathon 2026.
 
 This repository holds the `foothold` command-line tool (Python, `src/foothold`), a composite GitHub Action that runs the check on every pull request (`action.yml`), a fictional example company to scan (`fixtures/acme`) with its finished scan committed as a Relate store (`stores/acme.rl`), the web app behind the live link (`web/`), the read-only query service that the web app calls (`deploy/query`), and the evaluation against public benchmarks (`eval/`).
+
+## Use case
+
+A pull request that edits a workflow, an IAM policy or an agent's MCP configuration is reviewed one file at a time, but attackers walk chains: a contributor runs code in a workflow, the workflow assumes an AWS role through OIDC, the role can pass a stronger role to Lambda, and that role reads the customer data. Each setting looks fine on its own. Foothold answers, before merge, **does this change open such a chain, and which fix closes it without breaking the deployment?**
+
+The relationships that matter, and what connects to what:
+
+- **People and machines to credentials:** an `Identity` (a developer laptop, a CI runner, an outside contributor, an action maintainer) `HOLDS` a `Credential`, which `AUTHENTICATES_AS` an AWS principal or `CAN_PUSH_TO` a repository.
+- **Code to CI jobs:** a foothold `CAN_RUN_CODE_IN` a workflow `Job` (for example through `pull_request_target` or an unpinned third-party action).
+- **CI jobs to cloud:** a `Job` `ASSUMES_VIA_OIDC` an IAM role whose trust policy lets it in.
+- **Cloud to cloud:** a principal `CAN_ESCALATE_TO` a stronger one (from the pathfinding.cloud technique catalogue) and is `ALLOWED` to read a crown-jewel resource.
+- **AI agents:** anyone who `CAN_INSTRUCT` an agent (issue text, a pull request), the agent `RUNS_IN` a job and `CONNECTS_TO` MCP servers.
+- **Results and proof:** each `Finding` `STARTS_AT` a foothold, `REACHES` a crown jewel and has ordered `STEP`s; each tested `Fix` `CLOSES` findings or `BREAKS` an `IntendedFlow`; every fact is `EVIDENCED_BY` an `Evidence` node `IN_FILE` a `SourceFile`.
+
+A route exists only when these hops join up across layers, so the answer is a graph traversal, not a list of separate warnings.
+
+## How it uses Relate
+
+- **Mode: single file.** The Python package `relate-db` (pinned to 1.5.0) is embedded in the `foothold` command and writes each scan into one `.rl` file. For the hosted demo, `relate serve --read-only` serves the same committed files over Relate's HTTP Query API and MCP.
+- **Why this mode:** Foothold runs where a pull request is checked: a CI job, a laptop, a coding agent's pre-edit hook. An embedded store needs no server, network or credential. In-memory would lose the result when the job ends, so nobody could inspect or compare it. A single file, unlike a directory, is one artifact: it can be committed, hashed, compared with the base branch's scan, attached to a pull request and opened read-only by any MCP client. The hosted dashboard queries that same file.
+- **What the graph models:** who or what can start an attack and how it gets to production data, across four layers (identities, GitHub Actions, AWS IAM, AI agents), plus the scan's own results (findings, steps, tested fixes, broken intended flows, evidence and source files). 20 labels and about 35 relationship types, from a closed vocabulary in `src/foothold/schema.py`. See [Use case](#use-case) for what connects to what.
+
+Relate features Foothold relies on:
+
+| Feature | Where | Why |
+| --- | --- | --- |
+| Quantified path patterns with `ACYCLIC` and bounded `{1,12}` | `src/foothold/paths.py`, `src/foothold/queries.py` | One query walks every layer from foothold to crown jewel |
+| `SHORTEST k` | `queries.py` (`ranked-routes`) | The three shortest routes between a foothold and a crown jewel |
+| `COUNT { }`, `EXISTS { }`, `COLLECT { }` subqueries | `plan.py`, `history.py`, `mcp_tools.py`, `cli.py` | Answers stay one statement, which Relate's read-only MCP tool accepts (no `CALL { }`) |
+| Uniqueness constraints on every label's `key` | `src/foothold/store.py` | Idempotent writes; one node per thing |
+| Read-only open (`relate.Database(path, read_only=True)`) | `store.py` | Queries never rewrite the committed file or change its hash |
+| `relate serve --read-only` with timeouts and a hop limit | `deploy/query` | The hosted store behind the dashboard, the Cypher console and the MCP endpoint |
+| Relationships as results (`Finding`, `Fix`, `Plan`, `Evidence`) | `src/foothold/store.py` | Choke points, fix coverage, broken flows and evidence hotspots are single traversals |
+| Transactions with rollback (`begin_transaction`, `rollback_transaction`) | `src/foothold/rehearse.py` | `foothold rehearse` deletes each fix's cut on a copy of the store, recounts every route, and rolls back |
+| A cut as a filter inside the route pattern (`r.id IN $cut`) | `web/src/pages/dashboard/WhatIfCut.tsx` | The dashboard's what-if panel recounts routes without a write, on the read-only hosted store |
+
+
+## Setup and run
+
+You need [uv](https://docs.astral.sh/uv/) and git. uv installs Python 3.11 or later if it is missing. No AWS account, GitHub token or API key is needed: everything below runs on the fictional Acme fixture. If a step fails, see [the troubleshooting guide](docs/TROUBLESHOOTING.md).
+
+```bash
+git clone https://github.com/PDGamerSG/foothold && cd foothold
+uv sync
+uv run foothold scan fixtures/acme --out scans/acme.rl
+uv run foothold why scans/acme.rl F-5b7793
+uv run foothold fix fixtures/acme F-5b7793 --patch scans/best.patch
+uv run foothold fix fixtures/acme --all
+uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # a greedy set of patches for every path, proven together
+uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
+```
+
+`fixtures/acme` is a fictional company: two repos, five workflows, one repository MCP configuration, an IAM export and a resource inventory. Every name and account number in it is made up. To scan your own setup, write the input files described in [the configuration guide](docs/CONFIGURATION.md). No environment variable is needed for the commands above; `.env.example` lists the optional ones. To add the check to your pull requests, see [the pull request check](docs/pull-request-check.md).
+
+The web app needs Node 24:
+
+```bash
+cd web
+npm ci
+npm run dev        # http://localhost:5173
+```
+
+**Scope and safe use.** Foothold reads exported configuration files and reports configured reachability with file and line evidence, checked before merge. It makes no call to AWS or GitHub during `scan`, `diff`, `fix` or `gate`, runs nothing against a live system, and contains no exploit code. Every fixture, including the incident replays, is fictional.
+
+## Where the data lives
+
+Every store is a single Relate file, committed in [`stores/`](stores/). Open any of them read-only with `uv run foothold query <file> "<cypher>"` or `relate serve --read-only <file>`.
+
+| File | What it holds | Nodes | Relationships |
+| --- | --- | --- | --- |
+| [`stores/acme.rl`](stores/acme.rl) | The finished scan of the fictional Acme company (`fixtures/acme`): identities, workflows, IAM, agents, findings, tested fixes, the plan and evidence | 217 | 737 |
+| [`stores/acme-history.rl`](stores/acme-history.rl) | Append-only history of Acme findings across scan revisions | 19 | 87 |
+| [`stores/acme-meetings.rl`](stores/acme-meetings.rl) | The Acme scan plus two security call transcripts linked to the jobs, roles and people they name (Pulse) | 232 | 803 |
+| [`stores/repos.rl`](stores/repos.rl) | Workflow scans of 46 real public repositories joined in one graph | 1,569 | 2,726 |
+
+Try it on a fresh clone:
+
+```bash
+uv run foothold query stores/acme.rl "MATCH (f:Finding)-[:REACHES]->(c) RETURN f.key AS finding, c.name AS crown_jewel LIMIT 5"
+uv run foothold why stores/acme.rl F-5b7793
+```
+
+Rebuild them from the committed inputs with `uv run scripts/refresh_store.sh`; a test fails while a committed store is stale. New scans you run go to `scans/` (ignored by git). The hosted read-only copies on Render (`deploy/query`) serve `acme.rl` and `repos.rl`; Neo4j Aura holds only aggregate counts per project and revision (`foothold fleet`), never scan details.
 
 ## Features
 
@@ -139,29 +224,6 @@ $ foothold diff before/ after/ --markdown --fail-on-new      # exits 1
 
 Every hop and route is `reachable`, `unknown` or `unreachable`. When Foothold cannot evaluate something exactly (an IAM condition key it does not support, an OIDC subject it cannot pin down), the answer is `unknown`. It never guesses.
 
-### How Foothold uses Relate
-
-| | |
-| --- | --- |
-| **Mode** | Embedded. The Python package `relate-db` (pinned to 1.5.0) writes each scan into one `.rl` file. For the demo, `relate serve --read-only` serves the committed file over Relate's HTTP Query API and MCP. |
-| **Why this mode** | Foothold runs where a pull request is checked: a CI job, a laptop, a coding agent's pre-tool hook. An embedded store needs no server, network or credential, and the result is a file: it can be committed, hashed, compared with the base branch's scan, attached to a pull request and opened read-only by any MCP client. The same file, served read-only, is what the hosted dashboard queries. |
-| **What the graph models** | Who or what can start an attack and how it gets to production data, across four layers. Identities `HOLDS` credentials that `AUTHENTICATES_AS` AWS principals or `CAN_PUSH_TO` repos; jobs `ASSUMES_VIA_OIDC` roles; derived attack edges `CAN_RUN_CODE_IN`, `CAN_ESCALATE_TO` and `ALLOWED`; AI agents `CAN_INSTRUCT`, `RUNS_IN` and `CONNECTS_TO`. The scan's results are part of the graph too: each `Finding` `STARTS_AT` a foothold, `REACHES` a crown jewel and has ordered `STEP`s; each tested `Fix` `CLOSES` findings or `BREAKS` an `IntendedFlow`; every fact is `EVIDENCED_BY` an `Evidence` node `IN_FILE` a `SourceFile`. 20 labels and about 35 relationship types, from a closed vocabulary (`src/foothold/schema.py`). |
-| **Where the data lives** | [`stores/acme.rl`](stores/acme.rl): the committed Acme scan (217 nodes, 737 relationships). [`stores/acme-history.rl`](stores/acme-history.rl): an append-only store of findings across revisions. A read-only copy of `acme.rl` on Render (`deploy/query`). Neo4j Aura holds only aggregate counts per project and revision (`foothold fleet`); scan details stay in the `.rl` file. |
-
-Relate features Foothold relies on:
-
-| Feature | Where | Why |
-| --- | --- | --- |
-| Quantified path patterns with `ACYCLIC` and bounded `{1,12}` | `src/foothold/paths.py`, `src/foothold/queries.py` | One query walks every layer from foothold to crown jewel |
-| `SHORTEST k` | `queries.py` (`ranked-routes`) | The three shortest routes between a foothold and a crown jewel |
-| `COUNT { }`, `EXISTS { }`, `COLLECT { }` subqueries | `plan.py`, `history.py`, `mcp_tools.py`, `cli.py` | Answers stay one statement, which Relate's read-only MCP tool accepts (no `CALL { }`) |
-| Uniqueness constraints on every label's `key` | `src/foothold/store.py` | Idempotent writes; one node per thing |
-| Read-only open (`relate.Database(path, read_only=True)`) | `store.py` | Queries never rewrite the committed file or change its hash |
-| `relate serve --read-only` with timeouts and a hop limit | `deploy/query` | The hosted store behind the dashboard, the Cypher console and the MCP endpoint |
-| Relationships as results (`Finding`, `Fix`, `Plan`, `Evidence`) | `src/foothold/store.py` | Choke points, fix coverage, broken flows and evidence hotspots are single traversals |
-| Transactions with rollback (`begin_transaction`, `rollback_transaction`) | `src/foothold/rehearse.py` | `foothold rehearse` deletes each fix's cut on a copy of the store, recounts every route, and rolls back |
-| A cut as a filter inside the route pattern (`r.id IN $cut`) | `web/src/pages/dashboard/WhatIfCut.tsx` | The dashboard's what-if panel recounts routes without a write, on the read-only hosted store |
-
 ## Screenshots
 
 Taken from the live site at 1440 × 900 in headless Chromium, light theme, on 2026-12-11. The offline viewer's screenshots are in the [user guide](docs/user-guide.md#offline-viewer).
@@ -214,32 +276,7 @@ On BishopFox's [IAM Vulnerable](https://github.com/BishopFox/iam-vulnerable), he
 | Render | Hosts the static web app and the query service (`render.yaml`) | Hosted service |
 | [pathfinding.cloud](https://github.com/DataDog/pathfinding.cloud) | AWS privilege-escalation technique catalogue (`src/foothold/data`) | Apache-2.0 |
 
-## Quick start
-
-You need [uv](https://docs.astral.sh/uv/) and git. uv installs Python 3.11 or later if it is missing. No AWS account, GitHub token or API key is needed: everything below runs on the fictional Acme fixture. If a step fails, see [the troubleshooting guide](docs/TROUBLESHOOTING.md).
-
-```bash
-git clone https://github.com/PDGamerSG/foothold && cd foothold
-uv sync
-uv run foothold scan fixtures/acme --out scans/acme.rl
-uv run foothold why scans/acme.rl F-5b7793
-uv run foothold fix fixtures/acme F-5b7793 --patch scans/best.patch
-uv run foothold fix fixtures/acme --all
-uv run foothold fix fixtures/acme --plan --patch-dir scans/plan   # a greedy set of patches for every path, proven together
-uv run foothold view stores/acme.rl -o scans/acme.html   # open scans/acme.html in a browser
-```
-
-`fixtures/acme` is a fictional company: two repos, five workflows, one repository MCP configuration, an IAM export and a resource inventory. Every name and account number in it is made up. To scan your own setup, write the input files described in [the configuration guide](docs/CONFIGURATION.md). No environment variable is needed for the commands above; `.env.example` lists the optional ones. To add the check to your pull requests, see [the pull request check](docs/pull-request-check.md).
-
-The web app needs Node 24:
-
-```bash
-cd web
-npm ci
-npm run dev        # http://localhost:5173
-```
-
-**Scope and safe use.** Foothold reads exported configuration files and reports configured reachability with file and line evidence, checked before merge. It makes no call to AWS or GitHub during `scan`, `diff`, `fix` or `gate`, runs nothing against a live system, and contains no exploit code. Every fixture, including the incident replays, is fictional.
+## Checks and deployment
 
 ### Checks
 
