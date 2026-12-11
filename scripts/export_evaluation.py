@@ -49,6 +49,7 @@ OUT = ROOT / "web" / "public" / "data" / "evaluation.json"
 INCIDENT_FOOTHOLDS = {
     "mutable-action-tag": "maintainer:example-tools/changed-files",
     "stolen-developer-token": "dev-alex",
+    "oidc-trust-no-subject": "github:anyone",
     "pwn-request": "github:anyone",
     "ci-agent-injection": "github:anyone",
     "mcp-package-takeover": "maintainer:mcp:@example-mail/mcp-server",

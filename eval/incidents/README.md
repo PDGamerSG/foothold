@@ -57,6 +57,49 @@ Tested fixes: remove `cloudformation:CreateStack` or `iam:PassRole` from the dep
 on the laptop, and that the workflow was triggered from a tool rather than a push; the
 replay declares the token and the branches it can push, which is the reach that mattered.
 
+## oidc-trust-no-subject: UNC6426's GitHub-to-AWS trust with no `sub` condition (2025 to 2026)
+
+The same UNC6426 chain, seen from the AWS trust policy. The CSA note says the role's
+trust policy named the GitHub OIDC provider "but lacked an adequately scoped `sub`
+condition"; a policy that checks only `aud` accepts a token from a workflow in any
+GitHub repository. The role (reported as `Github-Actions-CloudFormation`) could create
+CloudFormation stacks, and the actor deployed a stack with `CAPABILITY_NAMED_IAM` whose
+only resource was a new role with `AdministratorAccess`, reaching full AWS admin in
+under 72 hours from the stolen token.
+Sources: [The Hacker News](https://thehackernews.com/2026/03/unc6426-exploits-nx-npm-supply-chain.html),
+[CSA research note](https://labs.cloudsecurityalliance.org/research/csa-research-note-oidc-trust-chain-abuse-cloud-takeover-2026/).
+
+The AWS side is a reconstruction from those public reports, not the victim's files: the
+reports give no policy JSON. Every name here is fictional. The trust checks `aud` only;
+the deploy role can pass one CloudFormation service role, `example-cfn-service`, which
+holds the IAM permissions the stack used (the CSA note says the role lacked
+`iam:CreateRole` itself and the stack ran with CloudFormation's own service role; the
+`iam:PassRole` grant that makes that possible is our assumption). Two footholds reach
+the customer exports:
+
+| Real step | Foothold relationship |
+|---|---|
+| Any GitHub user runs a workflow in a repository they own and presents its OIDC token | `(github:anyone)-[:ASSUMES_VIA_OIDC]->(Principal)` (trust scout TR-001) |
+| Or: the stolen token pushes to the org's own deploy repository | `(Identity)-[:HOLDS]->(Credential)-[:CAN_RUN_CODE_IN]->(Job)-[:ASSUMES_VIA_OIDC]->(Principal)` |
+| `cloudformation:CreateStack` with `iam:PassRole` on the stack service role | `(Principal)-[:CAN_ESCALATE_TO {technique: cloudformation-001}]->(Principal)` |
+| The stack service role can attach any managed policy to any role | `(Principal)-[:CAN_ESCALATE_TO {technique: iam-009}]->(Account administrator)` |
+| The administrator reads customer exports | `(Principal)-[:ALLOWED]->(Resource)` |
+
+Tested fixes, for the route from any GitHub user: pinning the trust's `sub` to
+`repo:example/platform:environment:production`, the subject of the intended deploy job,
+is accepted. Removing `cloudformation:CreateStack` or `iam:PassRole` from the deploy
+role, or `iam:AttachRolePolicy` from the service role, also closes the route but is
+rejected because it breaks the deploy flows. The route from the stolen token stays
+reported with no accepted fix: the token can push to the branch the pinned subject
+trusts, so only a change to the service role closes it, such as a permissions boundary
+on the roles stacks create or an `iam:PolicyARN` condition on `iam:AttachRolePolicy`.
+Foothold has no template for those and could not verify them (see below), so it
+proposes none. Not visible to Foothold: the stealer, the Nord Stream secret extraction
+that The Hacker News reports, and a stack creating a brand-new role and assuming it
+(the catalog has no `iam:CreateRole` technique). The admin hop rests on the service
+role being able to attach `AdministratorAccess` to itself, the same permission the
+stack used.
+
 ## pwn-request: `pull_request_target` that runs pull request code
 
 A `pull_request_target` workflow runs with the base repository's secrets and OIDC token.

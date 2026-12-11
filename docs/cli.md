@@ -22,7 +22,7 @@ Every command runs with `uv run foothold ...` from a checkout after `uv sync` (s
 | `foothold fix <dir> --all` | Best tested fix for every path |
 | `foothold fix <dir> --plan [--patch-dir DIR]` | Tested patches picked greedily until they close every path, applied together and verified as one change |
 | `foothold rehearse <store> [--disagreements] [-v] [--json]` | Rehearse each tested fix's cut in a Relate transaction on a copy of the store, roll back, and compare with the rescan |
-| `foothold repo <owner/name> [--path DIR] [--json]` | Scan one public GitHub repository's workflows: routes from any GitHub user, action maintainers and CI agents to the secrets, write tokens, cloud roles and self-hosted runners its jobs hold, with checks and file:line evidence |
+| `foothold repo <owner/name> [--path DIR \| --ref REF] [--json]` | Scan one public GitHub repository's workflows: routes from any GitHub user, action maintainers and CI agents to the secrets, write tokens, cloud roles and self-hosted runners its jobs hold, with checks and file:line evidence |
 | `foothold fix <dir> <finding-id> --agent [--provider claude\|sarvam]` | Let a model choose between the tested fixes and explain why (see below) |
 | `foothold import terraform <plan.json> --account ID [--over authz.json] -o authz.json` | IAM from Terraform JSON output, optionally applied to an existing export |
 | `foothold import aws <file.json>... --account ID -o resources.json` | Resources that run as a role, from saved AWS CLI output |
@@ -66,11 +66,18 @@ On Acme the two agree on 10 of 24 fixes. The other 14 show why Foothold does not
 
 ## Scan any public repository
 
-Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit) or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, the publisher of each third-party container image used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
+Without IAM exports or declared identities, Foothold still answers the CI half of the question for one repository: who can make which job run their code, and what that job holds. `foothold repo` fetches the workflow files at the head of the default branch, or at a commit SHA, tag or branch with `--ref` (only from `api.github.com`; `GITHUB_TOKEN` raises the rate limit), or reads a local checkout with `--path`, and builds a Relate graph whose crown jewels are the repository secrets a job reads, a `GITHUB_TOKEN` with write scopes, cloud roles it assumes through OIDC (the cloud side is not scanned, so that hop is `unknown`) and self-hosted runners. Footholds are any GitHub user, the maintainer of each third-party action used by tag, the publisher of each third-party container image used by tag, and AI agents anyone can instruct. The catalog's named queries (choke points, exposure, who can reach) run on that graph unchanged.
 
 ```bash
 uv run foothold repo PDGamerSG/rocketride-server       # outsider routes through workflow_run checkouts
 uv run foothold repo my-org/my-repo --path ../my-repo  # a local checkout, no network
+```
+
+`--ref` takes a full or short commit SHA, a tag or a branch. GitHub resolves it to one commit (an annotated tag is followed to its commit), and every workflow file is read at that commit, so the scan shows the files as they were then. The output keeps the commit that was scanned (`sha` in `--json`, next to `ref` and `default_branch`), and the text output prints its first 12 characters. A ref is checked before any request (letters, digits and `. _ / + -`, no `..`, no leading `-` or `/`); GitHub's answer for a ref that names no commit is reported as `not_found`, a spent rate limit as `rate_limited`, and the whole fetch has the same 15-second budget as a default-branch scan. `--ref` cannot be combined with `--path`. [eval/backtests](../eval/backtests/README.md) uses it to scan real repositories at commits from before the tj-actions/changed-files compromise.
+
+```bash
+uv run foothold repo griptape-ai/griptape --ref e34903a2b4ab9f7ca2d9e18f080c8de347d68760 --json
+uv run foothold repo my-org/my-repo --ref v2.1.0
 ```
 
 It also lists checks with file and line: an outsider can run code in a job (with a note that GitHub blocks `pull_request_target` by default in public repositories since 2026-12-02 unless an Actions policy allows it), an outsider-started job holds secrets, a token, a cloud role or a runner, third-party actions used by tag, actions with a known compromise (tj-actions/changed-files, reviewdog/action-setup, aquasecurity/trivy-action), `curl | sh` in `run:`, self-hosted runners in a public repository, `secrets: inherit` or `toJSON(secrets)`, and jobs with no `permissions:` block.
