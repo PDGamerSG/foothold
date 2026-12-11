@@ -231,6 +231,8 @@ export const WARNING_WHY: Record<string, string> = {
   "outsider-runs-code": "Someone outside the project can make this job run their code.",
   "outsider-reaches": "A job that any GitHub user can start holds a token that can write.",
   "known-compromised-action": "The workflow uses an action whose tag was once moved to malicious code.",
+  "impostor-commit":
+    "The pinned commit is not in the action's own history: GitHub serves it from a fork, whose author decides what runs.",
   "outsider-maybe-runs-code": "Someone outside may be able to run code in this job; the scan could not tell for sure.",
   "unpinned-action": "Whoever controls the tag can point it at new code, and the job runs it. A commit SHA cannot move.",
   "no-permissions": "The job's GITHUB_TOKEN gets the repository default, which may be write access to everything.",

@@ -406,7 +406,7 @@ def _fix_plan(args: argparse.Namespace) -> int:
     n = len(result.steps)
     flows = len(result.broken_flows)
     status = "verified as one change" if result.verified else "NOT verified"
-    pending = sum(1 for cid in result.steps if result.needs.get(cid))
+    pending = len(result.pending)
     if result.verified and pending:
         status += (
             f" once {pending} patch{'' if pending == 1 else 'es'} "
@@ -854,7 +854,12 @@ def cmd_repo(args: argparse.Namespace) -> int:
             }
             result = scan_workflows(args.repo, files)
         else:
-            result = scan_repo(args.repo, os.environ.get("GITHUB_TOKEN"), args.ref)
+            result = scan_repo(
+                args.repo,
+                os.environ.get("GITHUB_TOKEN"),
+                args.ref,
+                check_pins=False if args.no_pin_check else None,
+            )
     except RepoScanError as exc:
         console.print(f"[red]{exc.code}: {escape(exc.message)}[/red]")
         return 2
@@ -1481,6 +1486,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--ref",
         help="scan the workflows at this commit SHA, tag or branch instead of the default "
         "branch head (for example a commit from before an incident)",
+    )
+    repo.add_argument(
+        "--no-pin-check",
+        action="store_true",
+        help="skip the impostor-commit check of SHA-pinned actions (on with GITHUB_TOKEN)",
     )
     repo.add_argument("--json", action="store_true", help="print JSON")
     repo.add_argument("--limit", type=int, default=25, help="rows per table (default 25)")

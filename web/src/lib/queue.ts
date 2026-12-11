@@ -169,6 +169,7 @@ export const CHECK_LABEL: Record<string, string> = {
   "outsider-runs-code": "An outsider can run code in a job",
   "outsider-maybe-runs-code": "An outsider may be able to run code in a job",
   "known-compromised-action": "Uses an action with a known compromise",
+  "impostor-commit": "Action pinned to a commit from a fork",
   "agent-outsiders-instruct": "An agent that outsiders can instruct",
   "curl-pipe-shell": "A script from the internet piped into a shell",
   "unpinned-action": "Third-party action used by tag",

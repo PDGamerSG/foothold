@@ -126,7 +126,8 @@ def run(token: str | None) -> dict:
     cases = []
     for case in CASES:
         repo = case["repo"]
-        before = summarize(scan_repo(repo, token, case["before"]))
+        # Pins are judged against the actions' history today, not at the time: leave them out.
+        before = summarize(scan_repo(repo, token, case["before"], check_pins=False))
         before["date"] = _commit_date(repo, before["sha"], token)
         cases.append({"repo": repo, "why": case["why"], "before": before})
         refs = sorted({u["uses"] for u in before["uses"]}) or ["not used"]

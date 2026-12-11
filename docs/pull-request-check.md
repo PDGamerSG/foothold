@@ -55,6 +55,7 @@ jobs:
 | `comment` | `true` | Post or update one pull request comment |
 | `report-artifact` | empty | Upload the Markdown and JSON reports as a workflow artifact with this name |
 | `suggest-fixes` | `true` | Test fixes for each opened path on the pull request's inputs and put the best tested patch in the comment |
+| `token` | `github.token` | Used only to fetch the base commit when the checkout kept no credentials (`persist-credentials: false`); passed to that one `git fetch`, never written to disk |
 | `history-store` | empty | A history store in the repository (`foothold history add`). Paths the pull request opens that the history saw closed are named as reopened |
 | `store-artifact` | empty | Upload the head commit's Relate store (`foothold.rl`) and its viewer page (`foothold.html`) as an artifact with this name |
 | `sarif` | `false` | Upload the head's paths to code scanning |
@@ -64,7 +65,7 @@ jobs:
 
 The comment draws each opened path (up to five) as a Mermaid diagram, which GitHub renders, and, with `suggest-fixes`, adds the best fix tested on the pull request's own inputs as a `diff` block, or the list of what was tried when no fix keeps every intended flow. `foothold diff <base> <head-folder> --markdown --suggest-fixes` writes the same comment locally.
 
-Outputs: `opened`, `broken-flows`, `report` (path to the Markdown), and `json-report` (path to the JSON). An optional report artifact is uploaded before the regression gate runs, so it remains available when the gate fails. Reports can contain infrastructure names and identifiers. Use workflow artifact access and retention settings appropriate for your inputs. Comments on pull requests from forks are skipped, because their token is read-only. For a private repository, keep the checkout's credentials so the action can fetch the base commit. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](../.github/workflows/foothold.yml).
+Outputs: `opened`, `broken-flows`, `report` (path to the Markdown), and `json-report` (path to the JSON). An optional report artifact is uploaded before the regression gate runs, so it remains available when the gate fails. Reports can contain infrastructure names and identifiers. Use workflow artifact access and retention settings appropriate for your inputs. Comments on pull requests from forks are skipped, because their token is read-only. The base commit is not fetched at all when the checkout already has it (`fetch-depth: 0`). Otherwise the action fetches it with `token` for that one command, so a private repository works with `persist-credentials: false` and `contents: read`. This repository runs the action on its own fixture: [`.github/workflows/foothold.yml`](../.github/workflows/foothold.yml).
 
 The report identifies lost scope even when paths disappear. Scope records the loaded identity and AWS sources, AWS inventory kinds, repositories with workflow files, and declared crown-jewel actions. Enable `fail-on-scope-loss` in the action or pass `--fail-on-scope-loss` to `foothold diff` to require review of a narrower scan. Re-scan both inputs when comparing older stores without this metadata. Intentional scope changes can be reviewed using the Markdown or JSON report.
 

@@ -87,6 +87,16 @@ class PlanResult:
     def verified(self) -> bool:
         return not (self.remaining or self.broken_flows or self.opened or self.dropped)
 
+    @property
+    def pending(self) -> list[str]:
+        """Chosen steps that still need manual input (a pinned SHA, say) before applying."""
+        return [s for s in self.steps if self.needs.get(s)]
+
+    @property
+    def ready(self) -> bool:
+        """Verified, and every step can be applied as written."""
+        return self.verified and not self.pending
+
     def to_dict(self) -> dict:
         return {
             "steps": [
@@ -101,6 +111,8 @@ class PlanResult:
             "dropped": self.dropped,
             "findings": self.total,
             "verified": self.verified,
+            "ready": self.ready,
+            "pending": self.pending,
             "patch": self.patch,
         }
 

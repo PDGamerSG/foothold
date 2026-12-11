@@ -97,6 +97,7 @@ class JobInfo:
     untrusted_reasons: list[tuple[str, str]] = field(default_factory=list)  # (reason, pointer)
     roles: list[tuple[str, str]] = field(default_factory=list)  # (role arn, pointer)
     unpinned: list[tuple[str, str]] = field(default_factory=list)  # (uses, pointer)
+    pinned: list[tuple[str, str]] = field(default_factory=list)  # third party by SHA
     runs_on: list[str] = field(default_factory=list)  # runner labels, lower case
     # A job-level `uses:` of a reusable workflow in the same repo: (path, pointer, with).
     calls: tuple[str, str, dict] | None = None
@@ -263,11 +264,14 @@ def checkout_guard(uses: str, with_: dict, triggers: dict) -> str:
     return "unknown"
 
 
+def _third_party(uses: str, repo: RepoConfig) -> bool:
+    owner = uses.split("@", 1)[0].split("/", 1)[0]
+    return owner not in FIRST_PARTY_OWNERS and owner != repo.full_name.split("/")[0]
+
+
 def _unpinned(uses: str, repo: RepoConfig) -> bool:
-    name, ref = uses.split("@", 1)
-    owner = name.split("/", 1)[0]
-    third_party = owner not in FIRST_PARTY_OWNERS and owner != repo.full_name.split("/")[0]
-    return third_party and not SHA_RE.match(ref)
+    ref = uses.split("@", 1)[1]
+    return _third_party(uses, repo) and not SHA_RE.match(ref)
 
 
 def _parse_workflow(
@@ -320,6 +324,8 @@ def _parse_workflow(
                 name = uses.split("@", 1)[0]
                 if _unpinned(uses, repo):
                     info.unpinned.append((uses, sptr + "/uses"))
+                elif _third_party(uses, repo):
+                    info.pinned.append((uses, sptr + "/uses"))
                 if name == CHECKOUT and untrusted_trigger:
                     ref_val = str(with_.get("ref") or "")
                     if HEAD_CHECKOUT.search(ref_val) or FORK_REPO.search(
