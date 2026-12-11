@@ -38,3 +38,30 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  reproduce:
+    name: Published results reproduce
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - run: uv sync --locked
+      - name: The independent oracle finds the same routes as the committed store
+        run: uv run python scripts/run_oracle.py
+      - name: The web app's data regenerates byte for byte from the committed store
+        run: |
+          uv run python scripts/export_site_data.py
+          git diff --exit-code web/public/data/
+
+  docker:
+    name: Query service image builds and answers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -f deploy/query/Dockerfile -t foothold-query:ci .
+      - name: Run it with .env.example and query the Acme store
+        run: scripts/check_query_image.sh foothold-query:ci

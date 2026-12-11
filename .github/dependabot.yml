@@ -1,0 +1,25 @@
+# Weekly update pull requests for each package manager Foothold uses. relate-db is
+# ignored: it stays pinned to 1.5.0, and the relate binary in deploy/query/Dockerfile
+# must move with it by hand (tests/test_deploy.py checks).
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: relate-db
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /deploy/query
+    schedule:
+      interval: weekly
