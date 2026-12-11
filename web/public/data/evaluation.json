@@ -234,6 +234,24 @@
    "fixes_accepted": 2
   },
   {
+   "id": "oidc-trust-no-subject",
+   "title": "UNC6426's GitHub-to-AWS trust with no sub condition (2025 to 2026)",
+   "foothold": "github:anyone",
+   "found": true,
+   "verdict": "reachable",
+   "route": [
+    "Any GitHub user",
+    "Example-GHA-CloudFormation",
+    "example-cfn-service",
+    "Account administrator",
+    "example-customer-exports"
+   ],
+   "hops": 4,
+   "evidence_on_every_hop": true,
+   "fixes_tested": 5,
+   "fixes_accepted": 1
+  },
+  {
    "id": "pwn-request",
    "title": "pull_request_target that runs pull request code",
    "foothold": "github:anyone",

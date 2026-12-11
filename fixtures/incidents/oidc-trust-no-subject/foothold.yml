@@ -1,0 +1,34 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+org: example
+aws_account: "111122223333"
+repos:
+  - full_name: example/platform
+    path: repos/platform
+    visibility: private
+crown_jewels:
+  - arn: arn:aws:s3:::example-customer-exports
+    reason: Customer data exports
+    actions: ["s3:GetObject"]
+intended_flows:
+  - id: deploy-creates-stacks
+    description: The production deploy job creates the platform's CloudFormation stacks.
+    from: example/platform:.github/workflows/deploy.yml#deploy
+    action: cloudformation:CreateStack
+    resource: arn:aws:cloudformation:us-east-1:111122223333:stack/example-platform-app/*
+  - id: deploy-passes-stack-role
+    description: The deploy job hands its stacks to the CloudFormation service role.
+    from: example/platform:.github/workflows/deploy.yml#deploy
+    action: iam:PassRole
+    resource: arn:aws:iam::111122223333:role/example-cfn-service
+    context:
+      iam:PassedToService: cloudformation.amazonaws.com
+  - id: stacks-create-app-roles
+    description: The platform's stacks create the application's own roles.
+    from: arn:aws:iam::111122223333:role/example-cfn-service
+    action: iam:CreateRole
+    resource: arn:aws:iam::111122223333:role/example-platform-app-*
+  - id: stacks-attach-app-policies
+    description: The platform's stacks attach managed policies to those roles.
+    from: arn:aws:iam::111122223333:role/example-cfn-service
+    action: iam:AttachRolePolicy
+    resource: arn:aws:iam::111122223333:role/example-platform-app-*
