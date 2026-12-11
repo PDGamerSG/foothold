@@ -243,8 +243,11 @@ def _owner(uses: str) -> str:
     return uses.split("/", 1)[0].lower()
 
 
-def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
+def _build(
+    repo: str, root: Path, impostors: dict[str, str] | None = None
+) -> tuple[Graph, list[Check], dict]:
     owner = repo.split("/")[0]
+    impostors = impostors or {}
     cfg_repo = RepoConfig(repo, ".", "public", "main")
     cfg = Config(root=root, doc=None, org=owner, aws_account="000000000000", repos=[cfg_repo])
     layer = github.load_jobs(cfg)
@@ -335,6 +338,36 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     doc.path,
                     doc.line(ptr),
                     f"{uses}: whoever controls the tag runs code here",
+                )
+            )
+        for uses, ptr in job.pinned:
+            why = impostors.get(_pin_key(uses))
+            if why is None:
+                continue
+            action = uses.split("@", 1)[0]
+            sha = uses.split("@", 1)[1]
+            iref = g.add_node(
+                "Identity",
+                f"impostor:{action}@{sha}",
+                name=f"Author of commit {sha[:7]} in the fork network of {action}",
+                layer="identity",
+                foothold=True,
+            )
+            g.add_edge(
+                "CAN_RUN_CODE_IN",
+                iref,
+                jref,
+                evidence=[ev(doc, ptr, f"{uses}: {why}")],
+            )
+            checks.append(
+                Check(
+                    "impostor-commit",
+                    "high",
+                    "Action pinned to a commit that is not in the action's own history",
+                    name,
+                    doc.path,
+                    doc.line(ptr),
+                    f"{uses}: {why}",
                 )
             )
         for image, ptr in workflow_rules.images(jdata, jptr):
@@ -691,7 +724,9 @@ ROUTE = (
 )
 
 
-def _graph(repo: str, files: dict[str, str], root: Path) -> tuple[Graph, list[Check], dict]:
+def _graph(
+    repo: str, files: dict[str, str], root: Path, impostors: dict[str, str] | None = None
+) -> tuple[Graph, list[Check], dict]:
     """Write the workflow files under root (refusing any other path) and build their graph."""
     for path, text in files.items():
         rel = Path(path)
@@ -699,7 +734,7 @@ def _graph(repo: str, files: dict[str, str], root: Path) -> tuple[Graph, list[Ch
             raise RepoScanError("bad_repo", f"not a workflow path: {path}")
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
-    return _build(repo, root)
+    return _build(repo, root, impostors)
 
 
 def _findings(db) -> list[dict]:
@@ -821,13 +856,19 @@ def build_org_store(owner: str, repos: dict[str, dict[str, str]], out: str | Pat
     }
 
 
-def scan_workflows(repo: str, files: dict[str, str], sha: str | None = None) -> dict:
+def scan_workflows(
+    repo: str,
+    files: dict[str, str],
+    sha: str | None = None,
+    impostors: dict[str, str] | None = None,
+) -> dict:
     """Scan workflow files (path -> text) of one repository, offline. Thread-safe: each call
-    works in its own temporary folder and store."""
+    works in its own temporary folder and store. impostors maps a pinned action
+    ("owner/name@sha", see find_impostors) to why its commit is not in the action's history."""
     repo = check_repo(repo)
     with tempfile.TemporaryDirectory(prefix="foothold-repo-") as tmp:
         root = Path(tmp)
-        g, checks, stats = _graph(repo, files, root)
+        g, checks, stats = _graph(repo, files, root, impostors)
         store = root / "repo.rl"
         write_graph(g, store, {"input": repo, "mode": "repo", "sha": sha or ""})
         with open_store(store) as db:
@@ -888,10 +929,127 @@ def _evidence(db, key: str) -> dict | None:
     return rows[0] if rows else None
 
 
-def scan_repo(repo: str, token: str | None = None, ref: str | None = None) -> dict:
+# --- Impostor commits (network) ----------------------------------------------------------
+
+# A commit pushed to any fork of an action is also served under the action's own name, so
+# `owner/action@<sha>` can run a stranger's code while looking pinned. This was used against
+# trivy-action (2026-03) and actions-cool/issues-helper (2026-05).
+PIN_RE = re.compile(
+    r"""^\s*-?\s*uses:\s*['"]?([A-Za-z0-9-]+/[A-Za-z0-9._-]+)(?:/[^@\s'"]*)?@([0-9a-f]{40})\b""",
+    re.M,
+)
+MAX_PINS = 40
+BRANCHES_TO_COMPARE = 5
+
+
+def _pin_key(uses: str) -> str:
+    """owner/name@sha of a `uses:` value, without any path inside the action's repository."""
+    name, sha = uses.split("@", 1)
+    return "/".join(name.split("/")[:2]).lower() + "@" + sha.lower()
+
+
+def _contains(
+    action: str, branch: str, sha: str, token: str | None, deadline: float
+) -> bool | None:
+    """Whether sha is on branch of action (identical to its head, or behind it); None when
+    GitHub's answer is too large to read (a comparison lists every changed file)."""
+    url = f"{API}/repos/{action}/compare/{urllib.parse.quote(branch, safe='')}...{sha}?per_page=1"
+    try:
+        cmp = _get(url, token, deadline)
+    except RepoScanError as exc:
+        if exc.code == "not_found":
+            return False
+        if exc.code == "too_large":
+            return None
+        raise
+    return cmp.get("status") in ("identical", "behind")
+
+
+def _impostor(action: str, sha: str, token: str | None, deadline: float) -> str | None:
+    """Why sha is not in action's own history, or None when it is (or cannot be told)."""
+    try:
+        meta = _get(f"{API}/repos/{action}", token, deadline)
+        branch = meta.get("default_branch") or "main"
+        on_default = _contains(action, branch, sha, token, deadline)
+        if on_default is not False:
+            return None  # on the default branch, or too far apart to tell: no claim
+        tags = _get(f"{API}/repos/{action}/tags?per_page=100", token, deadline)
+        if any((t.get("commit") or {}).get("sha") == sha for t in tags):
+            return None
+        branches = _get(f"{API}/repos/{action}/branches?per_page=100", token, deadline)
+        if any((b.get("commit") or {}).get("sha") == sha for b in branches):
+            return None
+        # Release branches (v1, releases/v2) often hold the built action: check a few.
+        names = [b["name"] for b in branches if b.get("name") != branch]
+        names.sort(key=lambda n: (not re.match(r"^(v\d|release)", n), n))
+        for name in names[:BRANCHES_TO_COMPARE]:
+            if _contains(action, name, sha, token, deadline):
+                return None  # on that branch (None, cannot tell, moves on)
+        # GitHub answers 404 for a commit that exists nowhere: that is a broken pin, not
+        # an impostor, and the run fails on its own.
+        _get(
+            f"{API}/repos/{action}/commits/{sha}",
+            token,
+            deadline,
+            accept="application/vnd.github.sha",
+        )
+    except RepoScanError as exc:
+        if exc.code in ("not_found", "private_or_missing", "upstream"):
+            return None
+        raise
+    return (
+        f"commit {sha[:7]} is not on {action}'s default branch ({branch}), any of its tags or "
+        f"branch heads, or {min(len(names), BRANCHES_TO_COMPARE)} other branches compared; "
+        "GitHub serves it from a fork, whose author decides what runs"
+    )
+
+
+def find_impostors(
+    files: dict[str, str], token: str | None = None, owner: str | None = None
+) -> tuple[dict[str, str], list[str]]:
+    """The SHA-pinned third-party actions in files whose commit is not in the action's own
+    history: ({"owner/name@sha": why}, notes). Needs the GitHub API: three to ten calls a pin."""
+    pins = sorted(
+        {
+            f"{m.group(1).lower()}@{m.group(2)}"
+            for text in files.values()
+            for m in PIN_RE.finditer(text)
+            if m.group(1).split("/")[0].lower() not in ("actions", "github", (owner or "").lower())
+        }
+    )
+    notes = []
+    if len(pins) > MAX_PINS:
+        notes.append(f"impostor-commit: checked the first {MAX_PINS} of {len(pins)} pinned actions")
+        pins = pins[:MAX_PINS]
+    deadline = time.monotonic() + max(TIMEOUT, 2 * len(pins))
+    found: dict[str, str] = {}
+    try:
+        for pin in pins:
+            action, sha = pin.split("@", 1)
+            why = _impostor(action, sha, token, deadline)
+            if why:
+                found[pin] = why
+    except RepoScanError as exc:
+        notes.append(f"impostor-commit: stopped early ({exc.message})")
+    return found, notes
+
+
+def scan_repo(
+    repo: str, token: str | None = None, ref: str | None = None, check_pins: bool | None = None
+) -> dict:
     """Fetch a public repository's workflows from GitHub (at ref, or the default branch head)
-    and scan them."""
+    and scan them. With check_pins, SHA-pinned actions are also checked for impostor commits
+    against the actions' current history; by default only with a token, since each pin costs
+    several API calls and the anonymous limit is 60 an hour."""
     got = fetch_workflows(repo, token, ref)
-    out = scan_workflows(repo, got["files"], got["sha"])
+    if check_pins is None:
+        check_pins = bool(token)
+    impostors, notes = (
+        find_impostors(got["files"], token, repo.split("/")[0])
+        if check_pins
+        else ({}, ["impostor-commit: not checked (set GITHUB_TOKEN to check pinned actions)"])
+    )
+    out = scan_workflows(repo, got["files"], got["sha"], impostors)
+    out["notes"] = list(out.get("notes") or []) + notes
     out.update(ref=got["ref"], default_branch=got["default_branch"], fork=got["fork"])
     return out

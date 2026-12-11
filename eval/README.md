@@ -205,6 +205,40 @@ and no repository settings, so deployment-environment rules and fork-approval se
 that may stop a run are not seen. A tag reference is a path only for whoever controls
 that action's tags.
 
+## A flat scanner against the graph
+
+zizmor is a widely used linter for GitHub Actions. It reads one workflow file at a time and
+reports every weakness it sees. Foothold asks a different question: does the weakness lie on a
+route from someone outside to a credential? `scripts/compare_flat_scanner.py` ran zizmor
+1.33.1 (offline, default persona) on the 46 repositories behind `/repos`, each at the commit
+Foothold scanned, and placed every zizmor finding by where it sits in Foothold's graph.
+Results are in `eval/flat-scanner.json`.
+
+| Measure | Count |
+|---|---:|
+| zizmor findings | 1,381 (757 high) |
+| ... in a job that Foothold puts on a route to a credential | 263 (193 high) |
+| ... in a file with a route, but in another job | 551 |
+| ... in a file with no route at all | 567 |
+| Foothold routes (11 of the 46 repositories have any) | 181 |
+| ... where zizmor reports nothing in any job on the route | 2 |
+
+Read it as a triage order, not as a score. Most of zizmor's findings are real weaknesses, and
+none of them is dismissed here. The graph says which 19% to fix first: the 263 in a job that
+holds a token or secret someone outside can reach. The other way round, zizmor reported
+nothing in the jobs of two routes: both run `docker/login-action@v2` and
+`docker/build-push-action@v4` by tag in a job that reads `secrets.DATABASE_URL`.
+
+By audit, the share on a route varies: 183 of 697 `unpinned-uses`, 19 of 53
+`template-injection`, 31 of 265 `artipacked`, and none of 20 `dangerous-triggers`. Foothold
+found no route through those 20 workflows: a `pull_request_target` or `workflow_run` trigger
+that does not run the outsider's code is not a path by itself.
+
+Limits. zizmor ran offline, so its online audits (`known-vulnerable-actions`,
+`impostor-commit`, `ref-confusion` and others) are not in the count. Findings are matched by
+workflow file and job; a finding outside any job is counted by file. The 46 repositories are
+one account's, so this is a worked example, not a sample.
+
 ## 3. Fixes
 
 For every Acme finding, `foothold fix --all` tested candidate edits by rescanning the
