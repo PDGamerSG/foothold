@@ -33,10 +33,10 @@ export const ROADMAP: Record<Stage, RoadmapItem[]> = {
     { area: "agents", title: "MCP servers over the graph", why: "Relate's read-only MCP server and Foothold's own tools: paths, evidence, tested fixes, edit checks.", href: "/agents" },
     { area: "coverage", title: "Any public repository", why: "Scans a repository's workflows for routes to secrets, write tokens, cloud roles and runners.", href: "/repos" },
     { area: "evidence", title: "Held-out evaluation and an independent oracle", why: "IAM Vulnerable scenarios, a depth-first search that must find the same routes, and incident replays.", href: "/evaluation" },
+    { area: "evidence", title: "Six incident replays, one from a real 2025 chain", why: "Includes UNC6426: a stolen GitHub token reaching AWS admin through an OIDC trust with no subject condition, rebuilt from public reports, with the tested fix that pins the subject.", href: "/evaluation" },
     { area: "graph", title: "Export for BloodHound, Gephi and Neo4j", why: "The same attack graph in the tools security teams already use: foothold export.", href: "https://github.com/PDGamerSG/foothold/blob/main/docs/cli.md" },
   ],
   next: [
-    { area: "evidence", title: "Replays of real incidents", why: "Rebuild public attack chains, such as a stolen GitHub token reaching AWS admin through an OIDC trust with no subject condition, and show the tested fix closing them." },
     { area: "evidence", title: "Backtests on real pre-incident files", why: "Scan the workflow files of real victims at the commit before an attack and show the route that was used." },
     { area: "graph", title: "Relate 1.6: test a fix in one query", why: "Shortest paths that skip chosen relationships answer \"what if we cut this?\" without deleting anything." },
     { area: "graph", title: "Full-text search over evidence", why: "Find every hop that cites a file, action or permission through an index instead of a scan." },
