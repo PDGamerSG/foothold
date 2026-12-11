@@ -133,8 +133,9 @@ uv run python scripts/run_oracle.py
 
 ## Incident replays
 
-Five small fictional inputs reproduce the configuration shape of documented incidents:
-tj-actions/changed-files, the UNC6426 chain after the Nx compromise, a
+Six small fictional inputs reproduce the configuration shape of documented incidents:
+tj-actions/changed-files, the UNC6426 chain after the Nx compromise (twice: from the
+stolen token, and through the AWS role whose OIDC trust had no `sub` condition), a
 `pull_request_target` Pwn Request, a coding agent in GitHub Actions started by issue
 text, and the postmark-mcp package takeover. Foothold finds each route with file and
 line evidence on every hop and has an accepted tested fix for each. The mapping from
