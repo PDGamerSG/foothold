@@ -123,6 +123,17 @@ Single-file checks, named after the [zizmor](https://github.com/zizmorcore/zizmo
 
 **`actions/checkout` refuses fork code.** Since 2026-06-18, `actions/checkout` v7 refuses to check out a fork's pull request under `pull_request_target` or `workflow_run` unless the step sets `allow-unsafe-pr-checkout: true`, and on 2026-07-20 the same guard was backported to v6.1.0, v5.1.0, v4.4.0, v3.7.0 and v2.8.0 ([changelog](https://github.blog/changelog/2026-06-18-safer-pull_request_target-defaults-for-github-actions-checkout/)). Foothold reads the version from the `uses:` ref: a floating major tag from `@v2` up and any release from those versions on refuse fork code, so such a checkout opens no route; an older release or the opt-in does. A commit SHA is matched against the release table in `src/foothold/data/checkout_releases.json` (every tag of `actions/checkout`, read 2026-12-10); a commit that is not in it makes the hop `unknown`. The guard does not cover `issues` or `issue_comment`, and `foothold repo` flags `allow-unsafe-pr-checkout: true` as `dangerous-checkout`. Acme's preview workflow sets the opt-in, which is why its checkout still counts. `foothold fix` tries removing the opt-in (`checkout-guard`) next to checking out the base branch (`checkout-base`).
 
+**Routes between jobs.** The job an outsider runs code in rarely holds the secret worth stealing itself, so `foothold repo` also joins it to the jobs that do, through what they share (`src/foothold/pivots.py`). Each of these hops depends on a repository setting or a cache key that is not in the files, so it is `unknown`:
+
+| Rule | Joins | Because | Check |
+|---|---|---|---|
+| PV-001 cache | an outsider-run job in the default branch's context (`pull_request_target`, `issues`, `issue_comment`, `workflow_run`, `discussion`) to every job that restores a cache (`actions/cache`, `setup-*` with caching on, `rust-cache`, `setup-uv`, a `type=gha` Docker cache) | the runner's token there can write any default-branch cache entry, which every branch reads | `cache-poisoning` (high) |
+| PV-002 push | an outsider-run job with `contents: write` to every job that runs default-branch code | it can push code that the next run executes, unless branch protection stops the token | `outsider-can-push` (high) |
+| PV-003 runner | a self-hosted runner to every job on the same labels | a runner that is not ephemeral keeps what an earlier job left | |
+| PV-004 fork pull request | any GitHub user to a `pull_request` job on a self-hosted runner | a fork's code runs on the runner once a first-time contributor is approved | `pr-runs-on-self-hosted` (high) |
+
+A job that publishes (`pypa/gh-action-pypi-publish`, `twine upload`, `uv publish`, `npm publish`, `cargo publish`, `gem push`, `docker push` or `docker/build-push-action` with `push: true`) adds a crown jewel, the packages it publishes, since every downstream user installs them.
+
 ## History across revisions
 
 A scan store holds one scan. `foothold history add` copies a scan's findings into a second, append-only store under a revision name, and after each add derives when every finding was first seen, closed and reopened:

@@ -30,7 +30,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from foothold import queries, workflow_rules
+from foothold import pivots, queries, workflow_rules
 from foothold.config import Config, RepoConfig
 from foothold.model import Evidence, Graph
 from foothold.scouts import github
@@ -205,6 +205,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
     g = Graph()
     checks: list[Check] = []
     g.add_node(*ANYONE, name="Any GitHub user", layer="identity", foothold=True)
+    ctxs: list[pivots.JobCtx] = []
 
     def ev(doc: SourceDoc, ptr: str, text: str) -> Evidence:
         return Evidence(doc.path, ptr, text, doc.line(ptr))
@@ -435,6 +436,19 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
             held.append("every secret")
         wf_perms = (doc.data or {}).get("permissions")
         scopes = _write_scopes(jdata.get("permissions", wf_perms))
+        ctx = pivots.JobCtx(
+            key=job.key,
+            ref=jref,
+            name=name,
+            doc=doc,
+            jptr=jptr,
+            data=jdata,
+            triggers=job.triggers,
+            outsider=outsider,
+            write_scopes=scopes or [],
+            runs_on=list(job.runs_on),
+        )
+        ctxs.append(ctx)
         if scopes:
             for scope in scopes:
                 tref = g.add_node(
@@ -522,6 +536,7 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
             g.add_edge(
                 "RUNS_ON", jref, rref, evidence=[ev(doc, jptr + "/runs-on", f"runs-on: {labels}")]
             )
+            ctx.runner = rref
             held.append("self-hosted runner")
             checks.append(
                 Check(
@@ -560,6 +575,10 @@ def _build(repo: str, root: Path) -> tuple[Graph, list[Check], dict]:
                     hit.detail,
                 )
             )
+    for hit in pivots.add(g, repo, ctxs, ANYONE):
+        checks.append(
+            Check(hit.id, hit.severity, hit.title, hit.job, hit.file, hit.line, hit.detail)
+        )
     stats = {
         "workflows": len({j.workflow_path for j in layer.jobs}),
         "jobs": len(layer.jobs),
