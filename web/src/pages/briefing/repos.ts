@@ -246,6 +246,7 @@ export const WARNING_WHY: Record<string, string> = {
   "insecure-commands": "Anything the job prints can set environment variables and PATH for later steps.",
   "hardcoded-container-credentials": "Anyone who can read the workflow can log in to that container registry.",
   "unpinned-image": "Whoever publishes the image decides what runs in the job; a digest cannot move.",
+  "unparseable-workflow": "Foothold could not parse this file, so nothing in it was checked. GitHub may still run it, so treat its routes as unknown.",
   "github-env": "A value an outsider controls becomes an environment variable or PATH entry for every later step.",
   "bot-conditions": "The check passes when a bot acts on an outsider's pull request, so it does not keep outsiders out.",
   "unsound-condition": "Text outside the expression makes the condition a non-empty string, which is always true.",

@@ -133,13 +133,16 @@ uv run python scripts/run_oracle.py
 
 ## Incident replays
 
-Five small fictional inputs reproduce the configuration shape of documented incidents:
-tj-actions/changed-files, the UNC6426 chain after the Nx compromise, a
+Six small fictional inputs reproduce the configuration shape of documented incidents:
+tj-actions/changed-files, the UNC6426 chain after the Nx compromise (twice: from the
+stolen token, and through the AWS role whose OIDC trust had no `sub` condition), a
 `pull_request_target` Pwn Request, a coding agent in GitHub Actions started by issue
 text, and the postmark-mcp package takeover. Foothold finds each route with file and
 line evidence on every hop and has an accepted tested fix for each. The mapping from
 each real step to a Foothold relationship, sources, and what Foothold would not have
 seen: [incidents/README.md](incidents/README.md).
+
+Backtest on real files: `foothold repo --ref` on three real repositories at commits from before the tj-actions/changed-files compromise finds the route from the tag owner to the job's secrets in two and misses the reported target, coinbase/agentkit, whose leaked token came from a repository setting ([backtests/README.md](backtests/README.md)).
 
 ## Scale
 

@@ -1,0 +1,12 @@
+# Fictional incident replay. Every name, ID and account number here is made up.
+identities:
+  - id: dev-sam
+    kind: developer
+    name: Sam (developer laptop)
+    credentials:
+      - id: sam-github
+        kind: github-token
+        scope: personal access token with repo and workflow scope
+        can_push:
+          - repo: example/platform
+            branches: ["*"]
