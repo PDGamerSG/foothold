@@ -30,6 +30,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from foothold import pivots, queries, workflow_rules
 from foothold.config import Config, RepoConfig
 from foothold.model import Evidence, Graph
@@ -652,15 +654,43 @@ ROUTE = (
 )
 
 
+def _unparseable(path: str, text: str) -> Check | None:
+    """A check for a workflow file that is not valid YAML, or None when it parses. GitHub does
+    not run such a file either, so the scan leaves it out instead of stopping."""
+    try:
+        yaml.compose(text, Loader=yaml.SafeLoader)
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None) or getattr(exc, "context_mark", None)
+        line = mark.line + 1 if mark is not None else None
+        why = str(getattr(exc, "problem", None) or exc).strip().splitlines()[0]
+        return Check(
+            "unparseable-workflow",
+            "low",
+            "Workflow file is not valid YAML",
+            "",
+            path,
+            line,
+            f"{why}; GitHub cannot run this file, so the scan leaves it out",
+        )
+    return None
+
+
 def _graph(repo: str, files: dict[str, str], root: Path) -> tuple[Graph, list[Check], dict]:
-    """Write the workflow files under root (refusing any other path) and build their graph."""
+    """Write the workflow files under root (refusing any other path) and build their graph.
+    A file that is not valid YAML is left out and reported as a check."""
+    bad: list[Check] = []
     for path, text in files.items():
         rel = Path(path)
         if rel.is_absolute() or ".." in rel.parts or rel.parts[:2] != (".github", "workflows"):
             raise RepoScanError("bad_repo", f"not a workflow path: {path}")
+        problem = _unparseable(path, text)
+        if problem:
+            bad.append(problem)
+            continue
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_text(text, encoding="utf-8")
-    return _build(repo, root)
+    g, checks, stats = _build(repo, root)
+    return g, checks + bad, stats
 
 
 def _findings(db) -> list[dict]:
