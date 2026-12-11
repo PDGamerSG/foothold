@@ -23,7 +23,7 @@ api = ["mcp>=2.3", "starlette>=1.0", "uvicorn>=0.31"]
 foothold = "foothold.cli:main"
 
 [dependency-groups]
-dev = ["httpx2>=2.10", "pytest>=8.0", "ruff>=0.8"]
+dev = ["httpx2>=2.18.1", "pytest>=8.0", "ruff>=0.8"]
 
 [build-system]
 requires = ["hatchling>=1.33.0"]
