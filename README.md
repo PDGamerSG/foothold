@@ -174,11 +174,11 @@ Taken from the live site at 1440 × 900 in headless Chromium, light theme, on 20
     <td width="50%"><img src="docs/images/try.png"
          alt="Try a pull request: the headline 'Would this change let someone reach production data?', tabs for your repositories, example pull requests and your own edit, and scanned repositories with their route counts"></td>
     <td width="50%"><img src="docs/images/repos.png"
-         alt="Repositories: 44 repositories scanned, 169 routes to what a job holds, 13 routes from any GitHub user, 18 high checks, and the footholds shared across repositories"></td>
+         alt="Repositories: 46 repositories scanned, 181 routes to what a job holds, 1 route from any GitHub user, 5 high checks, and the footholds shared across repositories"></td>
   </tr>
   <tr>
     <td><em>Try a pull request: run the check on a real repository, an example change or your own edit.</em></td>
-    <td><em>Repositories: 44 public repositories in one graph, with the footholds they share.</em></td>
+    <td><em>Repositories: 46 public repositories in one graph, with the footholds they share.</em></td>
   </tr>
 </table>
 
@@ -267,7 +267,7 @@ The live site runs on Render from `render.yaml`, which defines two services. Eac
 | `src/foothold/importers/` | `foothold import terraform` and `foothold import aws` |
 | `src/foothold/data/` | The technique catalogue and the MCP server capability list |
 | `fixtures/acme/`, `fixtures/incidents/` | The fictional example company and the incident replays |
-| `stores/` | Committed Relate stores: the Acme scan, its history and the 44 scanned repositories |
+| `stores/` | Committed Relate stores: the Acme scan, its history and the 46 scanned repositories |
 | `web/` | The web app at the live link (React, Vite, three.js) and its Blender terrain script |
 | `deploy/query/` | The hosted read-only query service: Dockerfile, Caddyfile, start script, memory watchdog |
 | `scripts/` | `verify.sh` (every CI check in one command), `check_query_image.sh`, store rebuilds, site data exports, the site build, evaluation runners, the independent oracle |
