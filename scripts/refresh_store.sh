@@ -16,5 +16,9 @@ mkdir -p "$(dirname "$store")"
 mv "$tmp/acme.rl" "$store"
 echo "wrote $store"
 if [[ "$store" == "stores/acme.rl" ]]; then
+  # The same scan with the Acme security calls linked in, for `foothold pulse`.
+  "${PYTHON:-python3}" -m foothold meetings link stores/acme.rl fixtures/acme/meetings \
+    --out stores/acme-meetings.rl > /dev/null
+  echo "wrote stores/acme-meetings.rl"
   "${PYTHON:-python3}" scripts/export_site_data.py
 fi

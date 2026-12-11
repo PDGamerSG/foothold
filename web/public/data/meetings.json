@@ -1,0 +1,331 @@
+{
+ "meetings": [
+  {
+   "attendees": [
+    {
+     "identity": null,
+     "name": "Arjun"
+    },
+    {
+     "identity": "dev-priya",
+     "name": "Priya"
+    },
+    {
+     "identity": "dev-sam",
+     "name": "Sam"
+    },
+    {
+     "identity": "dev-lena",
+     "name": "Lena"
+    }
+   ],
+   "audio": null,
+   "date": "2026-11-24",
+   "id": "M-946240",
+   "language": "Hinglish (Hindi and English, code-mixed)",
+   "source": "fixtures/acme/meetings/2026-11-24-security-review.json",
+   "title": "Weekly security review",
+   "utterances": [
+    {
+     "accepts": [],
+     "claim": null,
+     "contradicts": [],
+     "id": "U-b8c535",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "arn:aws:iam::111122223333:role/gha-preview",
+       "label": "Principal",
+       "name": "gha-preview"
+      },
+      {
+       "key": "acme/web:.github/workflows/preview.yml#build",
+       "label": "Job",
+       "name": "preview.yml#build"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:04",
+     "text": "Chalo shuru karte hain. Pehla item gha-preview role ka hai, jo preview job se assume hota hai."
+    },
+    {
+     "accepts": [],
+     "claim": "closed",
+     "contradicts": [
+      "F-04cdb9",
+      "F-5b7793",
+      "F-b45797",
+      "F-f92f3c"
+     ],
+     "id": "U-2badb8",
+     "identity": "dev-priya",
+     "mentions": [
+      {
+       "key": "arn:aws:iam::111122223333:role/gha-preview",
+       "label": "Principal",
+       "name": "gha-preview"
+      }
+     ],
+     "speaker": "Priya",
+     "start": "00:00:13",
+     "text": "Haan, gha-preview ka PassRole star wala permission maine hata diya, woh fix ho gaya hai."
+    },
+    {
+     "accepts": [],
+     "claim": null,
+     "contradicts": [],
+     "id": "U-505952",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "dev-sam",
+       "label": "Identity",
+       "name": "Sam (frontend contractor laptop)"
+      },
+      {
+       "key": "sam-github",
+       "label": "Credential",
+       "name": "sam-github"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:22",
+     "text": "Good. Ab Sam ka sam-github token. Contractor hai, aur acme/web pe push kar sakta hai."
+    },
+    {
+     "accepts": [],
+     "claim": null,
+     "contradicts": [],
+     "id": "U-05efa3",
+     "identity": "dev-sam",
+     "mentions": [
+      {
+       "key": "acme/web:.github/workflows/preview.yml#build",
+       "label": "Job",
+       "name": "preview.yml#build"
+      }
+     ],
+     "speaker": "Sam",
+     "start": "00:00:31",
+     "text": "Mera token sirf feature branches pe push karta hai, lekin preview job feature branch pe bhi chalta hai."
+    },
+    {
+     "accepts": [],
+     "claim": "planned",
+     "contradicts": [],
+     "id": "U-96f659",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "dev-sam",
+       "label": "Identity",
+       "name": "Sam (frontend contractor laptop)"
+      },
+      {
+       "key": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+       "label": "Resource",
+       "name": "db-password"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:41",
+     "text": "Matlab Sam se db-password tak route ban raha hai. Isko next sprint mein fix karenge."
+    },
+    {
+     "accepts": [
+      "F-1df10a"
+     ],
+     "claim": "accepted",
+     "contradicts": [],
+     "id": "U-cf905c",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "dev-lena",
+       "label": "Identity",
+       "name": "Lena (data engineer laptop)"
+      },
+      {
+       "key": "arn:aws:s3:::acme-prod-customer-data",
+       "label": "Resource",
+       "name": "acme-prod-customer-data"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:50",
+     "text": "Lena ke acme-prod-customer-data reads ka exception data-platform-leads ne approve kiya hai, June tak accept hai."
+    },
+    {
+     "accepts": [],
+     "claim": null,
+     "contradicts": [],
+     "id": "U-6393a7",
+     "identity": "dev-lena",
+     "mentions": [],
+     "speaker": "Lena",
+     "start": "00:01:00",
+     "text": "Haan, quarterly access review mein main usko phir se check karungi."
+    }
+   ]
+  },
+  {
+   "attendees": [
+    {
+     "identity": null,
+     "name": "Arjun"
+    },
+    {
+     "identity": "dev-priya",
+     "name": "Priya"
+    },
+    {
+     "identity": "dev-lena",
+     "name": "Lena"
+    }
+   ],
+   "audio": null,
+   "date": "2026-12-03",
+   "id": "M-7fd182",
+   "language": "Hinglish (Hindi and English, code-mixed)",
+   "source": "fixtures/acme/meetings/2026-12-03-incident-drill.json",
+   "title": "Incident drill: leaked build box keys",
+   "utterances": [
+    {
+     "accepts": [],
+     "claim": null,
+     "contradicts": [],
+     "id": "U-967e3f",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "build-runner",
+       "label": "Identity",
+       "name": "Self-hosted build box"
+      },
+      {
+       "key": "runner-aws-keys",
+       "label": "Credential",
+       "name": "runner-aws-keys"
+      },
+      {
+       "key": "arn:aws:iam::111122223333:user/ci-legacy",
+       "label": "Principal",
+       "name": "ci-legacy"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:03",
+     "text": "Drill scenario yeh hai: build box ki runner-aws-keys leak ho gayi. ci-legacy user se kya kya milta hai?"
+    },
+    {
+     "accepts": [],
+     "claim": null,
+     "contradicts": [],
+     "id": "U-e55268",
+     "identity": "dev-priya",
+     "mentions": [
+      {
+       "key": "arn:aws:iam::111122223333:user/ci-legacy",
+       "label": "Principal",
+       "name": "ci-legacy"
+      },
+      {
+       "key": "arn:aws:s3:::acme-prod-customer-data",
+       "label": "Resource",
+       "name": "acme-prod-customer-data"
+      },
+      {
+       "key": "arn:aws:secretsmanager:us-east-1:111122223333:secret:prod/db-password",
+       "label": "Resource",
+       "name": "db-password"
+      }
+     ],
+     "speaker": "Priya",
+     "start": "00:00:12",
+     "text": "ci-legacy se customer data bhi milta hai aur db-password bhi, dono reachable hain."
+    },
+    {
+     "accepts": [],
+     "claim": "closed",
+     "contradicts": [
+      "F-088e2e",
+      "F-9336b3"
+     ],
+     "id": "U-b7f608",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "runner-aws-keys",
+       "label": "Credential",
+       "name": "runner-aws-keys"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:21",
+     "text": "runner-aws-keys rotate kar diye hain drill ke baad, toh woh closed hai."
+    },
+    {
+     "accepts": [
+      "F-5d572c",
+      "F-66d765"
+     ],
+     "claim": "accepted",
+     "contradicts": [],
+     "id": "U-afba24",
+     "identity": "dev-lena",
+     "mentions": [
+      {
+       "key": "maintainer:third-party-example/changed-files",
+       "label": "Identity",
+       "name": "Maintainer of third-party-example/changed-files"
+      }
+     ],
+     "speaker": "Lena",
+     "start": "00:00:29",
+     "text": "changed-files action ka risk abhi accept kar lete hain, usko SHA pe pin karne mein time lagega."
+    },
+    {
+     "accepts": [],
+     "claim": "planned",
+     "contradicts": [],
+     "id": "U-c0a0e9",
+     "identity": null,
+     "mentions": [
+      {
+       "key": "maintainer:mcp:@example-mcp/aws-helper",
+       "label": "Identity",
+       "name": "Maintainer of @example-mcp/aws-helper (MCP server)"
+      },
+      {
+       "key": "agent:dev-lena:lena-claude-code",
+       "label": "Agent",
+       "name": "lena-claude-code"
+      }
+     ],
+     "speaker": "Arjun",
+     "start": "00:00:39",
+     "text": "Theek hai. Aur aws-helper MCP server ko lena-claude-code se hata do."
+    },
+    {
+     "accepts": [],
+     "claim": "planned",
+     "contradicts": [],
+     "id": "U-9f4720",
+     "identity": "dev-priya",
+     "mentions": [],
+     "speaker": "Priya",
+     "start": "00:00:47",
+     "text": "Main kal tak kar dungi."
+    }
+   ]
+  }
+ ],
+ "store": "stores/acme-meetings.rl",
+ "summary": {
+  "accepted_unrecorded": 1,
+  "contradictions": 2,
+  "meetings": 2,
+  "mentions": 20,
+  "utterances": 13
+ }
+}

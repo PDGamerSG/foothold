@@ -1364,6 +1364,132 @@ def cmd_import_aws(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_meetings(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold import meetings
+
+    if args.meetings_command == "link":
+        if not Path(args.store).exists():
+            console.print(
+                f"[red]no store at {escape(args.store)}[/red] (run `foothold scan` first)"
+            )
+            return 2
+        ms = meetings.load(args.folder)
+        if not ms:
+            console.print(f"[red]no transcripts (*.json) in {escape(args.folder)}[/red]")
+            return 2
+        counts = meetings.write(args.store, ms, args.out)
+        contradictions = sum(1 for m in ms for u in m.utterances if u.contradicts)
+        console.print(
+            f"wrote {escape(args.out)}: {counts['meetings']} meetings, {counts['utterances']} "
+            f"sentences, {counts['mentions']} links to the graph; {contradictions} "
+            f"sentence{'' if contradictions == 1 else 's'} the scan contradicts "
+            "(see `foothold pulse`)"
+        )
+        return 0
+    if args.meetings_command == "transcribe":
+        from foothold import sarvam
+
+        utterances = []
+        for i, clip in enumerate(args.clips):
+            speaker = args.speaker[i] if i < len(args.speaker) else f"Speaker {i + 1}"
+            try:
+                got = sarvam.speech_to_text(Path(clip).read_bytes(), clip)
+            except sarvam.SarvamError as exc:
+                console.print(f"[red]{escape(str(exc))}[/red]")
+                return 2
+            utterances.append({"speaker": speaker, "start": "", "text": got["transcript"]})
+        doc = {
+            "title": args.title,
+            "date": args.date,
+            "language": args.language,
+            "attendees": sorted({u["speaker"] for u in utterances}),
+            "utterances": utterances,
+        }
+        text = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+        if args.out:
+            Path(args.out).write_text(text, encoding="utf-8")
+            console.print(f"wrote {escape(args.out)}: {len(utterances)} sentences")
+        else:
+            print(text, end="")
+        return 0
+    # show
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        ms = meetings.load(args.folder)
+        meetings.link(db, ms)
+    if args.json:
+        print(json.dumps(meetings.as_json(ms, args.store), indent=2, ensure_ascii=False))
+        return 0
+    for m in ms:
+        console.print(f"[bold]{escape(m.title)}[/bold] {m.date} ({escape(m.language)})")
+        for u in m.utterances:
+            names = ", ".join(n["name"] for n in u.mentions)
+            flag = ""
+            if u.contradicts:
+                flag = f" [red]contradicted by {', '.join(u.contradicts)}[/red]"
+            elif u.accepts:
+                flag = f" [yellow]accepts {', '.join(u.accepts)}[/yellow]"
+            console.print(
+                f"  {u.start} {escape(u.speaker)}: {escape(u.text)}"
+                + (f"\n      [dim]names {escape(names)}[/dim]" if names else "")
+                + flag
+            )
+    return 0
+
+
+def cmd_pulse(args: argparse.Namespace) -> int:
+    import json
+
+    from foothold import pulse
+    from foothold.store import query
+
+    ctx = _open_existing(args.store)
+    if ctx is None:
+        return 2
+    with ctx as db:
+        if not query(db, "MATCH (m:Meeting) RETURN m.key AS k LIMIT 1"):
+            console.print(
+                "[red]this store has no meetings[/red] (run `foothold meetings link` first)"
+            )
+            return 2
+        data = pulse.as_json(db, args.store, args.as_of)
+    items = [r for r in data["risks"] if not args.category or r["category"] == args.category]
+    if args.json:
+        data["risks"] = items
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+    elif args.markdown:
+        print(pulse.markdown(items, args.store), end="")
+    else:
+        for r in items:
+            colour = {"high": "red", "medium": "yellow", "low": "dim"}[r["severity"]]
+            console.print(f"[{colour}]{r['severity'].upper():6}[/{colour}] {escape(r['title'])}")
+            console.print(f"       [dim]{escape(r['reason'])}[/dim]")
+        console.print(f"{len(items)} risk{'' if len(items) == 1 else 's'}")
+    return 1 if any(r["severity"] == "high" for r in items) else 0
+
+
+def cmd_speak(args: argparse.Namespace) -> int:
+    import base64
+
+    from foothold import sarvam
+
+    text = args.text if args.text != "-" else sys.stdin.read()
+    try:
+        got = sarvam.speak(text, args.language)
+    except (sarvam.SarvamError, ValueError) as exc:
+        console.print(f"[red]{escape(str(exc))}[/red]")
+        return 2
+    Path(args.out).write_bytes(base64.b64decode(got["audio"]))
+    console.print(f"wrote {escape(args.out)} ({sarvam.LANGUAGES[args.language]})")
+    if args.language != "en-IN":
+        console.print(escape(got["text"]))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="foothold",
@@ -1626,6 +1752,47 @@ def build_parser() -> argparse.ArgumentParser:
     h_show.add_argument("--finding", help="show when this finding was first seen, closed, reopened")
     h_show.add_argument("--json", action="store_true", help="print JSON")
     hist.set_defaults(func=cmd_history)
+
+    meet = sub.add_parser("meetings", help="security calls linked to the graph")
+    meet_sub = meet.add_subparsers(dest="meetings_command", required=True)
+    m_link = meet_sub.add_parser("link", help="add call transcripts to a copy of a scan's store")
+    m_link.add_argument("store", help="Relate store written by `foothold scan`")
+    m_link.add_argument("folder", help="folder of transcripts (*.json)")
+    m_link.add_argument("--out", required=True, help="store to write (a copy plus the meetings)")
+    m_show = meet_sub.add_parser("show", help="each sentence with the graph nodes it names")
+    m_show.add_argument("store", help="Relate store written by `foothold scan`")
+    m_show.add_argument("folder", help="folder of transcripts (*.json)")
+    m_show.add_argument("--json", action="store_true", help="print JSON")
+    m_tr = meet_sub.add_parser(
+        "transcribe", help="turn recorded clips into a transcript with Sarvam (SARVAM_API_KEY)"
+    )
+    m_tr.add_argument("clips", nargs="+", help="audio clips in order, at most 30 seconds each")
+    m_tr.add_argument(
+        "--speaker", action="append", default=[], help="speaker of each clip, in order"
+    )
+    m_tr.add_argument("--title", required=True)
+    m_tr.add_argument("--date", required=True, help="YYYY-MM-DD")
+    m_tr.add_argument("--language", default="Hinglish (Hindi and English, code-mixed)")
+    m_tr.add_argument("-o", "--out", help="transcript JSON to write (default: print)")
+    meet.set_defaults(func=cmd_meetings)
+
+    pul = sub.add_parser("pulse", help="what calls said about access, checked against the scan")
+    pul.add_argument("store", help="store written by `foothold meetings link`")
+    pul.add_argument(
+        "--category",
+        choices=["contradiction", "unrecorded_acceptance", "expiring", "undiscussed"],
+        help="only this kind of risk",
+    )
+    pul.add_argument("--as-of", help="date for expiry windows (default: the latest meeting)")
+    pul.add_argument("--json", action="store_true", help="print JSON")
+    pul.add_argument("--markdown", action="store_true", help="print a review brief")
+    pul.set_defaults(func=cmd_pulse)
+
+    spk = sub.add_parser("speak", help="read text aloud in an Indian language with Sarvam")
+    spk.add_argument("text", help="English text, or - for stdin")
+    spk.add_argument("--language", default="hi-IN", help="hi-IN, ta-IN, te-IN, bn-IN, en-IN, ...")
+    spk.add_argument("-o", "--out", default="foothold.mp3", help="MP3 file to write")
+    spk.set_defaults(func=cmd_speak)
 
     view = sub.add_parser("view", help="write a scan as one self-contained HTML page")
     view.add_argument("store", help="Relate store written by `foothold scan`")

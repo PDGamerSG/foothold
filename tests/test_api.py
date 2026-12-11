@@ -397,6 +397,7 @@ def test_foothold_mcp_answers_over_http_without_raw_cypher(acme):
             "who_can_reach",
             "tested_fixes",
             "check_policies",
+            "pulse",
             "check_edit",
             "check_patch",
         }

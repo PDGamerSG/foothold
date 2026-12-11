@@ -3,10 +3,21 @@
 // reviewed Cypher statement, so the reader can see exactly which query ran.
 import type { GraphNode, SiteData } from "./types";
 
+/** A question that assumes a route which the scan does not have, and who does reach the crown jewel instead. */
+export interface Premise {
+  subject: { key: string; name: string };
+  jewel: { key: string; name: string };
+  sentence: string;
+  /** Footholds with a route to the crown jewel, each with one of its routes. */
+  reachers: { key: string; name: string; finding: string }[];
+}
+
 export interface Routed {
   query: string; params: Record<string, string>; why: string;
   /** Set when the question could not be answered as asked: what was missing, and what the answer shows instead. */
   caveat?: string;
+  /** Set when the question assumes a route that does not exist: said first, before any answer. */
+  premise?: Premise;
 }
 
 /** Things a reader may ask about that are not in the graph at all; named so the answer can say so plainly. */
@@ -57,6 +68,34 @@ export const HISTORY_QUERY = "history";
 const HISTORY_WORDS =
   /\b(first seen|first appear\w*|first (?:reach|got|get)\w*|when did|since when|how long|history|reopen\w*|come back|came back|coming back|keeps? coming|regress\w*|been open|open before|closed before|new since|revisions?)\b/;
 
+/** A question that takes a route for granted: "why can X reach Y", "how does X get to Y", "can X read Y". */
+const PREMISE_WORDS = /\b(reach\w*|get(?:s|ting)? (?:to|at|into)|got (?:to|at|into)|access\w*|read\w*|steal\w*|touch\w*|routes?|paths?|leak\w*)\b/;
+export const assumesRoute = (q: string): boolean =>
+  (has(q, /\b(why|how)\b/) || has(q, /^\s*(can|could|does|do|is|did)\b/)) && has(q, PREMISE_WORDS);
+
+/**
+ * Whether `subject` has a route to `jewel` in this scan. true or false when the scan settles it, null when it
+ * cannot: the scan lists every foothold-to-crown-jewel pair it found a route for, so a foothold with no such route
+ * has none; a node in the middle of the graph is only known to reach the crown jewel if a route passes through it.
+ * The who-can-reach answer exported with the site counts as well, when it was run for this crown jewel.
+ */
+export function checkPremise(subject: GraphNode, jewel: GraphNode, data: SiteData): { holds: boolean | null; reachers: Premise["reachers"] } {
+  const routes = data.findings.filter((f) => f.jewel.key === jewel.key && f.verdict !== "unreachable");
+  // One entry per foothold, linked to its first route, which is a reachable one when it has one.
+  const ordered = [...routes].sort((a, b) => Number(a.verdict !== "reachable") - Number(b.verdict !== "reachable"));
+  const byFoothold = new Map<string, Premise["reachers"][number]>();
+  for (const f of ordered) if (!byFoothold.has(f.foothold.key)) byFoothold.set(f.foothold.key, { key: f.foothold.key, name: f.foothold.name, finding: f.id });
+  const reachers = [...byFoothold.values()];
+  const onRoute = new Set(routes.flatMap((f) => [f.foothold.key, ...f.hops.map((h) => h.src.key)]));
+  const who = data.queries.find((q) => q.name === "who-can-reach" && q.params.jewel === jewel.key);
+  if (who) {
+    const k = who.columns.indexOf("key");
+    if (k >= 0) for (const row of who.rows) onRoute.add(String(row[k]));
+  }
+  if (onRoute.has(subject.key)) return { holds: true, reachers };
+  return { holds: subject.foothold ? false : null, reachers };
+}
+
 /** Match a question to a named query and its parameters. */
 export function route(question: string, data: SiteData): Routed {
   const q = question.trim();
@@ -69,6 +108,19 @@ export function route(question: string, data: SiteData): Routed {
     const f = foothold && jewel ? data.findings.find((x) => x.foothold.key === foothold.key && x.jewel.key === jewel.key) : undefined;
     if (f) return { query: HISTORY_QUERY, params: { id: f.id }, why: `when the route from ${f.foothold.name} to ${f.jewel.name} was first seen, closed and reopened` };
     return { query: HISTORY_QUERY, params: {}, why: "every saved revision, with the routes it opened and closed" };
+  }
+  const subject = foothold ?? start;
+  if (subject && jewel && assumesRoute(q)) {
+    const p = checkPremise(subject, jewel, data);
+    if (p.holds === false) {
+      return {
+        query: "who-can-reach", params: { jewel: jewel.key }, why: `everything that can reach ${jewel.name}`,
+        premise: {
+          subject: { key: subject.key, name: subject.name }, jewel: { key: jewel.key, name: jewel.name }, reachers: p.reachers,
+          sentence: `The premise does not hold: ${subject.name} has no route to ${jewel.name} in this scan.`,
+        },
+      };
+    }
   }
   if (foothold && jewel && has(q, /\b(how|route|routes|path|paths|shortest|get to|gets to)\b/)) {
     return { query: "ranked-routes", params: { foothold: foothold.key, jewel: jewel.key }, why: `the shortest routes from ${foothold.name} to ${jewel.name}` };
@@ -104,6 +156,7 @@ export const EXAMPLES = [
   "Who can reach db-password?",
   "What does Sam's laptop reach if it is stolen?",
   "How does any GitHub user get to the customer data?",
+  "Why can Lena's laptop reach db-password?",
   "Which fix closes the most routes?",
   "Where do the routes converge?",
   "Which fixes break the business?",

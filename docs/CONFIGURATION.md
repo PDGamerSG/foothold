@@ -244,7 +244,8 @@ as_of: "2026-12-01T00:00:00Z"
 | `GITHUB_TOKEN` | none | `foothold repo`, `foothold api --repo-scan` (`src/foothold/cli.py`), `scripts/export_repos.py` | Raises GitHub's rate limit for public workflow files. A fine-grained token with no permissions is enough. Never returned or logged |
 | `FOOTHOLD_FEATURED_REPOS` | none | `foothold api --repo-scan` | Space-separated `owner/name` list that `GET /api/v1/repos` returns, same as `--featured-repo` |
 | `ANTHROPIC_API_KEY` | none | `foothold fix --agent` (`--provider claude`) | Lets Claude choose between tested fixes. Needs `uv sync --extra agent` |
-| `SARVAM_API_KEY` | none | `foothold fix --agent --provider sarvam` (`src/foothold/agent.py`) | Same, on a Sarvam model |
+| `SARVAM_API_KEY` | none | `foothold fix --agent --provider sarvam` (`src/foothold/agent.py`); `foothold meetings transcribe`, `foothold speak` and the API's `/speak` (`src/foothold/sarvam.py`) | Same, on a Sarvam model; speech-to-text for call recordings; reading answers aloud. Without it `/speak/languages` answers `available: false` |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER` | `saaras:v3`, `bulbul:v3`, `shubh` | `src/foothold/sarvam.py` | Sarvam models and voice |
 | `NEO4J_URI` | none | `foothold fleet` (`src/foothold/fleet.py`) | Aura `neo4j+s://` URI for fleet summaries. Needs `uv sync --extra fleet` |
 | `NEO4J_USERNAME`, `NEO4J_PASSWORD` | none | `foothold fleet` | Credentials for that database. Read-only is enough for `fleet list` and `fleet page` |
 | `NEO4J_DATABASE` | `neo4j` | `foothold fleet` | Database name |

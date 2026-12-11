@@ -105,6 +105,7 @@ curl -s https://foothold-query.onrender.com/db/neo4j/query/v2 -H 'Content-Type: 
 | `tested_fixes(finding_id)` | Fixes tested on a copy of the inputs: status, findings closed, flows broken, patch |
 | `run_cypher(cypher)` | Rows of any read-only Cypher query; the store is opened read-only, so writes fail |
 | `check_policies(only)` | Foothold's built-in guardrail policies on the store: which pass, which fail, and the rows behind each failure |
+| `pulse(category)` | On a store from `foothold meetings link`: where the team's security calls and the scan disagree, each risk with the quote and file and line |
 | `check_edit(file_path, new_content)` | With `--input`: would this edit open a path or break an intended flow (`deny`, `ask` or `none`, with the reason) |
 | `check_patch(patch)` | With `--input`: the paths a unified diff opens or closes and the intended flows it breaks |
 
