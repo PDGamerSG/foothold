@@ -13,7 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 agent = [
-    "anthropic[mcp]>=2.15",
+    "anthropic[mcp]>=2.18.0",
 ]
 fleet = ["neo4j>=5.28"]
 mcp = ["mcp>=2.3"]
