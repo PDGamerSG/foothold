@@ -23,7 +23,7 @@ wheels = [
 
 [[package]]
 name = "anthropic"
-version = "2.18.0"
+version = "2.24.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -33,11 +33,12 @@ dependencies = [
     { name = "opentelemetry-api" },
     { name = "pydantic" },
     { name = "sniffio" },
+    { name = "truststore", marker = "sys_platform == 'darwin' or sys_platform == 'win32'" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d5/28/8bb3a8f14c0eefe553f0eefe6a31021475bf7e0cb4335aaf4edef6807ccd/anthropic-2.18.0.tar.gz", hash = "sha256:5c7b1a48ad364b5f797787baf12996a92e3a4a48b47808f5320944349839722d", size = 2264424, upload-time = "2026-12-07T18:37:01.937Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ae/30/be39cf75fe686e41a9d876737031fa502317339c13b6e0c0163996299453/anthropic-2.24.0.tar.gz", hash = "sha256:bb6f35e449a472d7ae2997c4228e4e6b61b88260e0a4f92ac7b1e0e5f63d2c4b", size = 2475549, upload-time = "2026-12-21T19:32:28.11Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/fa/f38a0dd9787fb589606a942d35b9192bc4b857ec1b09ad523324251c330e/anthropic-2.18.0-py3-none-any.whl", hash = "sha256:9e6e8c2bffbaf16176c478156c9063788b60e7f2a6738c190348ea9cbeca3a16", size = 2918501, upload-time = "2026-12-07T18:37:03.654Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/01/b28eea28d50f296d48c7e93dafc6df221248efc22c5876fd867b623f1888/anthropic-2.24.0-py3-none-any.whl", hash = "sha256:41f9a0a83715a6eb117717a4050ea7f81e20a9699413bc57de7787f68101425e", size = 3238490, upload-time = "2026-12-21T19:32:26.095Z" },
 ]
 
 [package.optional-dependencies]
@@ -299,7 +300,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", extras = ["mcp"], marker = "extra == 'agent'", specifier = ">=2.18.0" },
+    { name = "anthropic", extras = ["mcp"], marker = "extra == 'agent'", specifier = ">=2.24.0" },
     { name = "mcp", marker = "extra == 'api'", specifier = ">=2.3" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.3" },
     { name = "neo4j", marker = "extra == 'fleet'", specifier = ">=5.28" },
